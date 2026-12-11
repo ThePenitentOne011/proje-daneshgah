@@ -1,70 +1,110 @@
-/**
- * GET  /api/attendance?studentId=&date=&from=&to=
- * POST /api/attendance  { date, records: [{ studentId, status, excuseReason? }] }
- *
- * قانون دسترسی: والدین فقط فرزند خودشان، دانش‌آموز فقط خودش،
- * معلم فقط دانش‌آموزان کلاس خودش، مدیر همه. ثبت فقط با معلم و مدیر است.
- */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { readBody, requireAuth, sendError, sendJson } from './_lib/http';
-import { getStore, type AttendanceInput } from './_lib/store';
+import {
+  bodyOf,
+  fail,
+  isIsoDate,
+  methodGuard,
+  queryString,
+  requireAuth,
+  send,
+  todayIso,
+} from './_lib/http';
+import { defaultRange, getStore } from './_lib/store';
 import type { AttendanceStatus } from './_lib/types';
 
-const VALID_STATUSES: AttendanceStatus[] = ['present', 'absent', 'late'];
+const STATUSES: AttendanceStatus[] = ['present', 'absent', 'late'];
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!methodGuard(req, res, ['GET', 'POST'])) return;
   const auth = requireAuth(req, res);
   if (!auth) return;
   const store = getStore();
-  const accessible = await store.accessibleStudentIds(auth);
 
   if (req.method === 'GET') {
-    const studentIdParam = req.query.studentId ? Number(req.query.studentId) : null;
-    let studentIds = accessible;
-    if (studentIdParam) {
-      if (!accessible.includes(studentIdParam)) {
-        return sendError(res, 403, 'به اطلاعات این دانش‌آموز دسترسی ندارید.');
-      }
-      studentIds = [studentIdParam];
+    const rawStudentId = queryString(req, 'studentId');
+    const rawClassId = queryString(req, 'classId');
+    const range = defaultRange();
+    const from = queryString(req, 'from') || range.from;
+    const to = queryString(req, 'to') || range.to;
+    if (!isIsoDate(from) || !isIsoDate(to)) {
+      fail(res, 400, 'بازه تاریخ معتبر نیست.');
+      return;
     }
-    const rows = await store.getAttendance(studentIds, {
-      date: typeof req.query.date === 'string' ? req.query.date : undefined,
-      from: typeof req.query.from === 'string' ? req.query.from : undefined,
-      to: typeof req.query.to === 'string' ? req.query.to : undefined,
-    });
-    return sendJson(res, 200, { attendance: rows });
+
+    let studentIds: number[] = [];
+    if (rawStudentId) {
+      const studentId = Number(rawStudentId);
+      if (!Number.isInteger(studentId) || studentId <= 0) {
+        fail(res, 400, 'دانش‌آموز انتخاب‌شده معتبر نیست.');
+        return;
+      }
+      if (!(await store.canAccessStudent(auth.sub, auth.role, studentId))) {
+        fail(res, 403, 'به اطلاعات این دانش‌آموز دسترسی ندارید.');
+        return;
+      }
+      studentIds = [studentId];
+    } else if (rawClassId) {
+      const classId = Number(rawClassId);
+      if (!Number.isInteger(classId) || classId <= 0) {
+        fail(res, 400, 'کلاس انتخاب‌شده معتبر نیست.');
+        return;
+      }
+      if (auth.role === 'teacher') {
+        const own = await store.teacherClassIds(auth.sub);
+        if (!own.includes(classId)) {
+          fail(res, 403, 'این کلاس برای شما ثبت نشده است.');
+          return;
+        }
+      } else if (auth.role !== 'principal') {
+        fail(res, 403, 'به فهرست کلاس دسترسی ندارید.');
+        return;
+      }
+      studentIds = (await store.students(classId)).map((student) => student.userId);
+    } else if (auth.role === 'student') {
+      studentIds = [auth.sub];
+    } else if (auth.role === 'parent') {
+      studentIds = (await store.parentChildren(auth.sub)).map(
+        (child) => child.userId,
+      );
+    } else {
+      fail(res, 400, 'دانش‌آموز یا کلاس را انتخاب کنید.');
+      return;
+    }
+
+    send(res, 200, { attendance: await store.attendance(studentIds, from, to) });
+    return;
   }
 
-  if (req.method === 'POST') {
-    if (auth.role !== 'teacher' && auth.role !== 'principal') {
-      return sendError(res, 403, 'فقط معلم و مدیر می‌توانند حضور و غیاب ثبت کنند.');
-    }
-    const body = readBody(req);
-    const date = String(body.date ?? '');
-    const rawRecords = Array.isArray(body.records) ? body.records : [];
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || rawRecords.length === 0) {
-      return sendError(res, 400, 'تاریخ و فهرست حضور و غیاب را کامل وارد کنید.');
-    }
-    const records: AttendanceInput[] = [];
-    for (const raw of rawRecords as Array<Record<string, unknown>>) {
-      const studentId = Number(raw.studentId);
-      const status = raw.status as AttendanceStatus;
-      if (!accessible.includes(studentId)) {
-        return sendError(res, 403, 'این دانش‌آموز در کلاس شما نیست.');
-      }
-      if (!VALID_STATUSES.includes(status)) {
-        return sendError(res, 400, 'وضعیت حضور و غیاب نامعتبر است.');
-      }
-      records.push({
-        studentId,
-        date,
-        status,
-        excuseReason: typeof raw.excuseReason === 'string' && raw.excuseReason ? raw.excuseReason : null,
-      });
-    }
-    await store.upsertAttendance(records);
-    return sendJson(res, 200, { saved: records.length, date });
+  if (auth.role !== 'teacher' && auth.role !== 'principal') {
+    fail(res, 403, 'ثبت حضور و غیاب برای معلم و مدیر است.');
+    return;
   }
-
-  return sendError(res, 405, 'روش درخواست پشتیبانی نمی‌شود.');
+  const body = bodyOf(req);
+  const date = typeof body.date === 'string' ? body.date : todayIso();
+  if (!isIsoDate(date)) {
+    fail(res, 400, 'تاریخ معتبر نیست.');
+    return;
+  }
+  const records = Array.isArray(body.records) ? body.records : [];
+  if (records.length === 0) {
+    fail(res, 400, 'هیچ رکوردی برای ذخیره فرستاده نشده است.');
+    return;
+  }
+  const clean: { studentId: number; status: AttendanceStatus }[] = [];
+  for (const item of records) {
+    const record = item as Record<string, unknown>;
+    const studentId = Number(record.studentId);
+    const status = record.status as AttendanceStatus;
+    if (!Number.isInteger(studentId) || !STATUSES.includes(status)) {
+      fail(res, 400, 'یکی از رکوردهای حضور و غیاب معتبر نیست.');
+      return;
+    }
+    if (!(await store.canAccessStudent(auth.sub, auth.role, studentId))) {
+      fail(res, 403, 'به یکی از دانش‌آموزان این فهرست دسترسی ندارید.');
+      return;
+    }
+    clean.push({ studentId, status });
+  }
+  await store.saveAttendance(date, clean);
+  send(res, 200, { saved: clean.length, date });
 }

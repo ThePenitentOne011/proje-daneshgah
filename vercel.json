@@ -1,1 +1,1 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","buildCommand":"npm run build","framework":null,"functions":{"api/**/*.ts":{"maxDuration":10}},"installCommand":"npm install","outputDirectory":"dist/proje-daneshgah","rewrites":[{"destination":"/index.html","source":"/((?!api/).*)"}]}
+{"buildCommand":"npm run build","framework":"angular","functions":{"api/**/*.ts":{"maxDuration":15}},"outputDirectory":"dist/proje-daneshgah","rewrites":[{"destination":"/index.html","source":"/((?!api/).*)"}]}

@@ -1,95 +1,92 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  inject,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { ROLE_LABELS } from '../core/models';
-import type { NavItem } from './ui';
+import { MascotComponent } from './mascot.component';
 
-/**
- * قاب مشترک صفحات داخلی: سربرگ چسبان با برند، نام و نقش کاربر و خروج.
- * ناوبری بخش‌ها: روی دسکتاپ ردیف بالای صفحه، روی موبایل منوی پایین.
- */
+export interface ShellSection {
+  id: string;
+  label: string;
+}
+
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, MascotComponent],
   template: `
-    <header class="app-header">
-      <div class="inner">
-        <div class="brand-wrap">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z" />
-            </svg>
-          </span>
+    <header class="glass-bar">
+      <div class="glass-inner">
+        <div class="brand">
+          <app-mascot [size]="42"></app-mascot>
           <div class="brand-text">
-            <div class="brand">سامانه مدیریت مدرسه</div>
-            <div class="brand-sub">پنجره براق مدرسه</div>
-            <div class="who" *ngIf="user">
-              {{ user.name }} <span class="role-chip">{{ roleLabel }}</span>
-            </div>
+            <strong>مدرسه ما</strong>
+            <span *ngIf="user">{{ user.name }}، {{ roleLabel }}</span>
           </div>
         </div>
 
-        <nav class="top-nav bubble-nav" *ngIf="nav.length > 0" aria-label="بخش‌های سامانه">
-          <button *ngFor="let item of nav" type="button"
-                  [class.active]="item.id === active"
-                  [attr.aria-current]="item.id === active ? 'page' : null"
-                  (click)="navigate.emit(item.id)">
-            <span class="icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                   stroke-linecap="round" stroke-linejoin="round">
-                <path *ngFor="let d of item.icon" [attr.d]="d" />
-              </svg>
-            </span>
-            {{ item.label }}
+        <nav class="top-nav" aria-label="بخش‌های صفحه">
+          <button
+            *ngFor="let section of sections"
+            type="button"
+            class="nav-chip"
+            [class.active]="section.id === active"
+            [attr.aria-current]="section.id === active ? 'page' : null"
+            (click)="choose(section.id)"
+          >
+            {{ section.label }}
           </button>
         </nav>
 
-        <button class="btn-logout" type="button" (click)="logout()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <path d="m16 17 5-5-5-5" /><path d="M21 12H9" />
-          </svg>
+        <button type="button" class="btn btn-ghost btn-small" (click)="logout()">
           خروج
         </button>
       </div>
     </header>
 
-    <ng-content></ng-content>
+    <main class="page">
+      <ng-content></ng-content>
+    </main>
 
-    <nav class="bottom-nav" *ngIf="nav.length > 0" aria-label="بخش‌های سامانه">
-      <button *ngFor="let item of nav" type="button"
-              [class.active]="item.id === active"
-              [attr.aria-current]="item.id === active ? 'page' : null"
-              (click)="navigate.emit(item.id)">
-        <span class="icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-               stroke-linecap="round" stroke-linejoin="round">
-            <path *ngFor="let d of item.icon" [attr.d]="d" />
-          </svg>
-        </span>
-        {{ item.label }}
+    <nav class="bottom-nav" aria-label="بخش‌های صفحه">
+      <button
+        *ngFor="let section of sections"
+        type="button"
+        class="bottom-chip"
+        [class.active]="section.id === active"
+        [attr.aria-current]="section.id === active ? 'page' : null"
+        (click)="choose(section.id)"
+      >
+        {{ section.label }}
       </button>
     </nav>
   `,
 })
 export class ShellComponent {
-  @Input() nav: NavItem[] = [];
+  @Input() sections: ShellSection[] = [];
   @Input() active = '';
-  @Output() navigate = new EventEmitter<string>();
+  @Output() sectionChange = new EventEmitter<string>();
 
   private auth = inject(AuthService);
   private router = inject(Router);
 
   get user() {
-    return this.auth.currentUser();
+    return this.auth.user();
   }
 
   get roleLabel(): string {
-    const user = this.user;
-    return user ? ROLE_LABELS[user.role] : '';
+    return this.user ? ROLE_LABELS[this.user.role] : '';
+  }
+
+  choose(id: string): void {
+    this.sectionChange.emit(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   logout(): void {

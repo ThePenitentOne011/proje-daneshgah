@@ -1,35 +1,30 @@
-/** انواع داده سمت فرانت‌اند؛ هم‌قالب با پاسخ‌های API. */
-
 export type Role = 'principal' | 'teacher' | 'student' | 'parent';
+export type AttendanceStatus = 'present' | 'absent' | 'late';
 
-export interface CurrentUser {
+export interface PublicUser {
   id: number;
   role: Role;
   name: string;
+  username: string | null;
+  phone: string | null;
 }
 
-export interface ClassInfo {
+export interface SchoolClass {
   id: number;
   name: string;
   gradeLevel: number;
-  studentCount?: number;
-  teacherName?: string | null;
 }
 
-export interface StudentInfo {
-  id: number;
+export interface StudentRow {
+  userId: number;
   name: string;
   classId: number;
   className: string;
   studentCode: string;
 }
 
-export type AttendanceStatus = 'present' | 'absent' | 'late';
-
 export interface AttendanceRow {
-  id: number;
   studentId: number;
-  studentName?: string;
   date: string;
   status: AttendanceStatus;
   excuseReason: string | null;
@@ -38,7 +33,6 @@ export interface AttendanceRow {
 export interface GradeRow {
   id: number;
   studentId: number;
-  studentName?: string;
   subjectId: number;
   subjectName: string;
   score: number;
@@ -46,7 +40,17 @@ export interface GradeRow {
   recordedAt: string;
 }
 
-export interface Announcement {
+export interface HomeworkRow {
+  id: number;
+  classId: number;
+  className: string;
+  subjectId: number;
+  subjectName: string;
+  title: string;
+  dueDate: string;
+}
+
+export interface AnnouncementRow {
   id: number;
   title: string;
   body: string;
@@ -54,25 +58,23 @@ export interface Announcement {
   createdAt: string;
 }
 
-export interface Homework {
-  id: number;
-  classId: number;
-  className: string;
-  subjectName: string;
-  title: string;
-  dueDate: string;
-}
-
-export interface Subject {
+export interface SubjectRow {
   id: number;
   name: string;
 }
 
-export interface ChildSummary extends StudentInfo {
-  todayStatus: AttendanceStatus | null;
-  latestGrades: GradeRow[];
-  average: number | null;
-  homework: Homework[];
+export interface StatsResponse {
+  counts: { students: number; classes: number; teachers: number; parents: number };
+  today: { date: string; present: number; absent: number; late: number; rate: number };
+  classStats: {
+    classId: number;
+    className: string;
+    students: number;
+    present: number;
+    absent: number;
+    late: number;
+    rate: number;
+  }[];
 }
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -82,20 +84,9 @@ export const ROLE_LABELS: Record<Role, string> = {
   parent: 'والدین',
 };
 
-export const STATUS_LABELS: Record<AttendanceStatus, string> = {
-  present: 'حاضر',
-  absent: 'غایب',
-  late: 'با تأخیر',
+export const ROLE_HOME: Record<Role, string> = {
+  principal: '/principal',
+  teacher: '/teacher',
+  student: '/student',
+  parent: '/parent',
 };
-
-/** تبدیل عددهای انگلیسی به فارسی برای نمایش. */
-export function toFa(value: number | string): string {
-  return String(value).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
-}
-
-/** نمایش تاریخ میلادی ذخیره‌شده به صورت تاریخ شمسی. */
-export function faDate(iso: string): string {
-  const date = new Date(`${iso}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' });
-}

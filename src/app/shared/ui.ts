@@ -1,201 +1,145 @@
-/**
- * ابزارهای تجربه کاربری مشترک: سلام و تاریخ شمسی، برچسب نسبی روزها،
- * نوار هفته حضور و غیاب، میانگین درس‌ها و آیکون‌های خطی منو.
- * همه محاسبات سمت کاربر از همان داده‌های API انجام می‌شود.
- */
-import {
-  STATUS_LABELS,
-  toFa,
-  type AttendanceRow,
-  type AttendanceStatus,
-  type GradeRow,
-} from '../core/models';
+import type { AttendanceRow, AttendanceStatus, GradeRow } from '../core/models';
 
-/** سلام بر اساس ساعت روز. */
-export function greetingWord(now = new Date()): string {
-  const h = now.getHours();
-  if (h < 5) return 'شب بخیر';
-  if (h < 12) return 'صبح بخیر';
-  if (h < 15) return 'روز بخیر';
-  if (h < 19) return 'عصر بخیر';
-  return 'شب بخیر';
+export function faNum(value: number | string): string {
+  return String(value).replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]);
 }
 
-/** تاریخ امروز شمسی، مثل «جمعه ۲۰ آذر ۱۴۰۵». */
-export function faToday(now = new Date()): string {
+export function faScore(value: number): string {
+  const text = Number.isInteger(value) ? String(value) : value.toFixed(1);
+  return faNum(text).replace('.', '٫');
+}
+
+export function todayIso(): string {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+}
+
+export function isoOffset(offset: number): string {
+  const date = new Date(`${todayIso()}T00:00:00`);
+  date.setDate(date.getDate() + offset);
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+}
+
+export function jalaliDate(iso?: string): string {
+  const date = iso ? new Date(`${iso}T00:00:00`) : new Date();
   return new Intl.DateTimeFormat('fa-IR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  }).format(now);
+  }).format(date);
 }
 
-const WEEKDAY_INITIALS = ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش']; // یکشنبه تا شنبه
-const WEEKDAY_NAMES = ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'];
-
-function parseIso(iso: string): Date | null {
-  const d = new Date(`${iso.slice(0, 10)}T00:00:00`);
-  return Number.isNaN(d.getTime()) ? null : d;
+export function jalaliShort(iso: string): string {
+  return new Intl.DateTimeFormat('fa-IR', {
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date(`${iso}T00:00:00`));
 }
 
-function isoOf(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 5) return 'شب بخیر';
+  if (hour < 12) return 'صبح بخیر';
+  if (hour < 15) return 'روز بخیر';
+  if (hour < 19) return 'عصر بخیر';
+  return 'شب بخیر';
 }
 
-/** اختلاف روز نسبت به امروز (۰ = امروز). */
-export function dayDiff(iso: string): number | null {
-  const target = parseIso(iso);
-  if (!target) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((target.getTime() - today.getTime()) / 86400000);
+export const STATUS_LABEL: Record<AttendanceStatus, string> = {
+  present: 'حاضر',
+  absent: 'غایب',
+  late: 'با تأخیر',
+};
+
+export function averageOf(grades: GradeRow[]): number | null {
+  if (grades.length === 0) return null;
+  const latestBySubject = new Map<number, GradeRow>();
+  for (const grade of grades) {
+    if (!latestBySubject.has(grade.subjectId)) {
+      latestBySubject.set(grade.subjectId, grade);
+    }
+  }
+  const values = [...latestBySubject.values()].map((grade) => grade.score);
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-/** برچسب نسبی دوستانه: امروز، فردا، پس‌فردا، ۳ روز دیگر، دیروز… */
-export function relativeDay(iso: string): string {
-  const diff = dayDiff(iso);
-  if (diff === null) return iso;
-  if (diff === 0) return 'امروز';
-  if (diff === 1) return 'فردا';
-  if (diff === 2) return 'پس‌فردا';
-  if (diff === -1) return 'دیروز';
-  if (diff > 2) return `${toFa(diff)} روز دیگر`;
-  return `${toFa(-diff)} روز پیش`;
+export interface SubjectAverage {
+  subjectId: number;
+  subjectName: string;
+  average: number;
+  latest: number;
+  count: number;
 }
 
-/** لحن رنگی موعد تکلیف: فوری (امروز/گذشته)، نزدیک (فردا)، عادی. */
-export function dueTone(iso: string): 'urgent' | 'soon' | 'normal' {
-  const diff = dayDiff(iso);
-  if (diff === null) return 'normal';
-  if (diff <= 0) return 'urgent';
-  if (diff === 1) return 'soon';
-  return 'normal';
+export function subjectAverages(grades: GradeRow[]): SubjectAverage[] {
+  const grouped = new Map<number, GradeRow[]>();
+  for (const grade of grades) {
+    const list = grouped.get(grade.subjectId) ?? [];
+    list.push(grade);
+    grouped.set(grade.subjectId, list);
+  }
+  return [...grouped.values()]
+    .map((list) => ({
+      subjectId: list[0].subjectId,
+      subjectName: list[0].subjectName,
+      average: list.reduce((sum, grade) => sum + grade.score, 0) / list.length,
+      latest: list[0].score,
+      count: list.length,
+    }))
+    .sort((a, b) => a.subjectId - b.subjectId);
 }
 
 export interface WeekDay {
   iso: string;
-  initial: string;
-  name: string;
+  weekday: string;
   status: AttendanceStatus | null;
   isToday: boolean;
-  /** متن کامل روز برای صفحه‌خوان و راهنما، مثل «شنبه: حاضر». */
-  label: string;
 }
 
-/** جابه‌جایی تاریخ ISO به اندازه چند روز؛ برای قدم‌زدن شمسی معلم، بدون تغییر API. */
-export function shiftIsoDate(iso: string, days: number): string {
-  const d = parseIso(iso) ?? new Date();
-  d.setDate(d.getDate() + days);
-  return isoOf(d);
-}
-
-/** تاریخ ISO امروز به وقت محلی. */
-export function todayIso(): string {
-  return isoOf(new Date());
-}
-
-/** نوار ۷ روز اخیر حضور و غیاب؛ روزهای بدون رکورد خالی می‌مانند. */
 export function weekStrip(attendance: AttendanceRow[]): WeekDay[] {
-  const byDate = new Map(attendance.map((a) => [a.date.slice(0, 10), a.status]));
+  const byDate = new Map(attendance.map((row) => [row.date, row.status]));
   const days: WeekDay[] = [];
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  for (let offset = -6; offset <= 0; offset++) {
-    const d = new Date(today);
-    d.setDate(d.getDate() + offset);
-    const iso = isoOf(d);
-    const status = byDate.get(iso) ?? null;
-    const name = WEEKDAY_NAMES[d.getDay()];
+  for (let offset = -6; offset <= 0; offset += 1) {
+    const iso = isoOffset(offset);
     days.push({
       iso,
-      initial: WEEKDAY_INITIALS[d.getDay()],
-      name,
-      status,
+      weekday: new Intl.DateTimeFormat('fa-IR', { weekday: 'narrow' }).format(
+        new Date(`${iso}T00:00:00`),
+      ),
+      status: byDate.get(iso) ?? null,
       isToday: offset === 0,
-      label: `${name}: ${status ? STATUS_LABELS[status] : 'ثبت نشده'}${offset === 0 ? ' (امروز)' : ''}`,
     });
   }
   return days;
 }
 
-export interface SubjectAverage {
-  subjectName: string;
-  average: number;
-  count: number;
-  latest: number;
-  latestAt: string;
+export function todayStatus(
+  attendance: AttendanceRow[],
+): AttendanceStatus | null {
+  const today = todayIso();
+  return attendance.find((row) => row.date === today)?.status ?? null;
 }
 
-/** میانگین هر درس از روی فهرست نمره‌ها، مرتب از بالاترین میانگین. */
-export function subjectAverages(grades: GradeRow[]): SubjectAverage[] {
-  const map = new Map<string, GradeRow[]>();
-  for (const g of grades) {
-    const list = map.get(g.subjectName) ?? [];
-    list.push(g);
-    map.set(g.subjectName, list);
-  }
-  return [...map.entries()]
-    .map(([subjectName, list]) => {
-      const sorted = [...list].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
-      return {
-        subjectName,
-        average: Math.round((list.reduce((s, g) => s + g.score, 0) / list.length) * 100) / 100,
-        count: list.length,
-        latest: sorted[0].score,
-        latestAt: sorted[0].recordedAt,
-      };
-    })
-    .sort((a, b) => b.average - a.average);
+export function relativeDue(iso: string): string {
+  const diff = Math.round(
+    (new Date(`${iso}T00:00:00`).getTime() -
+      new Date(`${todayIso()}T00:00:00`).getTime()) /
+      86400000,
+  );
+  if (diff < 0) return 'موعدش گذشته';
+  if (diff === 0) return 'امروز';
+  if (diff === 1) return 'فردا';
+  if (diff === 2) return 'پس‌فردا';
+  return `${faNum(diff)} روز دیگر`;
 }
 
-/** لحن رنگی نمره از ۲۰ برای نوارها. */
-export function scoreTone(score: number): 'excellent' | 'good' | 'ok' | 'weak' {
-  if (score >= 17) return 'excellent';
-  if (score >= 14) return 'good';
-  if (score >= 10) return 'ok';
-  return 'weak';
-}
-
-/** درصد پر شدن نوار نمره (از ۲۰). */
-export function scorePercent(score: number): number {
-  return Math.max(0, Math.min(100, (score / 20) * 100));
-}
-
-/** تبدیل رقم‌های فارسی/عربی ورودی کاربر به انگلیسی. */
-export function normalizeDigits(value: string): string {
-  return value
-    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-}
-
-/** آیکون‌های خطی منو (مسیرهای SVG با viewBox ۲۴). */
-export const ICONS = {
-  home: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M9.5 21v-6h5v6'],
-  book: [
-    'M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z',
-    'M12 6v14',
-  ],
-  calendar: [
-    'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
-    'M3 10h18',
-    'M8 3v4M16 3v4',
-    'm9 15.5 2 2 4-4.5',
-  ],
-  megaphone: ['M3 10.5v3h3.5L17 19V5L6.5 10.5H3z', 'M6.5 13.5V18a2 2 0 0 0 4 0v-3.2'],
-  chart: ['M6 20v-6', 'M12 20V6', 'M18 20v-9', 'M3 20h18'],
-  users: [
-    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
-    'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
-    'M22 21v-2a4 4 0 0 0-3-3.9',
-    'M16 3.1a4 4 0 0 1 0 7.8',
-  ],
-  pen: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'],
-} as const;
-
-export interface NavItem {
-  id: string;
-  label: string;
-  icon: readonly string[];
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join(' ');
 }

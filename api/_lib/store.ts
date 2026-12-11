@@ -1,502 +1,514 @@
-/**
- * لایه دسترسی به داده.
- *
- * دو پیاده‌سازی پشت یک رابط واحد:
- *  - حالت دمو: وقتی DATABASE_URL تنظیم نشده، داده نمونه داخلی استفاده می‌شود
- *    تا سایت بلافاصله بعد از دیپلوی روی Vercel کار کند.
- *  - حالت Neon: وقتی DATABASE_URL باشد، همه‌چیز از PostgreSQL خوانده/نوشته می‌شود.
- *
- * قانون دسترسی (والدین فقط فرزند خودشان، معلم فقط کلاس خودش و...) در همین لایه
- * و در هندلرها چک می‌شود، نه فقط در فرانت‌اند.
- */
-import { neon } from '@neondatabase/serverless';
-import {
-  demoAnnouncements,
-  demoAttendance,
-  demoClasses,
-  demoGrades,
-  demoHomework,
-  demoParentStudents,
-  demoStudents,
-  demoSubjects,
-  demoTeacherClasses,
-  demoUsers,
-} from './demo-data';
-import { toDateIso } from './http';
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
+import { getDemoDb } from './demo-data';
+import { isoDaysFromToday, todayIso } from './http';
 import type {
   AnnouncementRow,
   AttendanceRow,
   AttendanceStatus,
-  AuthUser,
-  ClassRow,
   GradeRow,
   HomeworkRow,
   Role,
-  StudentInfo,
+  SchoolClass,
+  StudentRow,
   SubjectRow,
-  UserRow,
+  User,
 } from './types';
 
-export interface AttendanceInput {
-  studentId: number;
-  date: string;
-  status: AttendanceStatus;
-  excuseReason: string | null;
-}
-
 export interface Store {
-  mode: 'demo' | 'neon';
-  findUserByUsername(username: string): Promise<UserRow | null>;
-  findUserByPhone(phone: string): Promise<UserRow | null>;
-  findUserById(id: number): Promise<UserRow | null>;
-  listClasses(): Promise<ClassRow[]>;
+  userByUsername(username: string): Promise<User | null>;
+  userByPhone(phone: string): Promise<User | null>;
+  userById(id: number): Promise<User | null>;
+  classes(): Promise<SchoolClass[]>;
+  subjects(): Promise<SubjectRow[]>;
   teacherClassIds(teacherId: number): Promise<number[]>;
-  listStudents(classIds?: number[]): Promise<StudentInfo[]>;
-  parentChildIds(parentId: number): Promise<number[]>;
-  /** شناسه دانش‌آموزانی که این کاربر اجازه دیدنشان را دارد. */
-  accessibleStudentIds(user: AuthUser): Promise<number[]>;
-  getAttendance(
-    studentIds: number[],
-    opts?: { from?: string; to?: string; date?: string },
-  ): Promise<AttendanceRow[]>;
-  upsertAttendance(records: AttendanceInput[]): Promise<void>;
-  getGrades(studentIds: number[]): Promise<GradeRow[]>;
-  addGrade(input: {
-    studentId: number;
-    subjectId: number;
-    score: number;
-    term: string;
-    recordedBy: number;
-  }): Promise<GradeRow>;
-  getAnnouncements(role: Role): Promise<AnnouncementRow[]>;
-  addAnnouncement(input: {
-    title: string;
-    body: string;
-    audience: 'all' | Role;
-  }): Promise<AnnouncementRow>;
-  getHomework(classIds: number[]): Promise<HomeworkRow[]>;
-  listSubjects(): Promise<SubjectRow[]>;
-  counts(): Promise<{ students: number; teachers: number; classes: number; parents: number }>;
+  students(classId?: number): Promise<StudentRow[]>;
+  studentById(studentId: number): Promise<StudentRow | null>;
+  parentChildren(parentId: number): Promise<StudentRow[]>;
+  canAccessStudent(userId: number, role: Role, studentId: number): Promise<boolean>;
+  attendance(studentIds: number[], from: string, to: string): Promise<AttendanceRow[]>;
+  saveAttendance(
+    date: string,
+    records: { studentId: number; status: AttendanceStatus }[],
+  ): Promise<void>;
+  grades(studentId: number): Promise<GradeRow[]>;
+  addGrade(
+    studentId: number,
+    subjectId: number,
+    score: number,
+    recordedBy: number,
+  ): Promise<GradeRow>;
+  homework(classIds: number[]): Promise<HomeworkRow[]>;
+  announcements(role: Role): Promise<AnnouncementRow[]>;
+  addAnnouncement(
+    title: string,
+    body: string,
+    audience: string,
+  ): Promise<AnnouncementRow>;
+  counts(): Promise<{
+    students: number;
+    classes: number;
+    teachers: number;
+    parents: number;
+  }>;
 }
 
-/* ------------------------------ حالت دمو ------------------------------ */
+function dateOnly(value: unknown): string {
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  return String(value).slice(0, 10);
+}
 
-class DemoStore implements Store {
-  mode = 'demo' as const;
+class MemoryStore implements Store {
+  private db = getDemoDb();
 
-  async findUserByUsername(username: string): Promise<UserRow | null> {
-    return demoUsers.find((u) => u.username === username) ?? null;
+  async userByUsername(username: string): Promise<User | null> {
+    return this.db.users.find((user) => user.username === username) ?? null;
   }
-  async findUserByPhone(phone: string): Promise<UserRow | null> {
-    return demoUsers.find((u) => u.phone === phone && u.role === 'parent') ?? null;
+
+  async userByPhone(phone: string): Promise<User | null> {
+    return this.db.users.find((user) => user.phone === phone) ?? null;
   }
-  async findUserById(id: number): Promise<UserRow | null> {
-    return demoUsers.find((u) => u.id === id) ?? null;
+
+  async userById(id: number): Promise<User | null> {
+    return this.db.users.find((user) => user.id === id) ?? null;
   }
-  async listClasses(): Promise<ClassRow[]> {
-    return demoClasses.map((c) => ({
-      ...c,
-      studentCount: demoStudents.filter((s) => s.classId === c.id).length,
-      teacherName:
-        demoUsers.find(
-          (u) => u.id === demoTeacherClasses.find((tc) => tc.classId === c.id)?.teacherId,
-        )?.name ?? null,
-    }));
+
+  async classes(): Promise<SchoolClass[]> {
+    return [...this.db.classes];
   }
+
+  async subjects(): Promise<SubjectRow[]> {
+    return [...this.db.subjects];
+  }
+
   async teacherClassIds(teacherId: number): Promise<number[]> {
-    return demoTeacherClasses.filter((tc) => tc.teacherId === teacherId).map((tc) => tc.classId);
+    return this.db.teacherClasses
+      .filter((row) => row.teacherId === teacherId)
+      .map((row) => row.classId);
   }
-  async listStudents(classIds?: number[]): Promise<StudentInfo[]> {
-    return demoStudents.filter((s) => !classIds || classIds.includes(s.classId));
+
+  async students(classId?: number): Promise<StudentRow[]> {
+    return this.db.students.filter(
+      (student) => classId === undefined || student.classId === classId,
+    );
   }
-  async parentChildIds(parentId: number): Promise<number[]> {
-    return demoParentStudents.filter((p) => p.parentId === parentId).map((p) => p.studentId);
+
+  async studentById(studentId: number): Promise<StudentRow | null> {
+    return this.db.students.find((student) => student.userId === studentId) ?? null;
   }
-  async accessibleStudentIds(user: AuthUser): Promise<number[]> {
-    if (user.role === 'principal') return demoStudents.map((s) => s.id);
-    if (user.role === 'student') return [user.id];
-    if (user.role === 'parent') return this.parentChildIds(user.id);
-    const classIds = await this.teacherClassIds(user.id);
-    return demoStudents.filter((s) => classIds.includes(s.classId)).map((s) => s.id);
+
+  async parentChildren(parentId: number): Promise<StudentRow[]> {
+    const ids = this.db.parentStudents
+      .filter((row) => row.parentId === parentId)
+      .map((row) => row.studentId);
+    return this.db.students.filter((student) => ids.includes(student.userId));
   }
-  async getAttendance(
+
+  async canAccessStudent(
+    userId: number,
+    role: Role,
+    studentId: number,
+  ): Promise<boolean> {
+    if (role === 'principal') return true;
+    if (role === 'student') return userId === studentId;
+    if (role === 'parent') {
+      return this.db.parentStudents.some(
+        (row) => row.parentId === userId && row.studentId === studentId,
+      );
+    }
+    const student = await this.studentById(studentId);
+    if (!student) return false;
+    const classIds = await this.teacherClassIds(userId);
+    return classIds.includes(student.classId);
+  }
+
+  async attendance(
     studentIds: number[],
-    opts: { from?: string; to?: string; date?: string } = {},
+    from: string,
+    to: string,
   ): Promise<AttendanceRow[]> {
-    return demoAttendance
-      .filter((a) => studentIds.includes(a.studentId))
-      .filter((a) => !opts.date || a.date === opts.date)
-      .filter((a) => !opts.from || a.date >= opts.from)
-      .filter((a) => !opts.to || a.date <= opts.to)
-      .sort((a, b) => b.date.localeCompare(a.date));
+    return this.db.attendance
+      .filter(
+        (row) =>
+          studentIds.includes(row.studentId) && row.date >= from && row.date <= to,
+      )
+      .sort((a, b) => a.date.localeCompare(b.date));
   }
-  async upsertAttendance(records: AttendanceInput[]): Promise<void> {
+
+  async saveAttendance(
+    date: string,
+    records: { studentId: number; status: AttendanceStatus }[],
+  ): Promise<void> {
     for (const record of records) {
-      const existing = demoAttendance.find(
-        (a) => a.studentId === record.studentId && a.date === record.date,
+      const existing = this.db.attendance.find(
+        (row) => row.studentId === record.studentId && row.date === date,
       );
       if (existing) {
         existing.status = record.status;
-        existing.excuseReason = record.excuseReason;
       } else {
-        demoAttendance.push({
-          id: Math.max(0, ...demoAttendance.map((a) => a.id)) + 1,
-          studentName: demoStudents.find((s) => s.id === record.studentId)?.name,
-          ...record,
+        this.db.attendance.push({
+          studentId: record.studentId,
+          date,
+          status: record.status,
+          excuseReason: null,
         });
       }
     }
   }
-  async getGrades(studentIds: number[]): Promise<GradeRow[]> {
-    return demoGrades
-      .filter((g) => studentIds.includes(g.studentId))
+
+  async grades(studentId: number): Promise<GradeRow[]> {
+    return this.db.grades
+      .filter((grade) => grade.studentId === studentId)
       .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
   }
-  async addGrade(input: {
-    studentId: number;
-    subjectId: number;
-    score: number;
-    term: string;
-    recordedBy: number;
-  }): Promise<GradeRow> {
-    const row: GradeRow = {
-      id: Math.max(0, ...demoGrades.map((g) => g.id)) + 1,
-      studentId: input.studentId,
-      studentName: demoStudents.find((s) => s.id === input.studentId)?.name,
-      subjectId: input.subjectId,
-      subjectName: demoSubjects.find((s) => s.id === input.subjectId)?.name ?? '',
-      score: input.score,
-      term: input.term,
-      recordedBy: input.recordedBy,
-      recordedAt: new Date().toISOString().slice(0, 10),
+
+  async addGrade(
+    studentId: number,
+    subjectId: number,
+    score: number,
+    _recordedBy: number,
+  ): Promise<GradeRow> {
+    const subject = this.db.subjects.find((row) => row.id === subjectId);
+    const grade: GradeRow = {
+      id: this.db.nextGradeId,
+      studentId,
+      subjectId,
+      subjectName: subject ? subject.name : '',
+      score,
+      term: 'نیمسال اول',
+      recordedAt: todayIso(),
     };
-    demoGrades.unshift(row);
-    return row;
+    this.db.nextGradeId += 1;
+    this.db.grades.push(grade);
+    return grade;
   }
-  async getAnnouncements(role: Role): Promise<AnnouncementRow[]> {
-    return demoAnnouncements
-      .filter((a) => a.audience === 'all' || a.audience === role)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }
-  async addAnnouncement(input: {
-    title: string;
-    body: string;
-    audience: 'all' | Role;
-  }): Promise<AnnouncementRow> {
-    const row: AnnouncementRow = {
-      id: Math.max(0, ...demoAnnouncements.map((a) => a.id)) + 1,
-      ...input,
-      createdAt: new Date().toISOString().slice(0, 10),
-    };
-    demoAnnouncements.unshift(row);
-    return row;
-  }
-  async getHomework(classIds: number[]): Promise<HomeworkRow[]> {
-    return demoHomework
-      .filter((h) => classIds.includes(h.classId))
+
+  async homework(classIds: number[]): Promise<HomeworkRow[]> {
+    return this.db.homework
+      .filter((row) => classIds.includes(row.classId))
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   }
-  async listSubjects(): Promise<SubjectRow[]> {
-    return demoSubjects;
+
+  async announcements(role: Role): Promise<AnnouncementRow[]> {
+    return this.db.announcements
+      .filter((row) => row.audience === 'all' || row.audience === role)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
-  async counts() {
+
+  async addAnnouncement(
+    title: string,
+    body: string,
+    audience: string,
+  ): Promise<AnnouncementRow> {
+    const row: AnnouncementRow = {
+      id: this.db.nextAnnouncementId,
+      title,
+      body,
+      audience,
+      createdAt: todayIso(),
+    };
+    this.db.nextAnnouncementId += 1;
+    this.db.announcements.push(row);
+    return row;
+  }
+
+  async counts(): Promise<{
+    students: number;
+    classes: number;
+    teachers: number;
+    parents: number;
+  }> {
     return {
-      students: demoUsers.filter((u) => u.role === 'student').length,
-      teachers: demoUsers.filter((u) => u.role === 'teacher').length,
-      classes: demoClasses.length,
-      parents: demoUsers.filter((u) => u.role === 'parent').length,
+      students: this.db.students.length,
+      classes: this.db.classes.length,
+      teachers: this.db.users.filter((user) => user.role === 'teacher').length,
+      parents: this.db.users.filter((user) => user.role === 'parent').length,
     };
   }
 }
 
-/* ------------------------------ حالت Neon ------------------------------ */
-
-type SqlRow = Record<string, unknown>;
-
-function mapUser(r: SqlRow): UserRow {
-  return {
-    id: Number(r.id),
-    role: r.role as Role,
-    name: String(r.name),
-    username: (r.username as string) ?? null,
-    passwordHash: (r.password_hash as string) ?? null,
-    phone: (r.phone as string) ?? null,
-  };
-}
+type Sql = NeonQueryFunction<false, false>;
 
 class NeonStore implements Store {
-  mode = 'neon' as const;
-  private sql: ReturnType<typeof neon>;
+  private sql: Sql;
 
   constructor(connectionString: string) {
     this.sql = neon(connectionString);
   }
 
-  /** اجرای کوئری با پارامترهای جایگاهی ($1, $2, ...) */
-  private async query(text: string, params: unknown[] = []): Promise<SqlRow[]> {
-    const result = await this.sql.query(text, params);
-    return result as SqlRow[];
-  }
-
-  /** ساخت عبارت IN با جای‌نگهدار امن. */
-  private inList(ids: number[], startAt: number): { text: string; params: number[] } {
-    if (ids.length === 0) return { text: '(NULL)', params: [] };
-    const placeholders = ids.map((_, i) => `$${startAt + i}`).join(', ');
-    return { text: `(${placeholders})`, params: ids };
-  }
-
-  async findUserByUsername(username: string): Promise<UserRow | null> {
-    const rows = await this.query('SELECT * FROM users WHERE username = $1', [username]);
-    return rows[0] ? mapUser(rows[0]) : null;
-  }
-  async findUserByPhone(phone: string): Promise<UserRow | null> {
-    const rows = await this.query(
-      "SELECT * FROM users WHERE phone = $1 AND role = 'parent'",
-      [phone],
-    );
-    return rows[0] ? mapUser(rows[0]) : null;
-  }
-  async findUserById(id: number): Promise<UserRow | null> {
-    const rows = await this.query('SELECT * FROM users WHERE id = $1', [id]);
-    return rows[0] ? mapUser(rows[0]) : null;
-  }
-  async listClasses(): Promise<ClassRow[]> {
-    const rows = await this.query(
-      `SELECT c.id, c.name, c.grade_level,
-              COUNT(s.user_id)::int AS student_count,
-              (SELECT u.name FROM teacher_classes tc
-                 JOIN users u ON u.id = tc.teacher_id
-                WHERE tc.class_id = c.id LIMIT 1) AS teacher_name
-         FROM classes c
-         LEFT JOIN students s ON s.class_id = c.id
-        GROUP BY c.id, c.name, c.grade_level
-        ORDER BY c.id`,
-    );
-    return rows.map((r) => ({
-      id: Number(r.id),
-      name: String(r.name),
-      gradeLevel: Number(r.grade_level),
-      studentCount: Number(r.student_count),
-      teacherName: (r.teacher_name as string) ?? null,
-    }));
-  }
-  async teacherClassIds(teacherId: number): Promise<number[]> {
-    const rows = await this.query('SELECT class_id FROM teacher_classes WHERE teacher_id = $1', [
-      teacherId,
-    ]);
-    return rows.map((r) => Number(r.class_id));
-  }
-  async listStudents(classIds?: number[]): Promise<StudentInfo[]> {
-    const base = `SELECT u.id, u.name, s.class_id, c.name AS class_name, s.student_code
-                    FROM students s
-                    JOIN users u ON u.id = s.user_id
-                    JOIN classes c ON c.id = s.class_id`;
-    let rows: SqlRow[];
-    if (classIds && classIds.length > 0) {
-      const inList = this.inList(classIds, 1);
-      rows = await this.query(`${base} WHERE s.class_id IN ${inList.text} ORDER BY u.id`, inList.params);
-    } else if (classIds) {
-      return [];
-    } else {
-      rows = await this.query(`${base} ORDER BY u.id`);
-    }
-    return rows.map((r) => ({
-      id: Number(r.id),
-      name: String(r.name),
-      classId: Number(r.class_id),
-      className: String(r.class_name),
-      studentCode: String(r.student_code),
-    }));
-  }
-  async parentChildIds(parentId: number): Promise<number[]> {
-    const rows = await this.query('SELECT student_id FROM parent_students WHERE parent_id = $1', [
-      parentId,
-    ]);
-    return rows.map((r) => Number(r.student_id));
-  }
-  async accessibleStudentIds(user: AuthUser): Promise<number[]> {
-    if (user.role === 'principal') {
-      const rows = await this.query('SELECT user_id FROM students');
-      return rows.map((r) => Number(r.user_id));
-    }
-    if (user.role === 'student') return [user.id];
-    if (user.role === 'parent') return this.parentChildIds(user.id);
-    const classIds = await this.teacherClassIds(user.id);
-    const students = await this.listStudents(classIds);
-    return students.map((s) => s.id);
-  }
-  async getAttendance(
-    studentIds: number[],
-    opts: { from?: string; to?: string; date?: string } = {},
-  ): Promise<AttendanceRow[]> {
-    if (studentIds.length === 0) return [];
-    const inList = this.inList(studentIds, 1);
-    const params: unknown[] = [...inList.params];
-    let where = `a.student_id IN ${inList.text}`;
-    if (opts.date) {
-      params.push(opts.date);
-      where += ` AND a.date = $${params.length}`;
-    }
-    if (opts.from) {
-      params.push(opts.from);
-      where += ` AND a.date >= $${params.length}`;
-    }
-    if (opts.to) {
-      params.push(opts.to);
-      where += ` AND a.date <= $${params.length}`;
-    }
-    const rows = await this.query(
-      `SELECT a.id, a.student_id, u.name AS student_name, a.date, a.status, a.excuse_reason
-         FROM attendance a JOIN users u ON u.id = a.student_id
-        WHERE ${where}
-        ORDER BY a.date DESC, u.name`,
-      params,
-    );
-    return rows.map((r) => ({
-      id: Number(r.id),
-      studentId: Number(r.student_id),
-      studentName: String(r.student_name),
-      date: toDateIso(r.date),
-      status: r.status as AttendanceStatus,
-      excuseReason: (r.excuse_reason as string) ?? null,
-    }));
-  }
-  async upsertAttendance(records: AttendanceInput[]): Promise<void> {
-    for (const record of records) {
-      await this.query(
-        `INSERT INTO attendance (student_id, date, status, excuse_reason)
-         VALUES ($1, $2, $3, $4)
-         ON CONFLICT (student_id, date)
-         DO UPDATE SET status = EXCLUDED.status, excuse_reason = EXCLUDED.excuse_reason`,
-        [record.studentId, record.date, record.status, record.excuseReason],
-      );
-    }
-  }
-  async getGrades(studentIds: number[]): Promise<GradeRow[]> {
-    if (studentIds.length === 0) return [];
-    const inList = this.inList(studentIds, 1);
-    const rows = await this.query(
-      `SELECT g.id, g.student_id, u.name AS student_name, g.subject_id,
-              sub.name AS subject_name, g.score, g.term, g.recorded_by, g.recorded_at
-         FROM grades g
-         JOIN users u ON u.id = g.student_id
-         JOIN subjects sub ON sub.id = g.subject_id
-        WHERE g.student_id IN ${inList.text}
-        ORDER BY g.recorded_at DESC, g.id DESC`,
-      inList.params,
-    );
-    return rows.map((r) => ({
-      id: Number(r.id),
-      studentId: Number(r.student_id),
-      studentName: String(r.student_name),
-      subjectId: Number(r.subject_id),
-      subjectName: String(r.subject_name),
-      score: Number(r.score),
-      term: String(r.term),
-      recordedBy: r.recorded_by == null ? null : Number(r.recorded_by),
-      recordedAt: toDateIso(r.recorded_at),
-    }));
-  }
-  async addGrade(input: {
-    studentId: number;
-    subjectId: number;
-    score: number;
-    term: string;
-    recordedBy: number;
-  }): Promise<GradeRow> {
-    const rows = await this.query(
-      `INSERT INTO grades (student_id, subject_id, score, term, recorded_by)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id, recorded_at`,
-      [input.studentId, input.subjectId, input.score, input.term, input.recordedBy],
-    );
-    const [student] = await this.query('SELECT name FROM users WHERE id = $1', [input.studentId]);
-    const [subject] = await this.query('SELECT name FROM subjects WHERE id = $1', [input.subjectId]);
+  private mapUser(row: Record<string, unknown>): User {
     return {
-      id: Number(rows[0].id),
-      studentId: input.studentId,
-      studentName: student ? String(student.name) : undefined,
-      subjectId: input.subjectId,
-      subjectName: subject ? String(subject.name) : '',
-      score: input.score,
-      term: input.term,
-      recordedBy: input.recordedBy,
-      recordedAt: toDateIso(rows[0].recorded_at),
+      id: Number(row.id),
+      role: row.role as Role,
+      name: String(row.name),
+      username: (row.username as string | null) ?? null,
+      passwordHash: (row.password_hash as string | null) ?? null,
+      phone: (row.phone as string | null) ?? null,
     };
   }
-  async getAnnouncements(role: Role): Promise<AnnouncementRow[]> {
-    const rows = await this.query(
-      `SELECT id, title, body, audience, created_at FROM announcements
-        WHERE audience = 'all' OR audience = $1
-        ORDER BY created_at DESC, id DESC`,
-      [role],
-    );
-    return rows.map((r) => ({
-      id: Number(r.id),
-      title: String(r.title),
-      body: String(r.body),
-      audience: r.audience as 'all' | Role,
-      createdAt: toDateIso(r.created_at),
-    }));
-  }
-  async addAnnouncement(input: {
-    title: string;
-    body: string;
-    audience: 'all' | Role;
-  }): Promise<AnnouncementRow> {
-    const rows = await this.query(
-      `INSERT INTO announcements (title, body, audience)
-       VALUES ($1, $2, $3) RETURNING id, created_at`,
-      [input.title, input.body, input.audience],
-    );
-    return { id: Number(rows[0].id), ...input, createdAt: toDateIso(rows[0].created_at) };
-  }
-  async getHomework(classIds: number[]): Promise<HomeworkRow[]> {
-    if (classIds.length === 0) return [];
-    const inList = this.inList(classIds, 1);
-    const rows = await this.query(
-      `SELECT h.id, h.class_id, c.name AS class_name, sub.name AS subject_name,
-              h.title, h.due_date
-         FROM homework h
-         JOIN classes c ON c.id = h.class_id
-         JOIN subjects sub ON sub.id = h.subject_id
-        WHERE h.class_id IN ${inList.text}
-        ORDER BY h.due_date`,
-      inList.params,
-    );
-    return rows.map((r) => ({
-      id: Number(r.id),
-      classId: Number(r.class_id),
-      className: String(r.class_name),
-      subjectName: String(r.subject_name),
-      title: String(r.title),
-      dueDate: toDateIso(r.due_date),
-    }));
-  }
-  async listSubjects(): Promise<SubjectRow[]> {
-    const rows = await this.query('SELECT id, name FROM subjects ORDER BY id');
-    return rows.map((r) => ({ id: Number(r.id), name: String(r.name) }));
-  }
-  async counts() {
-    const rows = await this.query(
-      `SELECT
-         (SELECT COUNT(*) FROM users WHERE role = 'student')::int AS students,
-         (SELECT COUNT(*) FROM users WHERE role = 'teacher')::int AS teachers,
-         (SELECT COUNT(*) FROM classes)::int AS classes,
-         (SELECT COUNT(*) FROM users WHERE role = 'parent')::int AS parents`,
-    );
-    const r = rows[0];
+
+  private mapStudent(row: Record<string, unknown>): StudentRow {
     return {
-      students: Number(r.students),
-      teachers: Number(r.teachers),
-      classes: Number(r.classes),
-      parents: Number(r.parents),
+      userId: Number(row.user_id),
+      name: String(row.name),
+      classId: Number(row.class_id),
+      className: String(row.class_name),
+      studentCode: String(row.student_code),
+    };
+  }
+
+  async userByUsername(username: string): Promise<User | null> {
+    const rows = await this.sql`SELECT * FROM users WHERE username = ${username}`;
+    return rows[0] ? this.mapUser(rows[0]) : null;
+  }
+
+  async userByPhone(phone: string): Promise<User | null> {
+    const rows = await this.sql`SELECT * FROM users WHERE phone = ${phone}`;
+    return rows[0] ? this.mapUser(rows[0]) : null;
+  }
+
+  async userById(id: number): Promise<User | null> {
+    const rows = await this.sql`SELECT * FROM users WHERE id = ${id}`;
+    return rows[0] ? this.mapUser(rows[0]) : null;
+  }
+
+  async classes(): Promise<SchoolClass[]> {
+    const rows = await this.sql`SELECT id, name, grade_level FROM classes ORDER BY id`;
+    return rows.map((row) => ({
+      id: Number(row.id),
+      name: String(row.name),
+      gradeLevel: Number(row.grade_level),
+    }));
+  }
+
+  async subjects(): Promise<SubjectRow[]> {
+    const rows = await this.sql`SELECT id, name FROM subjects ORDER BY id`;
+    return rows.map((row) => ({ id: Number(row.id), name: String(row.name) }));
+  }
+
+  async teacherClassIds(teacherId: number): Promise<number[]> {
+    const rows =
+      await this.sql`SELECT class_id FROM teacher_classes WHERE teacher_id = ${teacherId}`;
+    return rows.map((row) => Number(row.class_id));
+  }
+
+  async students(classId?: number): Promise<StudentRow[]> {
+    const rows =
+      classId === undefined
+        ? await this.sql`
+            SELECT s.user_id, u.name, s.class_id, c.name AS class_name, s.student_code
+            FROM students s
+            JOIN users u ON u.id = s.user_id
+            JOIN classes c ON c.id = s.class_id
+            ORDER BY s.class_id, s.user_id`
+        : await this.sql`
+            SELECT s.user_id, u.name, s.class_id, c.name AS class_name, s.student_code
+            FROM students s
+            JOIN users u ON u.id = s.user_id
+            JOIN classes c ON c.id = s.class_id
+            WHERE s.class_id = ${classId}
+            ORDER BY s.user_id`;
+    return rows.map((row) => this.mapStudent(row));
+  }
+
+  async studentById(studentId: number): Promise<StudentRow | null> {
+    const rows = await this.sql`
+      SELECT s.user_id, u.name, s.class_id, c.name AS class_name, s.student_code
+      FROM students s
+      JOIN users u ON u.id = s.user_id
+      JOIN classes c ON c.id = s.class_id
+      WHERE s.user_id = ${studentId}`;
+    return rows[0] ? this.mapStudent(rows[0]) : null;
+  }
+
+  async parentChildren(parentId: number): Promise<StudentRow[]> {
+    const rows = await this.sql`
+      SELECT s.user_id, u.name, s.class_id, c.name AS class_name, s.student_code
+      FROM parent_students ps
+      JOIN students s ON s.user_id = ps.student_id
+      JOIN users u ON u.id = s.user_id
+      JOIN classes c ON c.id = s.class_id
+      WHERE ps.parent_id = ${parentId}
+      ORDER BY s.user_id`;
+    return rows.map((row) => this.mapStudent(row));
+  }
+
+  async canAccessStudent(
+    userId: number,
+    role: Role,
+    studentId: number,
+  ): Promise<boolean> {
+    if (role === 'principal') return true;
+    if (role === 'student') return userId === studentId;
+    if (role === 'parent') {
+      const rows = await this.sql`
+        SELECT 1 FROM parent_students
+        WHERE parent_id = ${userId} AND student_id = ${studentId}`;
+      return rows.length > 0;
+    }
+    const student = await this.studentById(studentId);
+    if (!student) return false;
+    const classIds = await this.teacherClassIds(userId);
+    return classIds.includes(student.classId);
+  }
+
+  async attendance(
+    studentIds: number[],
+    from: string,
+    to: string,
+  ): Promise<AttendanceRow[]> {
+    if (studentIds.length === 0) return [];
+    const rows = await this.sql`
+      SELECT student_id, date, status, excuse_reason
+      FROM attendance
+      WHERE student_id = ANY(${studentIds}) AND date >= ${from} AND date <= ${to}
+      ORDER BY date, student_id`;
+    return rows.map((row) => ({
+      studentId: Number(row.student_id),
+      date: dateOnly(row.date),
+      status: row.status as AttendanceStatus,
+      excuseReason: (row.excuse_reason as string | null) ?? null,
+    }));
+  }
+
+  async saveAttendance(
+    date: string,
+    records: { studentId: number; status: AttendanceStatus }[],
+  ): Promise<void> {
+    for (const record of records) {
+      await this.sql`
+        INSERT INTO attendance (student_id, date, status)
+        VALUES (${record.studentId}, ${date}, ${record.status})
+        ON CONFLICT (student_id, date) DO UPDATE SET status = EXCLUDED.status`;
+    }
+  }
+
+  async grades(studentId: number): Promise<GradeRow[]> {
+    const rows = await this.sql`
+      SELECT g.id, g.student_id, g.subject_id, s.name AS subject_name,
+             g.score, g.term, g.recorded_at
+      FROM grades g
+      JOIN subjects s ON s.id = g.subject_id
+      WHERE g.student_id = ${studentId}
+      ORDER BY g.recorded_at DESC, g.id DESC`;
+    return rows.map((row) => ({
+      id: Number(row.id),
+      studentId: Number(row.student_id),
+      subjectId: Number(row.subject_id),
+      subjectName: String(row.subject_name),
+      score: Number(row.score),
+      term: String(row.term),
+      recordedAt: dateOnly(row.recorded_at),
+    }));
+  }
+
+  async addGrade(
+    studentId: number,
+    subjectId: number,
+    score: number,
+    recordedBy: number,
+  ): Promise<GradeRow> {
+    const rows = await this.sql`
+      INSERT INTO grades (student_id, subject_id, score, recorded_by)
+      VALUES (${studentId}, ${subjectId}, ${score}, ${recordedBy})
+      RETURNING id, recorded_at`;
+    const subjects = await this.subjects();
+    const subject = subjects.find((row) => row.id === subjectId);
+    return {
+      id: Number(rows[0].id),
+      studentId,
+      subjectId,
+      subjectName: subject ? subject.name : '',
+      score,
+      term: 'نیمسال اول',
+      recordedAt: dateOnly(rows[0].recorded_at),
+    };
+  }
+
+  async homework(classIds: number[]): Promise<HomeworkRow[]> {
+    if (classIds.length === 0) return [];
+    const rows = await this.sql`
+      SELECT h.id, h.class_id, c.name AS class_name, h.subject_id,
+             s.name AS subject_name, h.title, h.due_date
+      FROM homework h
+      JOIN classes c ON c.id = h.class_id
+      JOIN subjects s ON s.id = h.subject_id
+      WHERE h.class_id = ANY(${classIds})
+      ORDER BY h.due_date, h.id`;
+    return rows.map((row) => ({
+      id: Number(row.id),
+      classId: Number(row.class_id),
+      className: String(row.class_name),
+      subjectId: Number(row.subject_id),
+      subjectName: String(row.subject_name),
+      title: String(row.title),
+      dueDate: dateOnly(row.due_date),
+    }));
+  }
+
+  async announcements(role: Role): Promise<AnnouncementRow[]> {
+    const rows = await this.sql`
+      SELECT id, title, body, audience, created_at
+      FROM announcements
+      WHERE audience = 'all' OR audience = ${role}
+      ORDER BY created_at DESC, id DESC`;
+    return rows.map((row) => ({
+      id: Number(row.id),
+      title: String(row.title),
+      body: String(row.body),
+      audience: String(row.audience),
+      createdAt: dateOnly(row.created_at),
+    }));
+  }
+
+  async addAnnouncement(
+    title: string,
+    body: string,
+    audience: string,
+  ): Promise<AnnouncementRow> {
+    const rows = await this.sql`
+      INSERT INTO announcements (title, body, audience)
+      VALUES (${title}, ${body}, ${audience})
+      RETURNING id, created_at`;
+    return {
+      id: Number(rows[0].id),
+      title,
+      body,
+      audience,
+      createdAt: dateOnly(rows[0].created_at),
+    };
+  }
+
+  async counts(): Promise<{
+    students: number;
+    classes: number;
+    teachers: number;
+    parents: number;
+  }> {
+    const rows = await this.sql`
+      SELECT
+        (SELECT count(*) FROM students) AS students,
+        (SELECT count(*) FROM classes) AS classes,
+        (SELECT count(*) FROM users WHERE role = 'teacher') AS teachers,
+        (SELECT count(*) FROM users WHERE role = 'parent') AS parents`;
+    return {
+      students: Number(rows[0].students),
+      classes: Number(rows[0].classes),
+      teachers: Number(rows[0].teachers),
+      parents: Number(rows[0].parents),
     };
   }
 }
 
-/** انتخاب پیاده‌سازی بر اساس وجود DATABASE_URL */
+let store: Store | null = null;
+
 export function getStore(): Store {
-  const url = process.env.DATABASE_URL;
-  if (url && url.trim().length > 0) return new NeonStore(url);
-  return new DemoStore();
+  if (!store) {
+    const url = process.env.DATABASE_URL;
+    store = url ? new NeonStore(url) : new MemoryStore();
+  }
+  return store;
+}
+
+export function defaultRange(): { from: string; to: string } {
+  return { from: isoDaysFromToday(-30), to: todayIso() };
 }

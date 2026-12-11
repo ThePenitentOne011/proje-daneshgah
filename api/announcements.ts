@@ -1,40 +1,36 @@
-/**
- * GET  /api/announcements
- * POST /api/announcements  { title, body, audience? }
- * هر نقش فقط اطلاعیه‌های همگانی و اطلاعیه‌های مخصوص خودش را می‌بیند.
- * ثبت اطلاعیه با مدیر و معلم است.
- */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { readBody, requireAuth, sendError, sendJson } from './_lib/http';
+import { bodyOf, fail, methodGuard, requireAuth, send } from './_lib/http';
 import { getStore } from './_lib/store';
-import type { Role } from './_lib/types';
 
 const AUDIENCES = ['all', 'principal', 'teacher', 'student', 'parent'];
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!methodGuard(req, res, ['GET', 'POST'])) return;
   const auth = requireAuth(req, res);
   if (!auth) return;
   const store = getStore();
 
   if (req.method === 'GET') {
-    const announcements = await store.getAnnouncements(auth.role);
-    return sendJson(res, 200, { announcements });
+    send(res, 200, { announcements: await store.announcements(auth.role) });
+    return;
   }
 
-  if (req.method === 'POST') {
-    if (auth.role !== 'principal' && auth.role !== 'teacher') {
-      return sendError(res, 403, 'فقط مدیر و معلم می‌توانند اطلاعیه ثبت کنند.');
-    }
-    const body = readBody(req);
-    const title = String(body.title ?? '').trim();
-    const text = String(body.body ?? '').trim();
-    const audience = AUDIENCES.includes(String(body.audience))
-      ? (String(body.audience) as 'all' | Role)
-      : 'all';
-    if (!title || !text) return sendError(res, 400, 'عنوان و متن اطلاعیه را وارد کنید.');
-    const announcement = await store.addAnnouncement({ title, body: text, audience });
-    return sendJson(res, 201, { announcement });
+  if (auth.role !== 'teacher' && auth.role !== 'principal') {
+    fail(res, 403, 'ثبت اطلاعیه برای معلم و مدیر است.');
+    return;
   }
-
-  return sendError(res, 405, 'روش درخواست پشتیبانی نمی‌شود.');
+  const body = bodyOf(req);
+  const title = typeof body.title === 'string' ? body.title.trim() : '';
+  const text = typeof body.body === 'string' ? body.body.trim() : '';
+  const audience = typeof body.audience === 'string' ? body.audience : 'all';
+  if (title.length < 3 || text.length < 5) {
+    fail(res, 400, 'عنوان و متن اطلاعیه را کامل وارد کنید.');
+    return;
+  }
+  if (!AUDIENCES.includes(audience)) {
+    fail(res, 400, 'گروه مخاطب معتبر نیست.');
+    return;
+  }
+  const announcement = await store.addAnnouncement(title, text, audience);
+  send(res, 201, { announcement });
 }

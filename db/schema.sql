@@ -1,5 +1,5 @@
--- سامانه مدیریت مدرسه — ساخت جدول‌های دیتابیس (Neon PostgreSQL)
--- این فایل را یک بار در SQL Editor نئون اجرا کنید، بعد seed.sql را اجرا کنید.
+-- proje-daneshgah schema, rebuilt from zero (2026-12-11)
+-- Run once on an empty Neon database, then run seed.sql.
 
 CREATE TABLE IF NOT EXISTS users (
   id            SERIAL PRIMARY KEY,
@@ -22,14 +22,12 @@ CREATE TABLE IF NOT EXISTS students (
   student_code TEXT NOT NULL UNIQUE
 );
 
--- والدین فقط فرزند خودشان را می‌بینند
 CREATE TABLE IF NOT EXISTS parent_students (
   parent_id  INT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   student_id INT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   PRIMARY KEY (parent_id, student_id)
 );
 
--- معلم فقط کلاس‌های خودش را می‌بیند
 CREATE TABLE IF NOT EXISTS teacher_classes (
   teacher_id INT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   class_id   INT NOT NULL REFERENCES classes (id) ON DELETE CASCADE,

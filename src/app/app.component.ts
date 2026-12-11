@@ -6,6 +6,9 @@ import { ToastComponent } from './shared/toast.component';
   selector: 'app-root',
   standalone: true,
   imports: [RouterOutlet, ToastComponent],
-  template: '<router-outlet></router-outlet><app-toasts></app-toasts>',
+  template: `
+    <router-outlet></router-outlet>
+    <app-toasts></app-toasts>
+  `,
 })
 export class AppComponent {}

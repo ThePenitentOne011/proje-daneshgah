@@ -1,13 +1,7 @@
-/**
- * انواع داده مشترک لایه API.
- * این فایل بین حالت دمو (داده نمونه داخلی) و حالت Neon (PostgreSQL) مشترک است.
- */
-
 export type Role = 'principal' | 'teacher' | 'student' | 'parent';
-
 export type AttendanceStatus = 'present' | 'absent' | 'late';
 
-export interface UserRow {
+export interface User {
   id: number;
   role: Role;
   name: string;
@@ -16,16 +10,22 @@ export interface UserRow {
   phone: string | null;
 }
 
-export interface ClassRow {
+export interface PublicUser {
+  id: number;
+  role: Role;
+  name: string;
+  username: string | null;
+  phone: string | null;
+}
+
+export interface SchoolClass {
   id: number;
   name: string;
   gradeLevel: number;
-  studentCount?: number;
-  teacherName?: string | null;
 }
 
-export interface StudentInfo {
-  id: number; // شناسه کاربر دانش‌آموز
+export interface StudentRow {
+  userId: number;
   name: string;
   classId: number;
   className: string;
@@ -33,10 +33,8 @@ export interface StudentInfo {
 }
 
 export interface AttendanceRow {
-  id: number;
   studentId: number;
-  studentName?: string;
-  date: string; // YYYY-MM-DD
+  date: string;
   status: AttendanceStatus;
   excuseReason: string | null;
 }
@@ -44,30 +42,29 @@ export interface AttendanceRow {
 export interface GradeRow {
   id: number;
   studentId: number;
-  studentName?: string;
   subjectId: number;
   subjectName: string;
-  score: number; // از ۲۰
+  score: number;
   term: string;
-  recordedBy: number | null;
   recordedAt: string;
-}
-
-export interface AnnouncementRow {
-  id: number;
-  title: string;
-  body: string;
-  audience: 'all' | Role;
-  createdAt: string;
 }
 
 export interface HomeworkRow {
   id: number;
   classId: number;
   className: string;
+  subjectId: number;
   subjectName: string;
   title: string;
-  dueDate: string; // YYYY-MM-DD
+  dueDate: string;
+}
+
+export interface AnnouncementRow {
+  id: number;
+  title: string;
+  body: string;
+  audience: string;
+  createdAt: string;
 }
 
 export interface SubjectRow {
@@ -75,9 +72,12 @@ export interface SubjectRow {
   name: string;
 }
 
-/** اطلاعات کاربر واردشده که از توکن JWT خوانده می‌شود. */
-export interface AuthUser {
-  id: number;
-  role: Role;
-  name: string;
+export function toPublicUser(user: User): PublicUser {
+  return {
+    id: user.id,
+    role: user.role,
+    name: user.name,
+    username: user.username,
+    phone: user.phone,
+  };
 }

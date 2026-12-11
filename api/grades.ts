@@ -1,55 +1,60 @@
-/**
- * GET  /api/grades?studentId=
- * POST /api/grades  { studentId, subjectId, score, term? }
- *
- * قانون دسترسی مثل حضور و غیاب است؛ ثبت نمره فقط با معلم و مدیر،
- * و معلم فقط برای دانش‌آموزان کلاس خودش.
- */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { readBody, requireAuth, sendError, sendJson } from './_lib/http';
+import {
+  bodyOf,
+  fail,
+  methodGuard,
+  queryString,
+  requireAuth,
+  send,
+} from './_lib/http';
 import { getStore } from './_lib/store';
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!methodGuard(req, res, ['GET', 'POST'])) return;
   const auth = requireAuth(req, res);
   if (!auth) return;
   const store = getStore();
-  const accessible = await store.accessibleStudentIds(auth);
 
   if (req.method === 'GET') {
-    const studentIdParam = req.query.studentId ? Number(req.query.studentId) : null;
-    let studentIds = accessible;
-    if (studentIdParam) {
-      if (!accessible.includes(studentIdParam)) {
-        return sendError(res, 403, 'به اطلاعات این دانش‌آموز دسترسی ندارید.');
-      }
-      studentIds = [studentIdParam];
+    const raw = queryString(req, 'studentId');
+    const studentId = raw ? Number(raw) : auth.role === 'student' ? auth.sub : NaN;
+    if (!Number.isInteger(studentId) || studentId <= 0) {
+      fail(res, 400, 'دانش‌آموز انتخاب‌شده معتبر نیست.');
+      return;
     }
-    const grades = await store.getGrades(studentIds);
-    const average =
-      grades.length > 0
-        ? Math.round((grades.reduce((sum, g) => sum + g.score, 0) / grades.length) * 100) / 100
-        : null;
-    return sendJson(res, 200, { grades, average });
+    if (!(await store.canAccessStudent(auth.sub, auth.role, studentId))) {
+      fail(res, 403, 'به نمره‌های این دانش‌آموز دسترسی ندارید.');
+      return;
+    }
+    send(res, 200, { grades: await store.grades(studentId) });
+    return;
   }
 
-  if (req.method === 'POST') {
-    if (auth.role !== 'teacher' && auth.role !== 'principal') {
-      return sendError(res, 403, 'فقط معلم و مدیر می‌توانند نمره ثبت کنند.');
-    }
-    const body = readBody(req);
-    const studentId = Number(body.studentId);
-    const subjectId = Number(body.subjectId);
-    const score = Number(body.score);
-    const term = typeof body.term === 'string' && body.term ? body.term : 'نیمسال اول';
-    if (!accessible.includes(studentId)) {
-      return sendError(res, 403, 'این دانش‌آموز در کلاس شما نیست.');
-    }
-    if (!subjectId || Number.isNaN(score) || score < 0 || score > 20) {
-      return sendError(res, 400, 'درس و نمره (بین ۰ تا ۲۰) را درست وارد کنید.');
-    }
-    const grade = await store.addGrade({ studentId, subjectId, score, term, recordedBy: auth.id });
-    return sendJson(res, 201, { grade });
+  if (auth.role !== 'teacher' && auth.role !== 'principal') {
+    fail(res, 403, 'ثبت نمره برای معلم و مدیر است.');
+    return;
   }
-
-  return sendError(res, 405, 'روش درخواست پشتیبانی نمی‌شود.');
+  const body = bodyOf(req);
+  const studentId = Number(body.studentId);
+  const subjectId = Number(body.subjectId);
+  const score = Number(body.score);
+  if (!Number.isInteger(studentId) || !Number.isInteger(subjectId)) {
+    fail(res, 400, 'دانش‌آموز و درس را انتخاب کنید.');
+    return;
+  }
+  if (!Number.isFinite(score) || score < 0 || score > 20) {
+    fail(res, 400, 'نمره باید بین ۰ تا ۲۰ باشد.');
+    return;
+  }
+  if (!(await store.canAccessStudent(auth.sub, auth.role, studentId))) {
+    fail(res, 403, 'به این دانش‌آموز دسترسی ندارید.');
+    return;
+  }
+  const subjects = await store.subjects();
+  if (!subjects.some((subject) => subject.id === subjectId)) {
+    fail(res, 400, 'درس انتخاب‌شده معتبر نیست.');
+    return;
+  }
+  const grade = await store.addGrade(studentId, subjectId, score, auth.sub);
+  send(res, 201, { grade });
 }

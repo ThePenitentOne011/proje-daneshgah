@@ -1,69 +1,48 @@
-/**
- * POST /api/auth/otp
- * ورود والدین با شماره موبایل و کد یک‌بارمصرف.
- *
- * پیامک واقعی رایگان نیست، پس در فاز اول کد شبیه‌سازی می‌شود و در پاسخ
- * برگردانده می‌شود تا روی صفحه نشان داده شود (برای ارائه دانشگاه).
- * کد داخل یک توکن کوتاه‌مدت امضاشده نگه داشته می‌شود تا بدون دیتابیس
- * و در محیط Serverless هم قابل بررسی باشد.
- *
- * بدنه درخواست کد:   { phone }
- * بدنه بررسی کد:     { phone, code, otpToken }
- */
-import { createHash, randomInt } from 'crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { issueSessionToken, signJwt, verifyJwt } from '../_lib/auth';
-import { readBody, sendError, sendJson } from '../_lib/http';
+import { issueOtp, issueToken, verifyOtp } from '../_lib/auth';
+import { bodyOf, fail, methodGuard, send } from '../_lib/http';
 import { getStore } from '../_lib/store';
+import { toPublicUser } from '../_lib/types';
 
-function codeHash(phone: string, code: string): string {
-  return createHash('sha256').update(`${phone}:${code}`).digest('hex');
+function normalizePhone(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .replace(/[\s-]/g, '');
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  if (req.method !== 'POST') return sendError(res, 405, 'روش درخواست پشتیبانی نمی‌شود.');
-  const body = readBody(req);
-  const phone = String(body.phone ?? '').trim();
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!methodGuard(req, res, ['POST'])) return;
+  const body = bodyOf(req);
+  const phone = normalizePhone(body.phone);
   if (!/^09\d{9}$/.test(phone)) {
-    return sendError(res, 400, 'شماره موبایل را درست وارد کنید؛ مثل 09120000001');
+    fail(res, 400, 'شماره موبایل را با ۰۹ شروع کنید و ۱۱ رقم وارد کنید.');
+    return;
   }
-
   const store = getStore();
-  const parent = await store.findUserByPhone(phone);
-  if (!parent) return sendError(res, 404, 'والدی با این شماره موبایل پیدا نشد.');
+  const user = await store.userByPhone(phone);
+  if (!user || user.role !== 'parent') {
+    fail(res, 404, 'این شماره برای والدین ثبت نشده است.');
+    return;
+  }
 
   const code = typeof body.code === 'string' ? body.code.trim() : '';
   const otpToken = typeof body.otpToken === 'string' ? body.otpToken : '';
 
-  // مرحله اول: ساخت کد
   if (!code) {
-    const demoCode = String(randomInt(1000, 10000));
-    const token = signJwt(
-      { purpose: 'otp', phone, codeHash: codeHash(phone, demoCode) },
-      5 * 60,
-    );
-    return sendJson(res, 200, {
-      otpToken: token,
-      // فقط برای ارائه: در نسخه واقعی این کد با پیامک ارسال می‌شود.
-      demoCode,
-      message: 'کد ورود ساخته شد (شبیه‌سازی پیامک برای ارائه).',
+    const issued = issueOtp(phone);
+    send(res, 200, {
+      otpToken: issued.token,
+      demoCode: issued.code,
+      message: 'کد تایید برای نمایش نمونه روی همین صفحه نشان داده می‌شود.',
     });
+    return;
   }
 
-  // مرحله دوم: بررسی کد
-  const payload = otpToken ? verifyJwt(otpToken) : null;
-  if (
-    !payload ||
-    payload.purpose !== 'otp' ||
-    payload.phone !== phone ||
-    payload.codeHash !== codeHash(phone, code)
-  ) {
-    return sendError(res, 401, 'کد ورود اشتباه است یا منقضی شده است.');
+  if (!otpToken || !verifyOtp(otpToken, phone, code)) {
+    fail(res, 401, 'کد تایید درست نیست یا منقضی شده است.');
+    return;
   }
-
-  sendJson(res, 200, {
-    token: issueSessionToken(parent),
-    user: { id: parent.id, role: parent.role, name: parent.name },
-    mode: store.mode,
-  });
+  send(res, 200, { token: issueToken(user), user: toPublicUser(user) });
 }

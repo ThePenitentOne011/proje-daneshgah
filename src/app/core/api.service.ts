@@ -1,102 +1,144 @@
-import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import type {
-  Announcement,
+  AnnouncementRow,
   AttendanceRow,
   AttendanceStatus,
-  ChildSummary,
-  ClassInfo,
   GradeRow,
-  Homework,
-  StudentInfo,
-  Subject,
+  HomeworkRow,
+  PublicUser,
+  SchoolClass,
+  StatsResponse,
+  StudentRow,
+  SubjectRow,
 } from './models';
 
-/** فراخوانی‌های API سامانه؛ توکن JWT توسط اینترسپتور اضافه می‌شود. */
+interface LoginResponse {
+  token: string;
+  user: PublicUser;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
-  constructor(private http: HttpClient) {}
+  private http = inject(HttpClient);
 
-  getStats(): Observable<{
-    counts: { students: number; teachers: number; classes: number; parents: number };
-    today: { present: number; absent: number; late: number };
-  }> {
-    return this.http.get('/api/stats') as Observable<{
-      counts: { students: number; teachers: number; classes: number; parents: number };
-      today: { present: number; absent: number; late: number };
-    }>;
+  login(username: string, password: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>('/api/auth/login', { username, password });
   }
 
-  getClasses(): Observable<{ classes: ClassInfo[] }> {
-    return this.http.get<{ classes: ClassInfo[] }>('/api/classes');
+  requestOtp(
+    phone: string,
+  ): Observable<{ otpToken: string; demoCode: string; message: string }> {
+    return this.http.post<{ otpToken: string; demoCode: string; message: string }>(
+      '/api/auth/otp',
+      { phone },
+    );
   }
 
-  getStudents(classId?: number): Observable<{ students: StudentInfo[] }> {
+  verifyOtp(phone: string, code: string, otpToken: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>('/api/auth/otp', { phone, code, otpToken });
+  }
+
+  me(): Observable<{ user: PublicUser }> {
+    return this.http.get<{ user: PublicUser }>('/api/me');
+  }
+
+  classes(): Observable<{ classes: SchoolClass[] }> {
+    return this.http.get<{ classes: SchoolClass[] }>('/api/classes');
+  }
+
+  subjects(): Observable<{ subjects: SubjectRow[] }> {
+    return this.http.get<{ subjects: SubjectRow[] }>('/api/subjects');
+  }
+
+  students(classId?: number): Observable<{ students: StudentRow[] }> {
     let params = new HttpParams();
-    if (classId) params = params.set('classId', classId);
-    return this.http.get<{ students: StudentInfo[] }>('/api/students', { params });
+    if (classId) params = params.set('classId', String(classId));
+    return this.http.get<{ students: StudentRow[] }>('/api/students', { params });
   }
 
-  getSubjects(): Observable<{ subjects: Subject[] }> {
-    return this.http.get<{ subjects: Subject[] }>('/api/subjects');
+  children(): Observable<{ children: StudentRow[] }> {
+    return this.http.get<{ children: StudentRow[] }>('/api/parent/children');
   }
 
-  getAttendance(opts: { studentId?: number; date?: string } = {}): Observable<{
-    attendance: AttendanceRow[];
-  }> {
-    let params = new HttpParams();
-    if (opts.studentId) params = params.set('studentId', opts.studentId);
-    if (opts.date) params = params.set('date', opts.date);
-    return this.http.get<{ attendance: AttendanceRow[] }>('/api/attendance', { params });
-  }
-
-  saveAttendance(
-    date: string,
-    records: Array<{ studentId: number; status: AttendanceStatus }>,
-  ): Observable<{ saved: number }> {
-    return this.http.post<{ saved: number }>('/api/attendance', { date, records });
-  }
-
-  getGrades(studentId?: number): Observable<{ grades: GradeRow[]; average: number | null }> {
-    let params = new HttpParams();
-    if (studentId) params = params.set('studentId', studentId);
-    return this.http.get<{ grades: GradeRow[]; average: number | null }>('/api/grades', {
+  attendanceForStudent(
+    studentId: number,
+  ): Observable<{ attendance: AttendanceRow[] }> {
+    const params = new HttpParams().set('studentId', String(studentId));
+    return this.http.get<{ attendance: AttendanceRow[] }>('/api/attendance', {
       params,
     });
   }
 
-  addGrade(input: {
-    studentId: number;
-    subjectId: number;
-    score: number;
-  }): Observable<{ grade: GradeRow }> {
-    return this.http.post<{ grade: GradeRow }>('/api/grades', input);
+  attendanceForClass(
+    classId: number,
+    date: string,
+  ): Observable<{ attendance: AttendanceRow[] }> {
+    const params = new HttpParams()
+      .set('classId', String(classId))
+      .set('from', date)
+      .set('to', date);
+    return this.http.get<{ attendance: AttendanceRow[] }>('/api/attendance', {
+      params,
+    });
   }
 
-  getAnnouncements(): Observable<{ announcements: Announcement[] }> {
-    return this.http.get<{ announcements: Announcement[] }>('/api/announcements');
+  saveAttendance(
+    date: string,
+    records: { studentId: number; status: AttendanceStatus }[],
+  ): Observable<{ saved: number; date: string }> {
+    return this.http.post<{ saved: number; date: string }>('/api/attendance', {
+      date,
+      records,
+    });
   }
 
-  addAnnouncement(input: {
-    title: string;
-    body: string;
-    audience: string;
-  }): Observable<{ announcement: Announcement }> {
-    return this.http.post<{ announcement: Announcement }>('/api/announcements', input);
+  grades(studentId: number): Observable<{ grades: GradeRow[] }> {
+    const params = new HttpParams().set('studentId', String(studentId));
+    return this.http.get<{ grades: GradeRow[] }>('/api/grades', { params });
   }
 
-  getHomework(): Observable<{ homework: Homework[] }> {
-    return this.http.get<{ homework: Homework[] }>('/api/homework');
+  addGrade(
+    studentId: number,
+    subjectId: number,
+    score: number,
+  ): Observable<{ grade: GradeRow }> {
+    return this.http.post<{ grade: GradeRow }>('/api/grades', {
+      studentId,
+      subjectId,
+      score,
+    });
   }
 
-  getChildren(): Observable<{ children: ChildSummary[]; today: string }> {
-    return this.http.get<{ children: ChildSummary[]; today: string }>('/api/parent/children');
+  homework(classId?: number): Observable<{ homework: HomeworkRow[] }> {
+    let params = new HttpParams();
+    if (classId) params = params.set('classId', String(classId));
+    return this.http.get<{ homework: HomeworkRow[] }>('/api/homework', { params });
+  }
+
+  announcements(): Observable<{ announcements: AnnouncementRow[] }> {
+    return this.http.get<{ announcements: AnnouncementRow[] }>('/api/announcements');
+  }
+
+  addAnnouncement(
+    title: string,
+    body: string,
+    audience: string,
+  ): Observable<{ announcement: AnnouncementRow }> {
+    return this.http.post<{ announcement: AnnouncementRow }>('/api/announcements', {
+      title,
+      body,
+      audience,
+    });
+  }
+
+  stats(): Observable<StatsResponse> {
+    return this.http.get<StatsResponse>('/api/stats');
   }
 }
 
-/** متن خطای فارسی برگشتی از API را برای نمایش آماده می‌کند. */
-export function apiErrorMessage(err: unknown, fallback = 'خطایی رخ داد؛ دوباره تلاش کنید.'): string {
-  const anyErr = err as { error?: { error?: string } };
-  return anyErr?.error?.error ?? fallback;
+export function errorMessage(error: unknown, fallback: string): string {
+  const candidate = error as { error?: { error?: string } };
+  return candidate?.error?.error || fallback;
 }

@@ -6,7 +6,6 @@ export interface Toast {
   text: string;
 }
 
-/** اعلان‌های گذرای سامانه؛ بعد از چند ثانیه خودکار محو می‌شوند. */
 @Injectable({ providedIn: 'root' })
 export class ToastService {
   readonly toasts = signal<Toast[]>([]);
@@ -25,12 +24,13 @@ export class ToastService {
   }
 
   dismiss(id: number): void {
-    this.toasts.update((list) => list.filter((t) => t.id !== id));
+    this.toasts.update((list) => list.filter((toast) => toast.id !== id));
   }
 
   private push(kind: Toast['kind'], text: string): void {
-    const id = this.nextId++;
+    const id = this.nextId;
+    this.nextId += 1;
     this.toasts.update((list) => [...list.slice(-2), { id, kind, text }]);
-    setTimeout(() => this.dismiss(id), kind === 'error' ? 5200 : 3600);
+    window.setTimeout(() => this.dismiss(id), 4500);
   }
 }
