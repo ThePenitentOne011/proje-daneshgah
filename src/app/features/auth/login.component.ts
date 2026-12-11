@@ -15,13 +15,20 @@ import { apiErrorMessage } from '../../core/api.service';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="container narrow">
-      <div class="card" style="text-align:center; margin-top:2rem;">
-        <h1 style="color: var(--primary-dark);">سامانه مدیریت مدرسه</h1>
-        <p class="muted">حضور و غیاب، نمرات و اطلاعیه‌های مدرسه در یک جا</p>
+    <div class="login-hero">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4">
+          <polygon points="55,32 44.5,37.2 48.3,48.3 37.2,44.5 32,55 26.8,44.5 15.7,48.3 19.5,37.2 9,32 19.5,26.8 15.7,15.7 26.8,19.5 32,9 37.2,19.5 48.3,15.7 44.5,26.8"/>
+          <circle cx="32" cy="32" r="4"/>
+        </svg>
       </div>
+      <div class="eyebrow">حضور و غیاب · نمرات · اطلاعیه‌ها</div>
+      <h1>سامانه مدیریت مدرسه</h1>
+      <p>همه‌چیز مدرسه در یک جا؛ برای مدیر، معلم، دانش‌آموز و والدین</p>
+    </div>
 
-      <div class="card">
+    <div class="container narrow login-body">
+      <div class="card login-card">
         <div class="tabs" role="tablist">
           <button type="button" [class.active]="tab === 'staff'" (click)="switchTab('staff')">
             مدیر، معلم و دانش‌آموز
@@ -82,13 +89,13 @@ import { apiErrorMessage } from '../../core/api.service';
         </form>
       </div>
 
-      <div class="card">
+      <div class="demo-panel">
         <h2>حساب‌های نمونه برای ارائه</h2>
-        <div class="list-item"><span>مدیر</span><span dir="ltr">modir / modir123</span></div>
-        <div class="list-item"><span>معلم هفتم الف</span><span dir="ltr">moallem1 / moallem123</span></div>
-        <div class="list-item"><span>معلم هشتم ب</span><span dir="ltr">moallem2 / moallem123</span></div>
-        <div class="list-item"><span>دانش‌آموز</span><span dir="ltr">danesh1 / 123456</span></div>
-        <div class="list-item"><span>والدین (دو فرزند)</span><span dir="ltr">09120000001</span></div>
+        <div class="list-item"><span>مدیر</span><span class="dots"></span><span class="cred">modir / modir123</span></div>
+        <div class="list-item"><span>معلم هفتم الف</span><span class="dots"></span><span class="cred">moallem1 / moallem123</span></div>
+        <div class="list-item"><span>معلم هشتم ب</span><span class="dots"></span><span class="cred">moallem2 / moallem123</span></div>
+        <div class="list-item"><span>دانش‌آموز</span><span class="dots"></span><span class="cred">danesh1 / 123456</span></div>
+        <div class="list-item"><span>والدین (دو فرزند)</span><span class="dots"></span><span class="cred">09120000001</span></div>
       </div>
     </div>
   `,

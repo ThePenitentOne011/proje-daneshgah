@@ -39,18 +39,23 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
           <!-- خانه -->
           <ng-container *ngIf="section === 'home'">
             <div class="today-card" [ngClass]="child.todayStatus || 'unknown'">
-              <div>{{ child.name }} — کلاس {{ child.className }}</div>
+              <div class="who-line">
+                <span>{{ child.name }}</span>
+                <span class="sep">◆</span>
+                <span>کلاس {{ child.className }}</span>
+              </div>
               <div class="big">{{ todayText }}</div>
-              <div>{{ faDate(today) }}</div>
+              <div class="date-line">{{ faDate(today) }}</div>
             </div>
 
             <section class="card">
               <h2>آخرین نمره‌ها</h2>
-              <p class="muted" *ngIf="child.average !== null">
+              <p class="muted avg-line" *ngIf="child.average !== null">
                 معدل: <strong class="score">{{ toFa(child.average) }}</strong> از ۲۰
               </p>
               <div class="list-item" *ngFor="let g of child.latestGrades">
                 <span>{{ g.subjectName }}</span>
+                <span class="dots"></span>
                 <span class="score">{{ toFa(g.score) }}</span>
               </div>
               <p class="muted" *ngIf="child.latestGrades.length === 0">هنوز نمره‌ای ثبت نشده است.</p>
@@ -60,6 +65,7 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
               <h2>تکلیف‌های پیش رو</h2>
               <div class="list-item" *ngFor="let h of child.homework">
                 <span>{{ h.subjectName }}: {{ h.title }}</span>
+                <span class="dots"></span>
                 <span class="chip neutral">{{ faDate(h.dueDate) }}</span>
               </div>
               <p class="muted" *ngIf="child.homework.length === 0">تکلیفی ثبت نشده است.</p>
@@ -117,18 +123,18 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
 
       <nav class="bottom-nav" aria-label="منوی والدین">
         <button type="button" [class.active]="section === 'home'" (click)="section = 'home'">
-          <span class="icon">🏠</span>خانه
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span>خانه
         </button>
         <button type="button" [class.active]="section === 'grades'" (click)="section = 'grades'">
-          <span class="icon">📝</span>نمره‌ها
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2z"/><path d="M12 6v14"/></svg></span>نمره‌ها
         </button>
         <button type="button" [class.active]="section === 'attendance'"
                 (click)="section = 'attendance'">
-          <span class="icon">✅</span>حضور و غیاب
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/><path d="m9 15.5 2 2 4-4.5"/></svg></span>حضور و غیاب
         </button>
         <button type="button" [class.active]="section === 'announcements'"
                 (click)="section = 'announcements'">
-          <span class="icon">📢</span>اطلاعیه‌ها
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5v3h3.5L17 19V5L6.5 10.5H3z"/><path d="M6.5 13.5V18a2 2 0 0 0 4 0v-3.2"/></svg></span>اطلاعیه‌ها
         </button>
       </nav>
     </app-shell>
@@ -172,11 +178,11 @@ export class ParentComponent implements OnInit {
   get todayText(): string {
     switch (this.child?.todayStatus) {
       case 'present':
-        return 'امروز در مدرسه حاضر بود ✅';
+        return 'امروز در مدرسه حاضر بود';
       case 'absent':
-        return 'امروز غایب بود ❌';
+        return 'امروز غایب بود';
       case 'late':
-        return 'امروز با تأخیر آمد ⏰';
+        return 'امروز با تأخیر آمد';
       default:
         return 'حضور امروز هنوز ثبت نشده است';
     }

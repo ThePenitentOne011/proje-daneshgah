@@ -12,10 +12,18 @@ import { ROLE_LABELS } from '../core/models';
   template: `
     <header class="app-header">
       <div class="inner">
-        <div>
-          <div class="brand">سامانه مدیریت مدرسه</div>
-          <div class="who" *ngIf="user">
-            {{ user.name }} — {{ roleLabel }}
+        <div class="brand-wrap">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3">
+              <polygon points="55,32 44.5,37.2 48.3,48.3 37.2,44.5 32,55 26.8,44.5 15.7,48.3 19.5,37.2 9,32 19.5,26.8 15.7,15.7 26.8,19.5 32,9 37.2,19.5 48.3,15.7 44.5,26.8"/>
+              <circle cx="32" cy="32" r="4"/>
+            </svg>
+          </span>
+          <div>
+            <div class="brand">سامانه مدیریت مدرسه</div>
+            <div class="who" *ngIf="user">
+              {{ user.name }} — {{ roleLabel }}
+            </div>
           </div>
         </div>
         <button class="btn-logout" type="button" (click)="logout()">خروج</button>
