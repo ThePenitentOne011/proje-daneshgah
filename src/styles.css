@@ -1682,3 +1682,291 @@ tbody tr:hover { background: #f6eed6; }
 .hw-check { color: var(--brass); }
 .chip.neutral { background: var(--paper-deep); border-color: var(--line-strong); color: var(--ink-soft); }
 .chip.due.normal { background: var(--paper-deep); border-color: var(--line-strong); }
+
+/* ============================================================
+   بازطراحی ساختاری: کتاب رسمی مدرسه
+   الهام: Stripe Press (صفحه عنوان و عطف)، Faber (هویت ناشر و
+   کولوفون)، Are.na (سند و فهرست)، Every/Readwise (تایپوگرافی
+   سرمقاله‌ای)، گزارش‌های سالانه دانشگاهی (عددهای بزرگ و فهرست)
+   ساختار داشبورد حذف شد: صفحه عنوان، فهرست مطالب، فصل، دفتر ثبت
+   ============================================================ */
+
+/* ---------- قاب کلی: برگه سند روی میز سبز ---------- */
+main.doc{
+  max-width:1020px;
+  background:
+    linear-gradient(90deg, rgba(169,50,38,.16) 0 1px, transparent 1px) calc(100% - 34px) 0/100% 100% no-repeat,
+    linear-gradient(180deg,#fdf8ea,#faf3df 240px,#f7eed6);
+  color:var(--ink);
+  margin:1.4rem auto 7rem;
+  padding:clamp(1.4rem,4vw,3.2rem) clamp(1.1rem,5vw,4rem) 3.4rem;
+  box-shadow:0 30px 70px -30px rgba(0,0,0,.75),0 0 0 1px rgba(200,164,93,.35);
+  outline:3px double rgba(134,99,31,.55); outline-offset:-14px;
+  position:relative; counter-reset:chapter;
+}
+main.doc.narrow{max-width:760px}
+main.doc.wide{max-width:1180px}
+main.doc::after{
+  content:'سامانه مدیریت مدرسه ـ دفتر ثبت رسمی';
+  position:absolute; inset-inline:0; bottom:1rem; text-align:center;
+  font-size:.78rem; letter-spacing:.14em; color:#8a7a52; font-weight:700;
+}
+@media(max-width:640px){main.doc{margin:.7rem .55rem 6.4rem;outline-offset:-9px}}
+
+/* ---------- سربرگ: ماست‌هد و فهرست مطالب ---------- */
+.app-header{padding:0;border-bottom:1px solid rgba(200,164,93,.5);box-shadow:0 18px 34px -24px rgba(0,0,0,.8)}
+.folio-strip{
+  display:flex;align-items:center;gap:.9rem;max-width:1180px;margin:0 auto;
+  padding:.42rem 1rem;font-size:.72rem;font-weight:700;letter-spacing:.16em;color:#cbb27a;
+}
+.folio-rule{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(200,164,93,.65),transparent)}
+.app-header .inner{max-width:1180px;padding:.55rem 1rem .8rem;flex-wrap:wrap}
+.brand{font-size:clamp(1.25rem,2.6vw,1.7rem);font-weight:900;line-height:1.25}
+.brand-sub{font-size:.74rem;letter-spacing:.22em;color:#cbb27a;font-weight:700;margin-top:-.15rem}
+.brand-mark{border-radius:50%}
+.contents-nav{gap:0;border-top:1px solid rgba(200,164,93,.35);border-bottom:3px double rgba(200,164,93,.55);padding:.25rem 0}
+.contents-nav button{
+  background:transparent!important;border:0!important;border-radius:0!important;
+  color:#e9dcbc!important;padding:.55rem 1.05rem!important;gap:.55rem;
+  font-size:.98rem;position:relative;box-shadow:none!important;
+}
+.contents-nav button .icon{display:none}
+.contents-nav .nav-no{
+  font-weight:900;color:#c8a45d;font-size:.82rem;
+  border:1px solid rgba(200,164,93,.6);border-radius:50%;
+  width:1.55rem;height:1.55rem;display:grid;place-items:center;flex:none;
+}
+.contents-nav button::after{
+  content:'';position:absolute;inset-inline:1rem;bottom:.28rem;height:2px;
+  background:#c8a45d;transform:scaleX(0);transform-origin:right;transition:transform .25s ease;
+}
+.contents-nav button:hover::after,.contents-nav button.active::after{transform:scaleX(1)}
+.contents-nav button.active{color:#fff!important}
+.contents-nav button.active .nav-no{background:#c8a45d;color:#17352b}
+.btn-logout{border-radius:2px;letter-spacing:.06em}
+
+/* منوی پایین موبایل: پاصفحه کتاب */
+.bottom-nav{
+  background:#0f241c;border-top:3px double rgba(200,164,93,.7);
+  box-shadow:0 -18px 34px -24px rgba(0,0,0,.85);
+}
+.bottom-nav button{color:#cdbd94;border-radius:0}
+.bottom-nav button.active{color:#fff}
+.bottom-nav button.active .icon{color:#e3c98f}
+
+/* ---------- سر فصل صفحه ---------- */
+.page-head{margin:0 0 2rem;padding-bottom:1.2rem;border-bottom:3px double rgba(134,99,31,.65)}
+.chapter-line{
+  display:flex;align-items:center;gap:1rem;margin-bottom:.9rem;
+  font-size:.78rem;font-weight:800;letter-spacing:.24em;color:#86631f;
+}
+.chapter-line::before,.chapter-line::after{content:'';height:1px;background:rgba(134,99,31,.55);flex:1}
+.page-head h1{
+  font-size:clamp(2.1rem,6vw,3.6rem);font-weight:900;line-height:1.22;
+  letter-spacing:-.01em;text-wrap:balance;margin:0;
+}
+.page-sub{margin-top:.65rem;font-size:1rem;color:#5d5540;font-weight:700}
+.page-sub::before{content:'✦ ';color:#a67c2e}
+
+/* ---------- بخش‌ها: فصل‌های سند، نه کارت ---------- */
+main.doc section.card,main.doc .card{
+  background:transparent;border:0;border-radius:0;box-shadow:none;
+  padding:1.7rem 0 1.9rem;margin:0;
+  border-top:1px solid rgba(134,99,31,.45);
+  counter-increment:chapter;
+}
+main.doc section.card::before{display:none}
+.card-head{align-items:baseline;margin-bottom:1.1rem}
+.card-head h2,main.doc section.card>h2{
+  font-size:clamp(1.45rem,3.4vw,2.05rem);font-weight:900;line-height:1.3;margin:0;
+}
+.card-head h2::before,main.doc section.card>h2::before{
+  content:counter(chapter,decimal-leading-zero);
+  display:inline-block;vertical-align:.55em;margin-inline-end:.7rem;
+  font-size:.78rem;font-weight:900;letter-spacing:.12em;color:#86631f;
+  border:1px solid rgba(134,99,31,.65);border-radius:50%;
+  width:1.9rem;height:1.9rem;line-height:1.9rem;text-align:center;
+}
+.link-btn{color:#86631f;font-weight:800;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(166,124,46,.55)}
+
+/* ---------- آمار گزارش سالانه ---------- */
+.grid-stats{gap:0;border-block:3px double rgba(134,99,31,.65);margin-bottom:0}
+.stat-card{
+  background:transparent;border:0;border-radius:0;box-shadow:none;text-align:right;
+  padding:1.3rem 1.1rem;border-inline-start:1px solid rgba(134,99,31,.35);
+}
+.stat-card:first-child{border-inline-start:0}
+.stat-card .value{font-size:clamp(2.6rem,6vw,4.2rem);font-weight:900;line-height:1.05;color:#17352b}
+.stat-card .label{font-size:.86rem;letter-spacing:.08em;color:#6d6249;font-weight:800}
+@media(max-width:640px){.stat-card{border-inline-start:0;border-top:1px solid rgba(134,99,31,.3)}}
+
+/* ---------- دفتر ثبت: جدول و فهرست ---------- */
+table{border-top:2px solid #17352b;border-bottom:3px double #17352b}
+th{
+  background:transparent;color:#5d5540;font-size:.8rem;letter-spacing:.14em;
+  border-bottom:1px solid rgba(23,53,43,.55);padding:.7rem .6rem;
+}
+td{border-bottom:1px solid rgba(134,99,31,.28);padding:.72rem .6rem}
+tbody tr:hover{background:rgba(200,164,93,.1)}
+.list-item{border-bottom:1px dotted rgba(134,99,31,.5);padding:.8rem 0}
+.call-no{border-radius:2px;background:#fffdf4}
+.chip{border-radius:2px;letter-spacing:.03em}
+.avatar{border-radius:2px}
+
+/* ---------- والدین: گواهی مهرخورده ---------- */
+.today-card{
+  border:3px double rgba(134,99,31,.8);border-radius:2px;
+  background:
+    radial-gradient(circle at 88% 12%,rgba(200,164,93,.2),transparent 34%),
+    linear-gradient(180deg,#fffdf4,#faf3df);
+  padding:2.2rem 1.4rem 1.8rem;box-shadow:0 18px 34px -26px rgba(23,53,43,.65);
+  text-align:center;
+}
+.today-card .big{font-size:clamp(2.5rem,9vw,4.3rem);font-weight:900;line-height:1.2}
+.today-card .who-line{letter-spacing:.12em;font-weight:800;color:#5d5540}
+.today-card .stamp{
+  border-width:3px;border-radius:4px;font-size:1.05rem;letter-spacing:.18em;
+  padding:.35rem 1.1rem;mix-blend-mode:multiply;
+}
+.week-strip{gap:.45rem}
+.week-dot{border-radius:2px}
+.switcher{gap:0;border:1px solid rgba(134,99,31,.6);padding:0;background:#fffdf4}
+.switcher button{border:0;border-radius:0;background:transparent;min-height:52px}
+.switcher button.active{background:#17352b;color:#f4ecd9;box-shadow:inset 0 -3px #c8a45d}
+.switcher button.active .switcher-sub{color:#e3c98f}
+
+/* ---------- کارنامه و نمره‌ها ---------- */
+.avg-number{font-size:clamp(3.4rem,10vw,5.4rem);color:#17352b}
+.grade-bar-row{padding:.62rem 0;border-bottom:1px dotted rgba(134,99,31,.45)}
+.grade-track{height:8px;border-radius:0;background:rgba(23,53,43,.13)}
+.grade-fill{border-radius:0}
+.ring-wrap{width:168px;height:168px}
+.ring-value{font-size:2.7rem}
+.doc-student .avg-card{
+  border:3px double rgba(134,99,31,.75)!important;padding:2rem 1.4rem!important;
+  background:linear-gradient(180deg,#fffdf4,#faf3df)!important;
+}
+.mini-stat{border-bottom:1px dotted rgba(134,99,31,.5)}
+.mini-value{font-size:2rem}
+
+/* ---------- اطلاعیه: متن سرمقاله‌ای ---------- */
+.announcement-card .ann-title{font-size:clamp(1.35rem,3.6vw,1.9rem);font-weight:900;line-height:1.4;display:block;margin-bottom:.5rem}
+.announcement-card p{font-size:1.04rem;line-height:2;text-wrap:pretty}
+.announcement-card p::first-letter{
+  font-size:2.5em;font-weight:900;line-height:1;color:#86631f;
+  float:right;margin-inline-end:.12em;margin-top:.08em;
+}
+
+/* ---------- معلم: دفتر حضور و امضا ---------- */
+.attendance-row{border-bottom:1px solid rgba(134,99,31,.3);padding:.85rem .2rem}
+.status-toggle{gap:0;border:1px solid rgba(23,53,43,.5)}
+.status-toggle button{border:0;border-radius:0;min-height:44px;padding:.45rem 1rem;background:#fffdf4}
+.signature-line{
+  display:flex;align-items:flex-end;gap:1rem;margin:2rem 0 1rem;
+  color:#5d5540;font-weight:800;font-size:.9rem;letter-spacing:.08em;
+}
+.sig-rule{flex:1;border-bottom:1px solid rgba(23,53,43,.6);height:1.6rem}
+.sticky-actions{
+  background:#17352b;color:#f4ecd9;border-top:3px double #c8a45d;
+  border-radius:0;box-shadow:0 -16px 30px -22px rgba(0,0,0,.8);
+}
+.book-spine{border-radius:2px 2px 0 0}
+.shelf{border-bottom:8px solid #6d4c2f}
+.chip-select button,.tabs button{border-radius:2px}
+.toolbar .search-wrap input{border-radius:2px;background:#fffdf4}
+
+/* ---------- فرم‌ها و دکمه‌ها: رسمی و تخت ---------- */
+.field input,.field select,.field textarea{
+  border:1px solid rgba(23,53,43,.45);border-radius:2px;background:#fffdf7;
+  box-shadow:inset 0 -2px 0 rgba(200,164,93,.35);
+}
+.field label{letter-spacing:.06em}
+.btn{border-radius:2px;letter-spacing:.05em;box-shadow:0 3px 0 #0f241c}
+.btn:hover{transform:translateY(-1px);box-shadow:0 4px 0 #0f241c}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0f241c}
+.btn.block{font-size:1.12rem;padding:1rem}
+.error-box,.success-box{border-radius:2px}
+.otp-box{border-radius:2px;background:#fffdf7}
+.skeleton{border-radius:2px}
+.empty{border:1px dashed rgba(134,99,31,.55);padding:1.6rem 1rem;background:rgba(255,253,244,.55)}
+
+/* ---------- ورود: صفحه عنوان کتاب ---------- */
+.book-cover{
+  min-height:100vh;padding:clamp(.7rem,3vw,2.4rem);
+  background:
+    radial-gradient(90% 520px at 50% -120px,rgba(200,164,93,.2),transparent 70%),
+    linear-gradient(180deg,#143026,#0d2019);
+}
+.title-page{
+  max-width:880px;margin:0 auto;position:relative;
+  background:linear-gradient(180deg,#fdf8ea,#faf3df 55%,#f5ebd2);
+  outline:3px double rgba(134,99,31,.75);outline-offset:-16px;
+  box-shadow:0 40px 90px -35px rgba(0,0,0,.85);
+  padding:clamp(2.2rem,6vw,4.6rem) clamp(1.3rem,7vw,5.5rem) 2.6rem;
+}
+.imprint-line{
+  display:flex;align-items:center;gap:1rem;font-size:.74rem;font-weight:800;
+  letter-spacing:.24em;color:#86631f;margin-bottom:2.6rem;text-align:center;
+}
+.login-hero{background:transparent;color:var(--ink);padding:0;text-align:center;box-shadow:none;border:0}
+.login-hero .mark{
+  width:84px;height:84px;margin:0 auto 1.4rem;color:#17352b;
+  border:2px solid #a67c2e;border-radius:50%;display:grid;place-items:center;
+  box-shadow:inset 0 0 0 5px #faf3df,inset 0 0 0 7px rgba(166,124,46,.65);
+  background:transparent;
+}
+.login-hero .mark svg{width:42px;height:42px}
+.login-hero .eyebrow{justify-content:center;color:#86631f;letter-spacing:.3em;font-size:.8rem}
+.login-hero .eyebrow::before{display:none}
+.login-hero h1{
+  font-size:clamp(2.9rem,10vw,5.6rem);font-weight:900;line-height:1.18;
+  color:#17352b;margin:.4rem 0 .8rem;text-wrap:balance;
+}
+.login-hero p{font-size:1.08rem;color:#5d5540;font-weight:700;margin:0}
+.title-rule{display:flex;align-items:center;gap:1rem;color:#a67c2e;margin:1.8rem auto 0;max-width:420px}
+.title-rule::before,.title-rule::after{content:'';flex:1;border-top:3px double rgba(134,99,31,.8)}
+.login-body{margin:2.2rem auto 0;max-width:520px;padding:0}
+.login-card{
+  background:rgba(255,253,247,.72);border:1px solid rgba(134,99,31,.55);
+  border-radius:2px;box-shadow:none;padding:1.6rem;
+}
+.login-card::before{display:none}
+.tabs{gap:0;border:1px solid rgba(23,53,43,.55);padding:0;background:#fffdf7}
+.tabs button{border:0;border-radius:0;flex:1;min-height:50px;background:transparent}
+.tabs button.active{background:#17352b;color:#f4ecd9;box-shadow:inset 0 -3px #c8a45d}
+.demo-panel{
+  margin-top:2.4rem;border-top:3px double rgba(134,99,31,.75);
+  background:transparent;border-inline:0;border-bottom:0;border-radius:0;
+  padding:1.4rem 0 0;box-shadow:none;
+}
+.demo-panel h2{font-size:1.25rem;font-weight:900;text-align:center}
+.contents-no{color:#86631f;letter-spacing:.18em;font-size:.82rem;display:block;margin-bottom:.2rem}
+.demo-hint{text-align:center}
+.demo-row{border-radius:0;border-bottom:1px dotted rgba(134,99,31,.6);padding:.85rem .2rem;background:transparent}
+.demo-row:hover{background:rgba(200,164,93,.14)}
+.demo-row .cred{border-radius:2px;background:#fffdf4}
+.colophon{
+  margin-top:2.6rem;padding-top:1.1rem;border-top:1px solid rgba(134,99,31,.5);
+  text-align:center;font-size:.78rem;letter-spacing:.16em;color:#8a7a52;font-weight:700;
+}
+
+/* ---------- حرکت: ورق خوردن فصل ---------- */
+@keyframes chapter-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.section-anim,main.doc section.card,.today-card,.grid-stats{animation:chapter-in .45s ease both}
+main.doc section.card:nth-of-type(2){animation-delay:.06s}
+main.doc section.card:nth-of-type(3){animation-delay:.12s}
+main.doc section.card:nth-of-type(4){animation-delay:.18s}
+.title-page{animation:chapter-in .55s ease both}
+@media(prefers-reduced-motion:reduce){
+  .section-anim,main.doc section.card,.today-card,.grid-stats,.title-page{animation:none}
+  .contents-nav button::after{transition:none}
+}
+
+/* اصلاح کنتراست روی برگه کرم */
+.page-head h1{color:#17352b}
+.switcher button{color:var(--ink)}
+.switcher button:hover{color:#17352b}
+.card-head h2::before,main.doc section.card>h2::before{
+  background:transparent;transform:none;flex:none;
+}
+main.doc .skeleton{background:linear-gradient(100deg,rgba(23,53,43,.08) 40%,rgba(200,164,93,.28) 50%,rgba(23,53,43,.08) 60%);background-size:200% 100%}

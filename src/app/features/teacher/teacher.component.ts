@@ -37,8 +37,9 @@ type Section = 'attendance' | 'grades' | 'announcements';
   imports: [CommonModule, FormsModule, ShellComponent],
   template: `
     <app-shell [nav]="nav" [active]="section" (navigate)="go($event)">
-      <main class="container">
+      <main class="doc doc-teacher">
         <div class="page-head">
+          <div class="chapter-line" aria-hidden="true"><span>دفتر ثبت معلم</span></div>
           <div>
             <h1>{{ greeting }}، {{ userName }}</h1>
             <p class="page-sub">{{ todayFa }}<span *ngIf="selectedClass"> · کلاس {{ selectedClass.name }}، {{ toFa(students.length) }} دانش‌آموز</span></p>
@@ -123,6 +124,9 @@ type Section = 'attendance' | 'grades' | 'announcements';
               <p>دانش‌آموزی با «{{ search }}» پیدا نشد.</p>
             </div>
 
+            <div class="signature-line" aria-hidden="true">
+              <span>امضای معلم</span><span class="sig-rule"></span><span>مهر دفتر</span>
+            </div>
             <div class="sticky-actions" *ngIf="students.length > 0">
               <div class="count-row compact">
                 <span class="chip present">{{ toFa(counts.present) }} حاضر</span>

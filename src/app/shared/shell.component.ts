@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
-import { ROLE_LABELS } from '../core/models';
+import { ROLE_LABELS, toFa } from '../core/models';
 import type { NavItem } from './ui';
 
 /**
@@ -15,6 +15,11 @@ import type { NavItem } from './ui';
   imports: [CommonModule],
   template: `
     <header class="app-header">
+      <div class="folio-strip" aria-hidden="true">
+        <span>دفتر ثبت مدرسه</span><span class="folio-rule"></span>
+        <span>سال تحصیلی جاری</span><span class="folio-rule"></span>
+        <span>نسخه رسمی</span>
+      </div>
       <div class="inner">
         <div class="brand-wrap">
           <span class="brand-mark" aria-hidden="true">
@@ -27,17 +32,19 @@ import type { NavItem } from './ui';
           </span>
           <div class="brand-text">
             <div class="brand">سامانه مدیریت مدرسه</div>
+            <div class="brand-sub">کتابخانه و دفتر ثبت</div>
             <div class="who" *ngIf="user">
               {{ user.name }} <span class="role-chip">{{ roleLabel }}</span>
             </div>
           </div>
         </div>
 
-        <nav class="top-nav" *ngIf="nav.length > 0" aria-label="بخش‌های سامانه">
-          <button *ngFor="let item of nav" type="button"
+        <nav class="top-nav contents-nav" *ngIf="nav.length > 0" aria-label="بخش‌های سامانه">
+          <button *ngFor="let item of nav; let i = index" type="button"
                   [class.active]="item.id === active"
                   [attr.aria-current]="item.id === active ? 'page' : null"
                   (click)="navigate.emit(item.id)">
+            <span class="nav-no" aria-hidden="true">{{ toFa(i + 1) }}</span>
             <span class="icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                    stroke-linecap="round" stroke-linejoin="round">
@@ -78,6 +85,7 @@ import type { NavItem } from './ui';
   `,
 })
 export class ShellComponent {
+  readonly toFa = toFa;
   @Input() nav: NavItem[] = [];
   @Input() active = '';
   @Output() navigate = new EventEmitter<string>();

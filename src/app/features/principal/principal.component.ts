@@ -41,8 +41,9 @@ interface ClassToday {
   imports: [CommonModule, FormsModule, ShellComponent],
   template: `
     <app-shell [nav]="nav" [active]="section" (navigate)="go($event)">
-      <main class="container wide">
+      <main class="doc doc-principal">
         <div class="page-head">
+          <div class="chapter-line" aria-hidden="true"><span>گزارش سالانه مدیر</span></div>
           <div>
             <h1>{{ greeting }}، {{ userName }}</h1>
             <p class="page-sub">

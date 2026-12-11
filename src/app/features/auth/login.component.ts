@@ -26,6 +26,11 @@ interface DemoAccount {
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
+    <div class="book-cover">
+     <div class="title-page">
+      <div class="imprint-line" aria-hidden="true">
+        <span>دفتر ثبت مدرسه</span><span class="folio-rule"></span><span>سال تحصیلی جاری</span>
+      </div>
     <div class="login-hero">
       <div class="mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
@@ -38,6 +43,7 @@ interface DemoAccount {
       <div class="eyebrow">حضور و غیاب · نمرات · اطلاعیه‌ها</div>
       <h1>سامانه مدیریت مدرسه</h1>
       <p>همه‌چیز مدرسه در یک جا؛ برای مدیر، معلم، دانش‌آموز و والدین</p>
+      <div class="title-rule" aria-hidden="true"><span>✦</span></div>
     </div>
 
     <div class="container narrow login-body">
@@ -155,7 +161,7 @@ interface DemoAccount {
       </div>
 
       <div class="demo-panel">
-        <h2>حساب‌های نمونه برای ارائه</h2>
+        <h2><span class="contents-no">فهرست</span> حساب‌های نمونه برای ارائه</h2>
         <p class="demo-hint">برای پر شدن خودکار فرم، روی هر حساب کلیک کنید.</p>
         <button type="button" class="demo-row" *ngFor="let demo of demoAccounts"
                 (click)="fillDemo(demo)">
@@ -164,6 +170,8 @@ interface DemoAccount {
           <span class="cred">{{ demo.display }}</span>
         </button>
       </div>
+      <div class="colophon" aria-hidden="true">سامانه مدیریت مدرسه · حضور و غیاب، نمرات و اطلاعیه‌ها</div>
+     </div>
     </div>
   `,
 })

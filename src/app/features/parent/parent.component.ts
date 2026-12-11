@@ -39,8 +39,9 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
   imports: [CommonModule, ShellComponent],
   template: `
     <app-shell [nav]="nav" [active]="section" (navigate)="go($event)">
-      <main class="container narrow">
+      <main class="doc doc-parent">
         <div class="page-head">
+          <div class="chapter-line" aria-hidden="true"><span>دفتر والدین</span></div>
           <div>
             <h1>{{ greeting }}، {{ userName }}</h1>
             <p class="page-sub">{{ todayFa }}</p>
