@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
-import { ROLE_LABELS, toFa } from '../core/models';
+import { ROLE_LABELS } from '../core/models';
 import type { NavItem } from './ui';
 
 /**
@@ -15,35 +15,31 @@ import type { NavItem } from './ui';
   imports: [CommonModule],
   template: `
     <header class="app-header">
-      <div class="folio-strip" aria-hidden="true">
-        <span>دفتر ثبت مدرسه</span><span class="folio-rule"></span>
-        <span>سال تحصیلی جاری</span>
-      </div>
       <div class="inner">
         <div class="brand-wrap">
           <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                             stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z" />
-                          <path d="M12 6v14" />
-                          <path d="M7 8.5c1.2-.1 2.4.1 3.5.6M13.5 9.1c1.1-.5 2.3-.7 3.5-.6" />
-                        </svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7.5 7h9a5.5 5.5 0 0 1 5.4 6.6l-.7 2.6a2.6 2.6 0 0 1-4.5 1.1L15 15.5H9l-1.7 1.8a2.6 2.6 0 0 1-4.5-1.1l-.7-2.6A5.5 5.5 0 0 1 7.5 7z" />
+              <path d="M7 10.5v4M5 12.5h4" />
+              <circle cx="16" cy="11" r="0.6" fill="currentColor" />
+              <circle cx="18.2" cy="13.2" r="0.6" fill="currentColor" />
+            </svg>
           </span>
           <div class="brand-text">
             <div class="brand">سامانه مدیریت مدرسه</div>
-            <div class="brand-sub">کتابخانه و دفتر ثبت</div>
+            <div class="brand-sub">مدرسه به‌مثابه بازی</div>
             <div class="who" *ngIf="user">
               {{ user.name }} <span class="role-chip">{{ roleLabel }}</span>
             </div>
           </div>
         </div>
 
-        <nav class="top-nav contents-nav" *ngIf="nav.length > 0" aria-label="بخش‌های سامانه">
-          <button *ngFor="let item of nav; let i = index" type="button"
+        <nav class="top-nav hud-nav" *ngIf="nav.length > 0" aria-label="بخش‌های سامانه">
+          <button *ngFor="let item of nav" type="button"
                   [class.active]="item.id === active"
                   [attr.aria-current]="item.id === active ? 'page' : null"
                   (click)="navigate.emit(item.id)">
-            <span class="nav-no" aria-hidden="true">{{ toFa(i + 1) }}</span>
             <span class="icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                    stroke-linecap="round" stroke-linejoin="round">
@@ -84,7 +80,6 @@ import type { NavItem } from './ui';
   `,
 })
 export class ShellComponent {
-  readonly toFa = toFa;
   @Input() nav: NavItem[] = [];
   @Input() active = '';
   @Output() navigate = new EventEmitter<string>();

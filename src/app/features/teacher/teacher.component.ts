@@ -39,9 +39,9 @@ type Section = 'attendance' | 'grades' | 'announcements';
   imports: [CommonModule, FormsModule, ShellComponent],
   template: `
     <app-shell [nav]="nav" [active]="section" (navigate)="go($event)">
-      <main class="doc doc-teacher">
+      <main class="page page-teacher">
         <div class="page-head">
-          <div class="chapter-line" aria-hidden="true"><span>دفتر ثبت معلم</span></div>
+          <div class="hud-line" aria-hidden="true"><span>رهبر گروه کلاس</span></div>
           <div>
             <h1>{{ greeting }}، {{ userName }}</h1>
             <p class="page-sub">{{ todayFa }}<span *ngIf="selectedClass"> · کلاس {{ selectedClass.name }}، {{ toFa(students.length) }} دانش‌آموز</span></p>
@@ -59,21 +59,21 @@ type Section = 'attendance' | 'grades' | 'announcements';
           <!-- حضور و غیاب -->
           <section class="card" *ngIf="section === 'attendance'">
             <div class="card-head">
-              <h2><span class="chapter-no" aria-hidden="true">۰۱</span>ثبت حضور و غیاب</h2>
+              <h2><span class="quest-mark" aria-hidden="true">!</span>چک‌این گروه (ثبت حضور و غیاب)</h2>
               <span class="chip late" *ngIf="dirty">تغییر ذخیره‌نشده</span>
             </div>
             <div class="form-row">
               <div class="field">
-                <label id="attClassLabel">کلاس</label>
-                <div class="spine-shelf" role="group" aria-labelledby="attClassLabel">
-                  <button type="button" class="book-spine spine-btn"
-                          *ngFor="let c of classes; let i = index"
-                          [ngClass]="'cloth-' + (i % 4)"
+                <label id="attClassLabel">گروه (کلاس)</label>
+                <div class="party-tabs" role="group" aria-labelledby="attClassLabel">
+                  <button type="button" class="party-tab"
+                          *ngFor="let c of classes"
                           [class.active]="selectedClassId === c.id"
                           [attr.aria-pressed]="selectedClassId === c.id"
                           [attr.aria-label]="'کلاس ' + c.name"
                           (click)="selectedClassId = c.id; onClassChange()">
-                    <span class="spine-title">{{ c.name }}</span>
+                    {{ c.name }}
+                    <span class="party-sub">پایه {{ toFa(c.gradeLevel) }}</span>
                   </button>
                 </div>
               </div>
@@ -120,7 +120,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
               <span class="student-name">
                 <span class="avatar" aria-hidden="true">{{ s.name.charAt(0) }}</span>
                 {{ s.name }}
-                <span class="call-no">{{ toFa(s.studentCode) }}</span>
+                <span class="student-code">{{ toFa(s.studentCode) }}</span>
               </span>
               <div class="status-toggle" role="group" [attr.aria-label]="'وضعیت ' + s.name">
                 <button type="button" [class.sel-present]="statuses[s.id] === 'present'"
@@ -135,7 +135,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
               </div>
             </div>
             <div class="empty" *ngIf="students.length === 0">
-              <p>دانش‌آموزی در این کلاس نیست؛ اگر کلاس اشتباه است، کلاس دیگری را از عطف‌های بالا انتخاب کنید.</p>
+              <p>دانش‌آموزی در این کلاس نیست؛ اگر کلاس اشتباه است، گروه دیگری را از بالا انتخاب کنید.</p>
             </div>
             <div class="empty" *ngIf="students.length > 0 && filteredStudents.length === 0">
               <p>دانش‌آموزی با «{{ search }}» پیدا نشد؛ جست‌وجو را کوتاه‌تر کنید یا املای نام را بررسی کنید.</p>
@@ -159,7 +159,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
 
           <!-- ثبت نمره -->
           <section class="card" *ngIf="section === 'grades'">
-            <h2><span class="chapter-no" aria-hidden="true">۰۲</span>ثبت نمره</h2>
+            <h2><span class="quest-mark" aria-hidden="true">!</span>ثبت نمره</h2>
             <form (ngSubmit)="submitGrade()" novalidate>
               <div class="field">
                 <label>درس</label>
@@ -237,7 +237,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
           <!-- اطلاعیه‌ها -->
           <ng-container *ngIf="section === 'announcements'">
             <section class="card">
-              <h2><span class="chapter-no" aria-hidden="true">۰۳</span>اطلاعیه جدید</h2>
+              <h2><span class="quest-mark" aria-hidden="true">!</span>اطلاعیه و مأموریت جدید</h2>
               <form (ngSubmit)="submitAnnouncement()" novalidate>
                 <div class="field">
                   <label for="annTitle">عنوان</label>

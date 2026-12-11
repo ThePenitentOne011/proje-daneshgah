@@ -26,27 +26,29 @@ interface DemoAccount {
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="book-cover">
-     <div class="title-page">
-      <div class="imprint-line" aria-hidden="true">
-        <span>دفتر ثبت مدرسه</span><span class="folio-rule"></span><span>سال تحصیلی جاری</span>
-      </div>
+    <div class="title-screen">
+     <div class="title-inner">
     <div class="login-hero">
       <div class="mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                         stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z" />
-                      <path d="M12 6v14" />
-                      <path d="M7 8.5c1.2-.1 2.4.1 3.5.6M13.5 9.1c1.1-.5 2.3-.7 3.5-.6" />
-                    </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7.5 7h9a5.5 5.5 0 0 1 5.4 6.6l-.7 2.6a2.6 2.6 0 0 1-4.5 1.1L15 15.5H9l-1.7 1.8a2.6 2.6 0 0 1-4.5-1.1l-.7-2.6A5.5 5.5 0 0 1 7.5 7z" />
+          <path d="M7 10.5v4M5 12.5h4" />
+          <circle cx="16" cy="11" r="0.6" fill="currentColor" />
+          <circle cx="18.2" cy="13.2" r="0.6" fill="currentColor" />
+        </svg>
       </div>
       <h1>سامانه مدیریت مدرسه</h1>
-      <p>دفتر حضور و غیاب، نمرات و اطلاعیه‌های مدرسه</p>
-      <div class="title-rule" aria-hidden="true"></div>
+      <p>حضور و غیاب، نمرات و اطلاعیه‌ها؛ مثل یک بازی، با داده واقعی مدرسه</p>
+      <div class="hero-tags" aria-hidden="true">
+        <span class="hero-tag">سطح و تجربه</span>
+        <span class="hero-tag">مأموریت‌های تکلیف</span>
+        <span class="hero-tag">نشان از داده واقعی</span>
+      </div>
     </div>
 
     <div class="container narrow login-body">
-      <div class="card login-card" [class.shake]="shaking">
+      <div class="login-panel" [class.shake]="shaking">
         <div class="tabs" role="group" aria-label="نوع ورود">
           <button type="button" [attr.aria-pressed]="tab === 'staff'"
                   [class.active]="tab === 'staff'" (click)="switchTab('staff')">
@@ -162,16 +164,18 @@ interface DemoAccount {
       </div>
 
       <div class="demo-panel">
-        <h2><span class="contents-no">فهرست</span> حساب‌های نمونه برای ارائه</h2>
-        <p class="demo-hint">برای پر شدن خودکار فرم، روی هر حساب کلیک کنید.</p>
-        <button type="button" class="demo-row" *ngFor="let demo of demoAccounts"
-                (click)="fillDemo(demo)">
-          <span>{{ demo.label }}</span>
-          <span class="dots"></span>
-          <span class="cred">{{ demo.display }}</span>
-        </button>
+        <h2>شخصیتت را انتخاب کن</h2>
+        <p class="demo-hint">حساب‌های نمونه برای ارائه‌اند؛ روی هر شخصیت کلیک کنید تا فرم خودش پر شود.</p>
+        <div class="character-select">
+          <button type="button" class="demo-card" *ngFor="let demo of demoAccounts"
+                  (click)="fillDemo(demo)">
+            <span class="demo-avatar" aria-hidden="true">{{ demo.label.charAt(0) }}</span>
+            <span class="demo-label">{{ demo.label }}</span>
+            <span class="cred">{{ demo.display }}</span>
+          </button>
+        </div>
       </div>
-      <div class="colophon" aria-hidden="true">سامانه مدیریت مدرسه · حضور و غیاب، نمرات و اطلاعیه‌ها</div>
+      <div class="title-foot">سامانه مدیریت مدرسه · حضور و غیاب، نمرات و اطلاعیه‌ها</div>
      </div>
     </div>
   `,
@@ -252,7 +256,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       this.phone = demo.phone ?? '';
       this.triedPhone = false;
     }
-    document.querySelector('.login-card')?.scrollIntoView({ block: 'center' });
+    document.querySelector('.login-panel')?.scrollIntoView({ block: 'center' });
   }
 
   onPhoneInput(value: string): void {

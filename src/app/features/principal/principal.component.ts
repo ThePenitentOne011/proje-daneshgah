@@ -41,9 +41,9 @@ interface ClassToday {
   imports: [CommonModule, FormsModule, ShellComponent],
   template: `
     <app-shell [nav]="nav" [active]="section" (navigate)="go($event)">
-      <main class="doc doc-principal">
+      <main class="page page-principal">
         <div class="page-head">
-          <div class="chapter-line" aria-hidden="true"><span>گزارش سالانه مدیر</span></div>
+          <div class="hud-line" aria-hidden="true"><span>نمای کلی گروه‌ها</span></div>
           <div>
             <h1>{{ greeting }}، {{ userName }}</h1>
             <p class="page-sub">{{ todayFa }}</p>
@@ -61,7 +61,7 @@ interface ClassToday {
           <!-- نمای کلی -->
           <ng-container *ngIf="section === 'overview'">
             <section class="card">
-              <h2><span class="chapter-no" aria-hidden="true">۰۱</span>حضور و غیاب امروز</h2>
+              <h2><span class="quest-mark" aria-hidden="true">!</span>حضور و غیاب امروز</h2>
               <div class="hero-figure" *ngIf="todayTotal > 0">
                 <div class="hero-number">{{ toFa(presentRate) }}٪</div>
                 <p class="hero-caption">
@@ -72,28 +72,28 @@ interface ClassToday {
               <div class="empty" *ngIf="todayTotal === 0">
                 <p>حضور و غیاب امروز هنوز ثبت نشده است؛ بعد از ثبت معلم‌ها، نرخ امروز همین‌جا تازه می‌شود.</p>
               </div>
-              <div class="ledger">
-                <div class="ledger-row">
+              <div class="stat-rows">
+                <div class="stat-row">
                   <span><span class="legend-dot present" aria-hidden="true"></span> حاضر امروز</span>
                   <span class="dots"></span><strong>{{ toFa(today.present) }} نفر</strong>
                 </div>
-                <div class="ledger-row">
+                <div class="stat-row">
                   <span><span class="legend-dot late" aria-hidden="true"></span> با تأخیر امروز</span>
                   <span class="dots"></span><strong>{{ toFa(today.late) }} نفر</strong>
                 </div>
-                <div class="ledger-row">
+                <div class="stat-row">
                   <span><span class="legend-dot absent" aria-hidden="true"></span> غایب امروز</span>
                   <span class="dots"></span><strong>{{ toFa(today.absent) }} نفر</strong>
                 </div>
-                <div class="ledger-row total">
+                <div class="stat-row total">
                   <span>دانش‌آموز در {{ toFa(counts.classes) }} کلاس</span>
                   <span class="dots"></span><strong>{{ toFa(counts.students) }} نفر</strong>
                 </div>
-                <div class="ledger-row">
+                <div class="stat-row">
                   <span>معلم</span>
                   <span class="dots"></span><strong>{{ toFa(counts.teachers) }} نفر</strong>
                 </div>
-                <div class="ledger-row">
+                <div class="stat-row">
                   <span>والدین وصل‌شده</span>
                   <span class="dots"></span><strong>{{ toFa(counts.parents) }} نفر</strong>
                 </div>
@@ -101,15 +101,16 @@ interface ClassToday {
             </section>
 
             <section class="card">
-                <h2>کلاس‌ها</h2>
-                <div class="shelf">
-                <div class="class-card" *ngFor="let c of classToday; let i = index">
-                  <div class="book-spine" [ngClass]="'cloth-' + (i % 4)" aria-hidden="true">
-                    <span class="spine-title">{{ c.info.name }}</span>
+                <h2><span class="quest-mark" aria-hidden="true">!</span>گروه‌ها (کلاس‌ها)</h2>
+                <div class="guild-grid">
+                <div class="guild-card" *ngFor="let c of classToday; let i = index"
+                     [ngClass]="'guild-' + (i % 4)">
+                  <div class="guild-band">
+                    <span>{{ c.info.name }}</span>
+                    <span class="guild-rate" *ngIf="c.total > 0">{{ toFa(c.rate) }}٪</span>
                   </div>
-                  <div class="class-body">
+                  <div class="guild-body">
                   <div class="class-head">
-                    <strong>{{ c.info.name }}</strong>
                     <span class="muted">
                       پایه {{ toFa(c.info.gradeLevel) }} ·
                       {{ c.info.teacherName || 'بدون معلم' }} ·
@@ -138,7 +139,7 @@ interface ClassToday {
 
             <section class="card announcement-card" *ngIf="announcements.length > 0">
               <div class="card-head">
-                <h2><span class="chapter-no" aria-hidden="true">۰۳</span>آخرین اطلاعیه</h2>
+                <h2><span class="quest-mark" aria-hidden="true">!</span>آخرین اطلاعیه</h2>
                 <button type="button" class="link-btn" (click)="go('announcements')">
                   همه اطلاعیه‌ها
                 </button>
@@ -152,7 +153,7 @@ interface ClassToday {
           <!-- دانش‌آموزان -->
           <section class="card" *ngIf="section === 'students'">
             <div class="card-head">
-              <h2><span class="chapter-no" aria-hidden="true">۰۲</span>دانش‌آموزان</h2>
+              <h2><span class="quest-mark" aria-hidden="true">!</span>دانش‌آموزان</h2>
               <span class="chip neutral">{{ toFa(filteredStudents.length) }} نفر</span>
             </div>
             <div class="toolbar">
@@ -191,7 +192,7 @@ interface ClassToday {
                       </span>
                     </td>
                     <td>{{ s.className }}</td>
-                    <td><span class="call-no">{{ toFa(s.studentCode) }}</span></td>
+                    <td><span class="student-code">{{ toFa(s.studentCode) }}</span></td>
                     <td>
                       <span class="chip" *ngIf="todayStatusOf(s.id) as st" [ngClass]="st">
                         {{ statusLabel(st) }}
@@ -210,7 +211,7 @@ interface ClassToday {
           <!-- اطلاعیه‌ها -->
           <ng-container *ngIf="section === 'announcements'">
             <section class="card">
-              <h2><span class="chapter-no" aria-hidden="true">۰۳</span>اطلاعیه جدید</h2>
+              <h2><span class="quest-mark" aria-hidden="true">!</span>اطلاعیه جدید</h2>
               <form (ngSubmit)="submitAnnouncement()" novalidate>
                 <div class="field">
                   <label for="annTitle">عنوان</label>
