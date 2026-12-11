@@ -46,95 +46,61 @@ interface ClassToday {
           <div class="chapter-line" aria-hidden="true"><span>گزارش سالانه مدیر</span></div>
           <div>
             <h1>{{ greeting }}، {{ userName }}</h1>
-            <p class="page-sub">
-              {{ todayFa }}<span *ngIf="!loading && todayTotal > 0">
-                · امروز {{ toFa(presentRate) }}٪ دانش‌آموزان حاضرند
-                ({{ toFa(today.present) }} از {{ toFa(todayTotal) }} نفر)</span>
-            </p>
+            <p class="page-sub">{{ todayFa }}</p>
           </div>
         </div>
 
         <div class="error-box" *ngIf="error" role="alert">{{ error }}</div>
 
         <ng-container *ngIf="loading">
-          <div class="grid-stats">
-            <div class="skeleton sk-stat"></div>
-            <div class="skeleton sk-stat"></div>
-            <div class="skeleton sk-stat"></div>
-            <div class="skeleton sk-stat"></div>
-          </div>
+          <div class="skeleton sk-hero"></div>
           <div class="skeleton sk-card"></div>
         </ng-container>
 
         <ng-container *ngIf="!loading">
           <!-- نمای کلی -->
           <ng-container *ngIf="section === 'overview'">
-            <div class="grid-stats">
-              <div class="stat-card">
-                <div class="value">{{ toFa(counts.students) }}</div>
-                <div class="label">دانش‌آموز در {{ toFa(counts.classes) }} کلاس</div>
+            <section class="card">
+              <h2><span class="chapter-no" aria-hidden="true">۰۱</span>حضور و غیاب امروز</h2>
+              <div class="hero-figure" *ngIf="todayTotal > 0">
+                <div class="hero-number">{{ toFa(presentRate) }}٪</div>
+                <p class="hero-caption">
+                  از دانش‌آموزان امروز در مدرسه‌اند
+                  ({{ toFa(today.present + today.late) }} از {{ toFa(todayTotal) }} نفر)
+                </p>
               </div>
-              <div class="stat-card">
-                <div class="value">{{ toFa(counts.teachers) }}</div>
-                <div class="label">معلم</div>
+              <div class="empty" *ngIf="todayTotal === 0">
+                <p>حضور و غیاب امروز هنوز ثبت نشده است؛ بعد از ثبت معلم‌ها، نرخ امروز همین‌جا تازه می‌شود.</p>
               </div>
-              <div class="stat-card">
-                <div class="value">{{ toFa(counts.parents) }}</div>
-                <div class="label">والدین وصل‌شده</div>
-              </div>
-              <div class="stat-card">
-                <div class="value">{{ toFa(today.absent) }}</div>
-                <div class="label">غایب امروز</div>
-              </div>
-            </div>
-
-            <div class="overview-grid">
-              <section class="card">
-                <h2>حضور و غیاب امروز</h2>
-                <div class="donut-wrap">
-                  <div class="ring-wrap" role="img"
-                       [attr.aria-label]="'امروز ' + toFa(today.present) + ' حاضر، ' + toFa(today.absent) + ' غایب، ' + toFa(today.late) + ' با تأخیر'">
-                    <svg viewBox="0 0 120 120" class="ring donut">
-                      <circle class="ring-bg" cx="60" cy="60" r="52" />
-                      <circle class="donut-seg seg-present" cx="60" cy="60" r="52"
-                              [style.stroke-dasharray]="segment(today.present)"
-                              [style.stroke-dashoffset]="offset(0)" />
-                      <circle class="donut-seg seg-late" cx="60" cy="60" r="52"
-                              [style.stroke-dasharray]="segment(today.late)"
-                              [style.stroke-dashoffset]="offset(today.present)" />
-                      <circle class="donut-seg seg-absent" cx="60" cy="60" r="52"
-                              [style.stroke-dasharray]="segment(today.absent)"
-                              [style.stroke-dashoffset]="offset(today.present + today.late)" />
-                    </svg>
-                    <div class="ring-center">
-                      <span class="ring-value">{{ toFa(presentRate) }}٪</span>
-                      <span class="ring-label">حضور امروز</span>
-                    </div>
-                  </div>
-                  <div class="legend">
-                    <div class="legend-row">
-                      <span class="legend-dot present"></span> حاضر
-                      <span class="dots"></span>
-                      <strong>{{ toFa(today.present) }} نفر</strong>
-                    </div>
-                    <div class="legend-row">
-                      <span class="legend-dot late"></span> با تأخیر
-                      <span class="dots"></span>
-                      <strong>{{ toFa(today.late) }} نفر</strong>
-                    </div>
-                    <div class="legend-row">
-                      <span class="legend-dot absent"></span> غایب
-                      <span class="dots"></span>
-                      <strong>{{ toFa(today.absent) }} نفر</strong>
-                    </div>
-                  </div>
+              <div class="ledger">
+                <div class="ledger-row">
+                  <span><span class="legend-dot present" aria-hidden="true"></span> حاضر امروز</span>
+                  <span class="dots"></span><strong>{{ toFa(today.present) }} نفر</strong>
                 </div>
-                <div class="empty" *ngIf="todayTotal === 0">
-                  <p>حضور و غیاب امروز هنوز ثبت نشده است.</p>
+                <div class="ledger-row">
+                  <span><span class="legend-dot late" aria-hidden="true"></span> با تأخیر امروز</span>
+                  <span class="dots"></span><strong>{{ toFa(today.late) }} نفر</strong>
                 </div>
-              </section>
+                <div class="ledger-row">
+                  <span><span class="legend-dot absent" aria-hidden="true"></span> غایب امروز</span>
+                  <span class="dots"></span><strong>{{ toFa(today.absent) }} نفر</strong>
+                </div>
+                <div class="ledger-row total">
+                  <span>دانش‌آموز در {{ toFa(counts.classes) }} کلاس</span>
+                  <span class="dots"></span><strong>{{ toFa(counts.students) }} نفر</strong>
+                </div>
+                <div class="ledger-row">
+                  <span>معلم</span>
+                  <span class="dots"></span><strong>{{ toFa(counts.teachers) }} نفر</strong>
+                </div>
+                <div class="ledger-row">
+                  <span>والدین وصل‌شده</span>
+                  <span class="dots"></span><strong>{{ toFa(counts.parents) }} نفر</strong>
+                </div>
+              </div>
+            </section>
 
-              <section class="card">
+            <section class="card">
                 <h2>کلاس‌ها</h2>
                 <div class="shelf">
                 <div class="class-card" *ngFor="let c of classToday; let i = index">
@@ -151,11 +117,14 @@ interface ClassToday {
                     </span>
                   </div>
                   <div class="grade-track class-track" role="img"
-                       [attr.aria-label]="'حضور امروز کلاس ' + c.info.name + ': ' + toFa(c.rate) + ' درصد'">
-                    <span class="grade-fill excellent" [style.width.%]="c.rate"></span>
+                       [attr.aria-label]="c.total === 0
+                         ? 'حضور امروز کلاس ' + c.info.name + ' ثبت نشده'
+                         : 'حضور امروز کلاس ' + c.info.name + ': ' + toFa(c.rate) + ' درصد'">
+                    <span class="grade-fill" [ngClass]="rateTone(c)" [style.width.%]="c.rate"></span>
                   </div>
                   <div class="class-meta">
-                    <span>{{ toFa(c.rate) }}٪ حاضر امروز</span>
+                    <span *ngIf="c.total > 0">{{ toFa(c.rate) }}٪ حاضر امروز</span>
+                    <span class="muted" *ngIf="c.total === 0">حضور امروز ثبت نشده</span>
                     <span class="muted" *ngIf="c.absent > 0">{{ toFa(c.absent) }} غایب</span>
                     <span class="muted" *ngIf="c.late > 0">{{ toFa(c.late) }} با تأخیر</span>
                   </div>
@@ -163,14 +132,13 @@ interface ClassToday {
                 </div>
                 </div>
                 <div class="empty" *ngIf="classToday.length === 0">
-                  <p>کلاسی ثبت نشده است.</p>
+                  <p>کلاسی ثبت نشده است؛ وقتی کلاس‌ها در سامانه ساخته شوند، نرخ حضور هر کلاس این‌جا مقایسه می‌شود.</p>
                 </div>
-              </section>
-            </div>
+            </section>
 
             <section class="card announcement-card" *ngIf="announcements.length > 0">
               <div class="card-head">
-                <h2>آخرین اطلاعیه</h2>
+                <h2><span class="chapter-no" aria-hidden="true">۰۳</span>آخرین اطلاعیه</h2>
                 <button type="button" class="link-btn" (click)="go('announcements')">
                   همه اطلاعیه‌ها
                 </button>
@@ -184,24 +152,28 @@ interface ClassToday {
           <!-- دانش‌آموزان -->
           <section class="card" *ngIf="section === 'students'">
             <div class="card-head">
-              <h2>دانش‌آموزان</h2>
+              <h2><span class="chapter-no" aria-hidden="true">۰۲</span>دانش‌آموزان</h2>
               <span class="chip neutral">{{ toFa(filteredStudents.length) }} نفر</span>
             </div>
             <div class="toolbar">
-              <div class="search-wrap">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-                </svg>
-                <input type="search" name="studentSearch" [(ngModel)]="search"
-                       placeholder="جست‌وجو با نام یا کد دانش‌آموزی…"
-                       aria-label="جست‌وجوی دانش‌آموز" />
+              <div class="search-field">
+                <label class="search-label" for="principalStudentSearch">جست‌وجوی دانش‌آموز</label>
+                <div class="search-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+                  </svg>
+                  <input id="principalStudentSearch" type="search" name="studentSearch"
+                         [(ngModel)]="search" placeholder="نام یا کد دانش‌آموزی" />
+                </div>
               </div>
               <div class="chip-select" role="group" aria-label="فیلتر کلاس">
                 <button type="button" [class.active]="filterClassId === null"
+                        [attr.aria-pressed]="filterClassId === null"
                         (click)="filterClassId = null">همه کلاس‌ها</button>
                 <button type="button" *ngFor="let c of classes"
                         [class.active]="filterClassId === c.id"
+                        [attr.aria-pressed]="filterClassId === c.id"
                         (click)="filterClassId = c.id">{{ c.name }}</button>
               </div>
             </div>
@@ -231,14 +203,14 @@ interface ClassToday {
               </table>
             </div>
             <div class="empty" *ngIf="filteredStudents.length === 0">
-              <p>دانش‌آموزی با این جست‌وجو پیدا نشد.</p>
+              <p>دانش‌آموزی با این جست‌وجو پیدا نشد؛ فیلتر کلاس را بردارید یا جست‌وجو را کوتاه‌تر کنید.</p>
             </div>
           </section>
 
           <!-- اطلاعیه‌ها -->
           <ng-container *ngIf="section === 'announcements'">
             <section class="card">
-              <h2>اطلاعیه جدید</h2>
+              <h2><span class="chapter-no" aria-hidden="true">۰۳</span>اطلاعیه جدید</h2>
               <form (ngSubmit)="submitAnnouncement()" novalidate>
                 <div class="field">
                   <label for="annTitle">عنوان</label>
@@ -255,12 +227,16 @@ interface ClassToday {
                   <label>برای چه کسانی؟</label>
                   <div class="chip-select" role="group" aria-label="گیرندگان اطلاعیه">
                     <button type="button" [class.active]="annAudience === 'all'"
+                            [attr.aria-pressed]="annAudience === 'all'"
                             (click)="annAudience = 'all'">همه</button>
                     <button type="button" [class.active]="annAudience === 'parent'"
+                            [attr.aria-pressed]="annAudience === 'parent'"
                             (click)="annAudience = 'parent'">والدین</button>
                     <button type="button" [class.active]="annAudience === 'student'"
+                            [attr.aria-pressed]="annAudience === 'student'"
                             (click)="annAudience = 'student'">دانش‌آموزان</button>
                     <button type="button" [class.active]="annAudience === 'teacher'"
+                            [attr.aria-pressed]="annAudience === 'teacher'"
                             (click)="annAudience = 'teacher'">معلم‌ها</button>
                   </div>
                 </div>
@@ -280,7 +256,7 @@ interface ClassToday {
               <p class="muted">{{ faDate(a.createdAt) }}</p>
             </section>
             <div class="card empty" *ngIf="announcements.length === 0">
-              <p>هنوز اطلاعیه‌ای ثبت نشده است.</p>
+              <p>هنوز اطلاعیه‌ای ثبت نشده است؛ اولین اطلاعیه را از فرم بالا بنویسید.</p>
             </div>
           </ng-container>
         </ng-container>
@@ -320,7 +296,6 @@ export class PrincipalComponent implements OnInit {
   readonly relativeDay = relativeDay;
   readonly greeting = greetingWord();
   readonly todayFa = faToday();
-  private readonly circumference = 2 * Math.PI * 52;
 
   get userName(): string {
     return this.auth.currentUser()?.name ?? '';
@@ -369,16 +344,13 @@ export class PrincipalComponent implements OnInit {
     });
   }
 
-  /** طول قوس هر بخش دونات. */
-  segment(count: number): string {
-    const length = this.todayTotal === 0 ? 0 : (count / this.todayTotal) * this.circumference;
-    return `${length} ${this.circumference - length}`;
-  }
-
-  /** شروع قوس هر بخش دونات (از بالای دایره، ساعت‌گرد). */
-  offset(before: number): number {
-    const ratio = this.todayTotal === 0 ? 0 : before / this.todayTotal;
-    return this.circumference * (0.25 - ratio);
+  /** رنگ نوار نرخ کلاس از خود نرخ می‌آید، نه ثابت سبز. */
+  rateTone(c: ClassToday): string {
+    if (c.total === 0) return 'none';
+    if (c.rate >= 90) return 'excellent';
+    if (c.rate >= 75) return 'good';
+    if (c.rate >= 50) return 'ok';
+    return 'weak';
   }
 
   todayStatusOf(studentId: number): AttendanceStatus | null {
@@ -404,7 +376,7 @@ export class PrincipalComponent implements OnInit {
 
   go(section: string): void {
     this.section = section as Section;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0 });
   }
 
   ngOnInit(): void {

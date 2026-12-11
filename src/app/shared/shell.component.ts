@@ -17,8 +17,7 @@ import type { NavItem } from './ui';
     <header class="app-header">
       <div class="folio-strip" aria-hidden="true">
         <span>دفتر ثبت مدرسه</span><span class="folio-rule"></span>
-        <span>سال تحصیلی جاری</span><span class="folio-rule"></span>
-        <span>نسخه رسمی</span>
+        <span>سال تحصیلی جاری</span>
       </div>
       <div class="inner">
         <div class="brand-wrap">

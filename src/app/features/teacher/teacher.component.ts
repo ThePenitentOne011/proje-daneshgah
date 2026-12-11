@@ -22,6 +22,8 @@ import {
   relativeDay,
   scorePercent,
   scoreTone,
+  shiftIsoDate,
+  todayIso,
   type NavItem,
 } from '../../shared/ui';
 
@@ -57,7 +59,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
           <!-- حضور و غیاب -->
           <section class="card" *ngIf="section === 'attendance'">
             <div class="card-head">
-              <h2>ثبت حضور و غیاب</h2>
+              <h2><span class="chapter-no" aria-hidden="true">۰۱</span>ثبت حضور و غیاب</h2>
               <span class="chip late" *ngIf="dirty">تغییر ذخیره‌نشده</span>
             </div>
             <div class="form-row">
@@ -76,21 +78,36 @@ type Section = 'attendance' | 'grades' | 'announcements';
                 </div>
               </div>
               <div class="field">
-                <label for="attDate">تاریخ</label>
+                <label id="attDateLabel">روز ثبت</label>
+                <div class="date-stepper" role="group" aria-labelledby="attDateLabel">
+                  <button type="button" class="btn secondary date-step"
+                          aria-label="روز قبل" (click)="stepDay(-1)">روز قبل</button>
+                  <div class="date-current" aria-live="polite">
+                    <strong>{{ faDate(attendanceDate) }}</strong>
+                    <span class="muted">{{ relativeDay(attendanceDate) }}</span>
+                  </div>
+                  <button type="button" class="btn secondary date-step"
+                          aria-label="روز بعد" (click)="stepDay(1)">روز بعد</button>
+                  <button type="button" class="link-btn" *ngIf="!isToday"
+                          (click)="goToday()">برگرد به امروز</button>
+                </div>
+                <label class="date-pick-label" for="attDate">رفتن به روز مشخص</label>
                 <input id="attDate" class="ltr" type="date" name="attDate"
                        [(ngModel)]="attendanceDate" (ngModelChange)="loadAttendance()" />
               </div>
             </div>
-            <p class="muted date-echo">{{ faDate(attendanceDate) }} · {{ relativeDay(attendanceDate) }}</p>
 
             <div class="toolbar">
-              <div class="search-wrap">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-                </svg>
-                <input type="search" name="studentSearch" [(ngModel)]="search"
-                       placeholder="جست‌وجوی دانش‌آموز…" aria-label="جست‌وجوی دانش‌آموز" />
+              <div class="search-field">
+                <label class="search-label" for="teacherStudentSearch">جست‌وجوی دانش‌آموز</label>
+                <div class="search-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+                  </svg>
+                  <input id="teacherStudentSearch" type="search" name="studentSearch"
+                         [(ngModel)]="search" placeholder="نام یا کد دانش‌آموزی" />
+                </div>
               </div>
               <button type="button" class="btn secondary" (click)="markAllPresent()"
                       [disabled]="students.length === 0">
@@ -118,15 +135,15 @@ type Section = 'attendance' | 'grades' | 'announcements';
               </div>
             </div>
             <div class="empty" *ngIf="students.length === 0">
-              <p>دانش‌آموزی در این کلاس نیست.</p>
+              <p>دانش‌آموزی در این کلاس نیست؛ اگر کلاس اشتباه است، کلاس دیگری را از عطف‌های بالا انتخاب کنید.</p>
             </div>
             <div class="empty" *ngIf="students.length > 0 && filteredStudents.length === 0">
-              <p>دانش‌آموزی با «{{ search }}» پیدا نشد.</p>
+              <p>دانش‌آموزی با «{{ search }}» پیدا نشد؛ جست‌وجو را کوتاه‌تر کنید یا املای نام را بررسی کنید.</p>
             </div>
 
-            <div class="signature-line" aria-hidden="true">
-              <span>امضای معلم</span><span class="sig-rule"></span><span>مهر دفتر</span>
-            </div>
+            <p class="registrar-line">
+              ثبت‌کننده: {{ userName }}، {{ todayFa }}
+            </p>
             <div class="sticky-actions" *ngIf="students.length > 0">
               <div class="count-row compact">
                 <span class="chip present">{{ toFa(counts.present) }} حاضر</span>
@@ -142,7 +159,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
 
           <!-- ثبت نمره -->
           <section class="card" *ngIf="section === 'grades'">
-            <h2>ثبت نمره</h2>
+            <h2><span class="chapter-no" aria-hidden="true">۰۲</span>ثبت نمره</h2>
             <form (ngSubmit)="submitGrade()" novalidate>
               <div class="field">
                 <label>درس</label>
@@ -160,7 +177,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
                   <label for="gradeStudent">دانش‌آموز</label>
                   <select id="gradeStudent" name="gradeStudent" [(ngModel)]="gradeStudentId" required>
                     <option *ngFor="let s of students" [ngValue]="s.id">
-                      {{ s.name }} — {{ s.className }}
+                      {{ s.name }}، {{ s.className }}
                     </option>
                   </select>
                 </div>
@@ -168,7 +185,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
                   <label for="gradeScore">نمره از ۲۰</label>
                   <input id="gradeScore" class="ltr score-input" type="number" name="gradeScore"
                          [(ngModel)]="gradeScore" min="0" max="20" step="0.25"
-                         inputmode="decimal" placeholder="مثلاً 17.5" required
+                         inputmode="decimal" placeholder="مثلاً ۱۷٫۵" required
                          [class.invalid]="gradeScore !== null && !scoreValid" />
                   <p class="field-hint error" *ngIf="gradeScore !== null && !scoreValid">
                     نمره باید بین ۰ تا ۲۰ باشد.
@@ -213,14 +230,14 @@ type Section = 'attendance' | 'grades' | 'announcements';
               </table>
             </div>
             <div class="empty" *ngIf="recentGrades.length === 0">
-              <p>هنوز نمره‌ای ثبت نکرده‌اید.</p>
+              <p>هنوز نمره‌ای ثبت نکرده‌اید؛ اولین نمره را از فرم بالا ثبت کنید تا این‌جا دیده شود.</p>
             </div>
           </section>
 
           <!-- اطلاعیه‌ها -->
           <ng-container *ngIf="section === 'announcements'">
             <section class="card">
-              <h2>اطلاعیه جدید</h2>
+              <h2><span class="chapter-no" aria-hidden="true">۰۳</span>اطلاعیه جدید</h2>
               <form (ngSubmit)="submitAnnouncement()" novalidate>
                 <div class="field">
                   <label for="annTitle">عنوان</label>
@@ -237,10 +254,13 @@ type Section = 'attendance' | 'grades' | 'announcements';
                   <label>برای چه کسانی؟</label>
                   <div class="chip-select" role="group" aria-label="گیرندگان اطلاعیه">
                     <button type="button" [class.active]="annAudience === 'all'"
+                            [attr.aria-pressed]="annAudience === 'all'"
                             (click)="annAudience = 'all'">همه</button>
                     <button type="button" [class.active]="annAudience === 'parent'"
+                            [attr.aria-pressed]="annAudience === 'parent'"
                             (click)="annAudience = 'parent'">والدین</button>
                     <button type="button" [class.active]="annAudience === 'student'"
+                            [attr.aria-pressed]="annAudience === 'student'"
                             (click)="annAudience = 'student'">دانش‌آموزان</button>
                   </div>
                 </div>
@@ -260,7 +280,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
               <p class="muted">{{ faDate(a.createdAt) }}</p>
             </section>
             <div class="card empty" *ngIf="announcements.length === 0">
-              <p>هنوز اطلاعیه‌ای ثبت نشده است.</p>
+              <p>هنوز اطلاعیه‌ای ثبت نشده است؛ اولین اطلاعیه را از فرم بالا بنویسید.</p>
             </div>
           </ng-container>
         </ng-container>
@@ -398,7 +418,22 @@ export class TeacherComponent implements OnInit {
 
   go(section: string): void {
     this.section = section as Section;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0 });
+  }
+
+  get isToday(): boolean {
+    return this.attendanceDate === todayIso();
+  }
+
+  /** قدم‌زدن یک روزه روی تاریخ شمسی نمایشی؛ مقدار ارسالی به API همان ISO می‌ماند. */
+  stepDay(days: number): void {
+    this.attendanceDate = shiftIsoDate(this.attendanceDate, days);
+    this.loadAttendance();
+  }
+
+  goToday(): void {
+    this.attendanceDate = todayIso();
+    this.loadAttendance();
   }
 
   onClassChange(): void {

@@ -3,7 +3,13 @@
  * نوار هفته حضور و غیاب، میانگین درس‌ها و آیکون‌های خطی منو.
  * همه محاسبات سمت کاربر از همان داده‌های API انجام می‌شود.
  */
-import { toFa, type AttendanceRow, type AttendanceStatus, type GradeRow } from '../core/models';
+import {
+  STATUS_LABELS,
+  toFa,
+  type AttendanceRow,
+  type AttendanceStatus,
+  type GradeRow,
+} from '../core/models';
 
 /** سلام بر اساس ساعت روز. */
 export function greetingWord(now = new Date()): string {
@@ -74,6 +80,20 @@ export interface WeekDay {
   name: string;
   status: AttendanceStatus | null;
   isToday: boolean;
+  /** متن کامل روز برای صفحه‌خوان و راهنما، مثل «شنبه: حاضر». */
+  label: string;
+}
+
+/** جابه‌جایی تاریخ ISO به اندازه چند روز؛ برای قدم‌زدن شمسی معلم، بدون تغییر API. */
+export function shiftIsoDate(iso: string, days: number): string {
+  const d = parseIso(iso) ?? new Date();
+  d.setDate(d.getDate() + days);
+  return isoOf(d);
+}
+
+/** تاریخ ISO امروز به وقت محلی. */
+export function todayIso(): string {
+  return isoOf(new Date());
 }
 
 /** نوار ۷ روز اخیر حضور و غیاب؛ روزهای بدون رکورد خالی می‌مانند. */
@@ -86,12 +106,15 @@ export function weekStrip(attendance: AttendanceRow[]): WeekDay[] {
     const d = new Date(today);
     d.setDate(d.getDate() + offset);
     const iso = isoOf(d);
+    const status = byDate.get(iso) ?? null;
+    const name = WEEKDAY_NAMES[d.getDay()];
     days.push({
       iso,
       initial: WEEKDAY_INITIALS[d.getDay()],
-      name: WEEKDAY_NAMES[d.getDay()],
-      status: byDate.get(iso) ?? null,
+      name,
+      status,
       isToday: offset === 0,
+      label: `${name}: ${status ? STATUS_LABELS[status] : 'ثبت نشده'}${offset === 0 ? ' (امروز)' : ''}`,
     });
   }
   return days;

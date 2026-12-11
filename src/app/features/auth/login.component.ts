@@ -40,20 +40,19 @@ interface DemoAccount {
                       <path d="M7 8.5c1.2-.1 2.4.1 3.5.6M13.5 9.1c1.1-.5 2.3-.7 3.5-.6" />
                     </svg>
       </div>
-      <div class="eyebrow">حضور و غیاب · نمرات · اطلاعیه‌ها</div>
       <h1>سامانه مدیریت مدرسه</h1>
-      <p>همه‌چیز مدرسه در یک جا؛ برای مدیر، معلم، دانش‌آموز و والدین</p>
-      <div class="title-rule" aria-hidden="true"><span>✦</span></div>
+      <p>دفتر حضور و غیاب، نمرات و اطلاعیه‌های مدرسه</p>
+      <div class="title-rule" aria-hidden="true"></div>
     </div>
 
     <div class="container narrow login-body">
       <div class="card login-card" [class.shake]="shaking">
-        <div class="tabs" role="tablist" aria-label="نوع ورود">
-          <button type="button" role="tab" [attr.aria-selected]="tab === 'staff'"
+        <div class="tabs" role="group" aria-label="نوع ورود">
+          <button type="button" [attr.aria-pressed]="tab === 'staff'"
                   [class.active]="tab === 'staff'" (click)="switchTab('staff')">
             مدیر، معلم و دانش‌آموز
           </button>
-          <button type="button" role="tab" [attr.aria-selected]="tab === 'parent'"
+          <button type="button" [attr.aria-pressed]="tab === 'parent'"
                   [class.active]="tab === 'parent'" (click)="switchTab('parent')">
             والدین
           </button>
@@ -132,11 +131,13 @@ interface DemoAccount {
             <span class="muted">(در نسخه واقعی با پیامک ارسال می‌شود)</span>
           </div>
           <div class="field">
-            <label id="otpLabel">کد چهاررقمی را وارد کنید</label>
+            <label id="otpLabel" for="otp-0">کد چهاررقمی را وارد کنید</label>
             <div class="otp-row" dir="ltr" role="group" aria-labelledby="otpLabel"
                  (paste)="onOtpPaste($event)">
               <input #otpBox *ngFor="let digit of otpDigits; let i = index"
-                     class="otp-box" type="text" inputmode="numeric" autocomplete="one-time-code"
+                     class="otp-box" type="text" inputmode="numeric"
+                     [id]="'otp-' + i"
+                     [attr.autocomplete]="i === 0 ? 'one-time-code' : 'off'"
                      maxlength="1" [value]="digit" [attr.aria-label]="'رقم ' + toFa(i + 1) + ' کد'"
                      (input)="onOtpInput(i, $event)" (keydown)="onOtpKeydown(i, $event)" />
             </div>
@@ -251,7 +252,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       this.phone = demo.phone ?? '';
       this.triedPhone = false;
     }
-    document.querySelector('.login-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.querySelector('.login-card')?.scrollIntoView({ block: 'center' });
   }
 
   onPhoneInput(value: string): void {

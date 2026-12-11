@@ -67,8 +67,8 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
                           [style.stroke-dashoffset]="ringOffset" />
                 </svg>
                 <div class="ring-center">
-                  <span class="ring-value">{{ average !== null ? toFa(average) : '—' }}</span>
-                  <span class="ring-label">معدل از ۲۰</span>
+                  <span class="ring-value" *ngIf="average !== null">{{ toFa(average) }}</span>
+                  <span class="ring-label">{{ average !== null ? 'معدل از ۲۰' : 'معدل ثبت نشده' }}</span>
                 </div>
               </div>
               <div class="avg-side">
@@ -89,16 +89,17 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
 
             <section class="card">
               <div class="card-head">
-                <h2>حضور و غیاب هفته</h2>
+                <h2><span class="chapter-no" aria-hidden="true">۰۳</span>حضور و غیاب هفته</h2>
                 <button type="button" class="link-btn" (click)="go('attendance')">جزئیات</button>
               </div>
-              <div class="week-strip large">
-                <div class="week-day" *ngFor="let d of strip" [class.today]="d.isToday"
-                     [title]="d.name + ' — ' + (d.status ? statusLabel(d.status) : 'ثبت نشده')">
-                  <span class="week-dot" [ngClass]="d.status || 'none'"></span>
-                  <span class="week-initial">{{ d.initial }}</span>
-                </div>
-              </div>
+              <ul class="week-strip large" aria-label="حضور و غیاب هفت روز گذشته">
+                <li class="week-day" *ngFor="let d of strip" [class.today]="d.isToday"
+                    [title]="d.label">
+                  <span class="week-dot" [ngClass]="d.status || 'none'" aria-hidden="true"></span>
+                  <span class="week-initial" aria-hidden="true">{{ d.initial }}</span>
+                  <span class="visually-hidden">{{ d.label }}</span>
+                </li>
+              </ul>
             </section>
 
             <section class="card">
@@ -117,13 +118,13 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
                 <span class="chip due" [ngClass]="dueTone(h.dueDate)">{{ relativeDay(h.dueDate) }}</span>
               </div>
               <div class="empty" *ngIf="homework.length === 0">
-                <p>تکلیفی نداری؛ آفرین.</p>
+                <p>تکلیفی نداری؛ آفرین. تکلیف تازه که برسد، همین‌جا با موعدش نشان داده می‌شود.</p>
               </div>
             </section>
 
             <section class="card announcement-card" *ngIf="announcements.length > 0">
               <div class="card-head">
-                <h2>آخرین اطلاعیه</h2>
+                <h2><span class="chapter-no" aria-hidden="true">۰۴</span>آخرین اطلاعیه</h2>
                 <span class="chip neutral">{{ relativeDay(announcements[0].createdAt) }}</span>
               </div>
               <strong class="ann-title">{{ announcements[0].title }}</strong>
@@ -134,7 +135,7 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
           <!-- نمره‌ها -->
           <ng-container *ngIf="section === 'grades'">
             <section class="card">
-              <h2>میانگین هر درس</h2>
+              <h2><span class="chapter-no" aria-hidden="true">۰۲</span>میانگین هر درس</h2>
               <div class="grade-bar-row" *ngFor="let s of subjects">
                 <span class="grade-subject">{{ s.subjectName }}</span>
                 <span class="grade-track">
@@ -144,7 +145,7 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
                 <span class="score">{{ toFa(s.average) }}</span>
               </div>
               <div class="empty" *ngIf="subjects.length === 0">
-                <p>هنوز نمره‌ای ثبت نشده است.</p>
+                <p>هنوز نمره‌ای ثبت نشده است؛ بعد از اولین ثبت معلم، میانگین درس‌ها این‌جا می‌آید.</p>
               </div>
             </section>
             <section class="card" *ngIf="grades.length > 0">
@@ -165,14 +166,15 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
           <!-- حضور و غیاب -->
           <ng-container *ngIf="section === 'attendance'">
             <section class="card">
-              <h2>حضور و غیاب من</h2>
-              <div class="week-strip large">
-                <div class="week-day" *ngFor="let d of strip" [class.today]="d.isToday"
-                     [title]="d.name + ' — ' + (d.status ? statusLabel(d.status) : 'ثبت نشده')">
-                  <span class="week-dot" [ngClass]="d.status || 'none'"></span>
-                  <span class="week-initial">{{ d.initial }}</span>
-                </div>
-              </div>
+              <h2><span class="chapter-no" aria-hidden="true">۰۳</span>حضور و غیاب من</h2>
+              <ul class="week-strip large" aria-label="حضور و غیاب هفت روز گذشته">
+                <li class="week-day" *ngFor="let d of strip" [class.today]="d.isToday"
+                    [title]="d.label">
+                  <span class="week-dot" [ngClass]="d.status || 'none'" aria-hidden="true"></span>
+                  <span class="week-initial" aria-hidden="true">{{ d.initial }}</span>
+                  <span class="visually-hidden">{{ d.label }}</span>
+                </li>
+              </ul>
               <div class="count-row">
                 <span class="chip present">{{ toFa(presentCount) }} روز حاضر</span>
                 <span class="chip absent">{{ toFa(absentCount) }} روز غایب</span>
@@ -189,23 +191,24 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
                 <span class="chip" [ngClass]="a.status">{{ statusLabel(a.status) }}</span>
               </div>
               <div class="empty" *ngIf="attendance.length === 0">
-                <p>هنوز سابقه‌ای ثبت نشده است.</p>
+                <p>هنوز سابقه‌ای ثبت نشده است؛ از اولین روز ثبت‌شده، سابقه‌ات روزبه‌روز این‌جا دیده می‌شود.</p>
               </div>
             </section>
           </ng-container>
 
           <!-- اطلاعیه‌ها -->
           <ng-container *ngIf="section === 'announcements'">
-            <section class="card announcement-card" *ngFor="let a of announcements">
+            <section class="card announcement-card"
+                     *ngFor="let a of announcements; let first = first">
               <div class="card-head">
-                <h2>{{ a.title }}</h2>
+                <h2><span class="chapter-no" aria-hidden="true" *ngIf="first">۰۴</span>{{ a.title }}</h2>
                 <span class="chip neutral">{{ relativeDay(a.createdAt) }}</span>
               </div>
               <p>{{ a.body }}</p>
               <p class="muted">{{ faDate(a.createdAt) }}</p>
             </section>
             <div class="card empty" *ngIf="announcements.length === 0">
-              <p>فعلاً اطلاعیه‌ای نیست.</p>
+              <p>فعلاً اطلاعیه‌ای نیست؛ اطلاعیه‌های تازه مدرسه همین‌جا می‌آید.</p>
             </div>
           </ng-container>
         </ng-container>
@@ -279,7 +282,7 @@ export class StudentComponent implements OnInit {
 
   go(section: string): void {
     this.section = section as Section;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0 });
   }
 
   statusLabel(status: AttendanceRow['status']): string {
