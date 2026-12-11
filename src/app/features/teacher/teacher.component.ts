@@ -61,11 +61,18 @@ type Section = 'attendance' | 'grades' | 'announcements';
             </div>
             <div class="form-row">
               <div class="field">
-                <label for="attClass">کلاس</label>
-                <select id="attClass" name="attClass" [(ngModel)]="selectedClassId"
-                        (ngModelChange)="onClassChange()">
-                  <option *ngFor="let c of classes" [ngValue]="c.id">{{ c.name }}</option>
-                </select>
+                <label id="attClassLabel">کلاس</label>
+                <div class="spine-shelf" role="group" aria-labelledby="attClassLabel">
+                  <button type="button" class="book-spine spine-btn"
+                          *ngFor="let c of classes; let i = index"
+                          [ngClass]="'cloth-' + (i % 4)"
+                          [class.active]="selectedClassId === c.id"
+                          [attr.aria-pressed]="selectedClassId === c.id"
+                          [attr.aria-label]="'کلاس ' + c.name"
+                          (click)="selectedClassId = c.id; onClassChange()">
+                    <span class="spine-title">{{ c.name }}</span>
+                  </button>
+                </div>
               </div>
               <div class="field">
                 <label for="attDate">تاریخ</label>
@@ -95,7 +102,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
               <span class="student-name">
                 <span class="avatar" aria-hidden="true">{{ s.name.charAt(0) }}</span>
                 {{ s.name }}
-                <span class="muted">({{ toFa(s.studentCode) }})</span>
+                <span class="call-no">{{ toFa(s.studentCode) }}</span>
               </span>
               <div class="status-toggle" role="group" [attr.aria-label]="'وضعیت ' + s.name">
                 <button type="button" [class.sel-present]="statuses[s.id] === 'present'"

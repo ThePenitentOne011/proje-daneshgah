@@ -135,7 +135,12 @@ interface ClassToday {
 
               <section class="card">
                 <h2>کلاس‌ها</h2>
-                <div class="class-card" *ngFor="let c of classToday">
+                <div class="shelf">
+                <div class="class-card" *ngFor="let c of classToday; let i = index">
+                  <div class="book-spine" [ngClass]="'cloth-' + (i % 4)" aria-hidden="true">
+                    <span class="spine-title">{{ c.info.name }}</span>
+                  </div>
+                  <div class="class-body">
                   <div class="class-head">
                     <strong>{{ c.info.name }}</strong>
                     <span class="muted">
@@ -153,6 +158,8 @@ interface ClassToday {
                     <span class="muted" *ngIf="c.absent > 0">{{ toFa(c.absent) }} غایب</span>
                     <span class="muted" *ngIf="c.late > 0">{{ toFa(c.late) }} با تأخیر</span>
                   </div>
+                  </div>
+                </div>
                 </div>
                 <div class="empty" *ngIf="classToday.length === 0">
                   <p>کلاسی ثبت نشده است.</p>
@@ -211,7 +218,7 @@ interface ClassToday {
                       </span>
                     </td>
                     <td>{{ s.className }}</td>
-                    <td>{{ toFa(s.studentCode) }}</td>
+                    <td><span class="call-no">{{ toFa(s.studentCode) }}</span></td>
                     <td>
                       <span class="chip" *ngIf="todayStatusOf(s.id) as st" [ngClass]="st">
                         {{ statusLabel(st) }}

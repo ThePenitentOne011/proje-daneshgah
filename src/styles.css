@@ -1,39 +1,42 @@
 /* سامانه مدیریت مدرسه — سیستم طراحی
-   هویت: کاغذ گرم، جوهر نفتی تیره، زعفرانی به‌عنوان لهجه، نقش گره هشت‌پر
-   فارسی، راست‌چین، موبایل‌محور و ساده برای والدین */
+   هویت: کتابخانه دانشگاهی — سبز چرمی تیره، برنجی، کارت فهرست کرم
+   رسمی و خلاقانه؛ فارسی، راست‌چین، موبایل‌محور و ساده برای والدین */
 
 :root {
-  --paper: #faf5ec;
-  --paper-deep: #f2e9d8;
-  --surface: #fffdf8;
-  --ink: #1a2e2c;
-  --ink-soft: #40534f;
-  --muted: #6f6450;
-  --line: #e6dbc4;
-  --line-strong: #d8c9a6;
+  --paper: #f4ecd9;
+  --paper-deep: #ecdfc2;
+  --surface: #faf4e3;
+  --ink: #1f2a24;
+  --ink-soft: #3d4a40;
+  --muted: #6d6249;
+  --line: #ddd0ae;
+  --line-strong: #c3ae7d;
 
-  --primary: #0c4f4a;
-  --primary-dark: #083a36;
-  --primary-deep: #0b3d39;
-  --primary-soft: #ddebe2;
-  --saffron: #d98a1f;
-  --saffron-dark: #b96f10;
-  --saffron-soft: #f7ead2;
+  --primary: #17352b;
+  --primary-dark: #0f241c;
+  --primary-deep: #0f241c;
+  --primary-soft: #e0e7d6;
+  --saffron: #a67c2e;
+  --saffron-dark: #86631f;
+  --saffron-soft: #f1e5c8;
+  --brass: #c8a45d;
+  --brass-light: #e3c98f;
+  --cream: #f4ecd9;
+  --cloth-burgundy: #7a2e2e;
+  --cloth-navy: #274b73;
+  --cloth-green: #1e4d3a;
+  --cloth-ochre: #9a6a1f;
 
-  --green: #1e7a46;
-  --green-soft: #e4f0e0;
-  --red: #b3372c;
-  --red-soft: #f9e5dc;
-  --yellow: #a86e08;
-  --yellow-soft: #f7ecd0;
+  --green: #14804a;
+  --green-soft: #dff0e2;
+  --red: #a93226;
+  --red-soft: #f7e3da;
+  --yellow: #96690a;
+  --yellow-soft: #f5ead0;
 
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(58, 44, 16, 0.05), 0 10px 28px -18px rgba(58, 44, 16, 0.35);
-  --shadow-lift: 0 2px 4px rgba(58, 44, 16, 0.06), 0 18px 36px -20px rgba(58, 44, 16, 0.45);
-
-  /* نقش گره هشت‌پر — نسخه کرم برای سطوح تیره، نسخه نفتی برای کاغذ */
-  --pattern-cream: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23f7ead2' stroke-opacity='0.15'%3E%3Cpolygon points='55,32 44.5,37.2 48.3,48.3 37.2,44.5 32,55 26.8,44.5 15.7,48.3 19.5,37.2 9,32 19.5,26.8 15.7,15.7 26.8,19.5 32,9 37.2,19.5 48.3,15.7 44.5,26.8'/%3E%3Ccircle cx='32' cy='32' r='4'/%3E%3C/g%3E%3Cg fill='%23f7ead2' fill-opacity='0.15'%3E%3Ccircle cx='0' cy='0' r='1.8'/%3E%3Ccircle cx='64' cy='0' r='1.8'/%3E%3Ccircle cx='0' cy='64' r='1.8'/%3E%3Ccircle cx='64' cy='64' r='1.8'/%3E%3C/g%3E%3C/svg%3E");
-  --pattern-petrol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%230c4f4a' stroke-opacity='0.08'%3E%3Cpolygon points='55,32 44.5,37.2 48.3,48.3 37.2,44.5 32,55 26.8,44.5 15.7,48.3 19.5,37.2 9,32 19.5,26.8 15.7,15.7 26.8,19.5 32,9 37.2,19.5 48.3,15.7 44.5,26.8'/%3E%3Ccircle cx='32' cy='32' r='4'/%3E%3C/g%3E%3Cg fill='%230c4f4a' fill-opacity='0.08'%3E%3Ccircle cx='0' cy='0' r='1.8'/%3E%3Ccircle cx='64' cy='0' r='1.8'/%3E%3Ccircle cx='0' cy='64' r='1.8'/%3E%3Ccircle cx='64' cy='64' r='1.8'/%3E%3C/g%3E%3C/svg%3E");
+  --radius: 9px;
+  --shadow: 0 1px 2px rgba(15, 36, 28, 0.18), 0 14px 30px -18px rgba(0, 0, 0, 0.55);
+  --shadow-lift: 0 2px 4px rgba(15, 36, 28, 0.2), 0 22px 40px -20px rgba(0, 0, 0, 0.65);
 }
 
 * { box-sizing: border-box; }
@@ -41,7 +44,7 @@
 html, body {
   margin: 0;
   padding: 0;
-  background: var(--paper);
+  background: #10261e;
   color: var(--ink);
   font-family: 'Vazirmatn', Tahoma, sans-serif;
   font-size: 16px;
@@ -49,8 +52,13 @@ html, body {
 }
 
 body {
-  background-image: radial-gradient(120% 480px at 50% -120px, #f6ecd7 0%, rgba(246, 236, 215, 0) 70%);
+  /* تالار مطالعه: سبز چرمی با سایه قفسه‌های عمودی بسیار ملایم و وینیت */
+  background-image:
+    radial-gradient(120% 560px at 50% -160px, rgba(200, 164, 93, 0.14) 0%, rgba(200, 164, 93, 0) 70%),
+    repeating-linear-gradient(90deg, rgba(244, 236, 217, 0.025) 0 1px, transparent 1px 88px),
+    linear-gradient(180deg, #143026 0%, #10261e 340px, #0d2019 100%);
   background-repeat: no-repeat;
+  min-height: 100vh;
 }
 
 h1, h2, h3 { margin: 0 0 0.5rem; line-height: 1.45; color: var(--ink); font-weight: 800; }
@@ -96,7 +104,6 @@ a { color: var(--primary); text-decoration: none; }
 /* ---------- سربرگ ---------- */
 .app-header {
   background-color: var(--primary-deep);
-  background-image: var(--pattern-cream);
   color: #f7ead2;
   padding: 0.85rem 1rem;
   position: sticky;
@@ -364,7 +371,6 @@ tr:last-child td { border-bottom: none; }
   top: -30px;
   width: 150px;
   height: 150px;
-  background-image: var(--pattern-petrol);
   background-size: 75px 75px;
   pointer-events: none;
 }
@@ -463,8 +469,6 @@ tr:last-child td { border-bottom: none; }
 /* ---------- صفحه ورود ---------- */
 .login-hero {
   background-color: var(--primary-deep);
-  background-image: var(--pattern-cream);
-  background-size: 72px 72px;
   color: #f7ead2;
   text-align: center;
   padding: 3rem 1.25rem 4.6rem;
@@ -1212,3 +1216,469 @@ tr:last-child td { border-bottom: none; }
   border-bottom: 2px dotted var(--line-strong);
   transform: translateY(-4px);
 }
+
+/* ============================================================
+   هویت کتابخانه دانشگاهی: سبز چرمی، برنجی، کارت فهرست کرم
+   رسمی و خلاقانه — بدون بازیگوشی، بدون پیکسل
+   ============================================================ */
+
+::selection { background: var(--brass-light); color: var(--primary-dark); }
+:focus-visible { outline-color: var(--brass); }
+
+/* سربرگ صفحه روی سبز تیره */
+.page-head h1 { color: var(--cream); letter-spacing: 0.01em; }
+.page-sub { color: #d8cdb0; }
+.page-head { border-bottom: 1px solid rgba(200, 164, 93, 0.35); padding-bottom: 0.85rem; }
+.error-box { box-shadow: var(--shadow); }
+
+/* سربرگ: چرم سبز با خط دوتایی برنجی */
+.app-header {
+  background-color: var(--primary-deep);
+  background-image:
+    radial-gradient(90% 220px at 50% -80px, rgba(200, 164, 93, 0.16), rgba(200, 164, 93, 0) 70%),
+    repeating-linear-gradient(90deg, rgba(244, 236, 217, 0.03) 0 1px, transparent 1px 88px);
+  color: var(--cream);
+  border-bottom: 1px solid var(--brass);
+  box-shadow: 0 1px 0 rgba(200, 164, 93, 0.45), 0 16px 30px -20px rgba(0, 0, 0, 0.8);
+}
+.brand-mark {
+  border: 1.5px solid var(--brass);
+  border-radius: 50%;
+  color: var(--brass-light);
+  background: rgba(200, 164, 93, 0.08);
+  box-shadow: inset 0 0 0 3px var(--primary-deep), inset 0 0 0 4px rgba(200, 164, 93, 0.5);
+}
+.brand-mark svg { width: 21px; height: 21px; }
+.app-header .brand { color: var(--cream); letter-spacing: 0.02em; }
+.app-header .who { color: rgba(244, 236, 217, 0.85); }
+.role-chip {
+  background: linear-gradient(180deg, #d9ba7c, #b8934a);
+  border: 1px solid #8a6d2f;
+  color: #2a1f08;
+  border-radius: 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.7);
+  letter-spacing: 0.03em;
+}
+.btn-logout {
+  border-color: rgba(200, 164, 93, 0.6);
+  color: var(--cream);
+  border-radius: 7px;
+}
+.btn-logout:hover { background: rgba(200, 164, 93, 0.14); border-color: var(--brass); }
+
+/* ناوبری دسکتاپ: زبانه‌های برنجی */
+@media (min-width: 900px) {
+  .top-nav {
+    background: rgba(244, 236, 217, 0.05);
+    border: 1px solid rgba(200, 164, 93, 0.4);
+    border-radius: 9px;
+  }
+  .top-nav button { color: rgba(244, 236, 217, 0.88); border-radius: 6px; }
+  .top-nav button:hover { color: var(--cream); background: rgba(200, 164, 93, 0.12); }
+  .top-nav button.active {
+    background: linear-gradient(180deg, #e6cf9a, #c8a45d);
+    color: #241a06;
+    box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.8);
+  }
+}
+
+/* منوی پایین موبایل: سبز تیره، نشان برنجی */
+.bottom-nav {
+  background: rgba(15, 36, 28, 0.98);
+  border-top: 1px solid rgba(200, 164, 93, 0.55);
+  box-shadow: 0 -14px 30px -20px rgba(0, 0, 0, 0.85);
+}
+.bottom-nav button { color: rgba(244, 236, 217, 0.72); }
+.bottom-nav button::before { background: var(--brass); }
+.bottom-nav button:hover { color: var(--cream); }
+.bottom-nav button.active { color: var(--brass-light); }
+@media (min-width: 900px) {
+  .bottom-nav { border-inline-color: rgba(200, 164, 93, 0.55); border-radius: 12px 12px 0 0; }
+}
+
+/* کارت‌ها: کارت فهرست کرم با زبانه برنجی */
+.card {
+  background: linear-gradient(180deg, #fcf6e6, var(--surface));
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  position: relative;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  inset-inline-start: 1.25rem;
+  width: 44px;
+  height: 5px;
+  background: linear-gradient(180deg, var(--brass-light), var(--brass));
+  border-radius: 0 0 4px 4px;
+}
+.card h2 { color: var(--primary); letter-spacing: 0.01em; }
+.card h2::before { background: var(--brass); }
+.card h2::after { background: linear-gradient(to left, var(--line-strong), rgba(195, 174, 125, 0)); }
+.eyebrow { color: var(--saffron-dark); }
+.eyebrow::before { background: var(--brass); }
+.link-btn { color: var(--primary); }
+.link-btn:hover { color: var(--saffron-dark); }
+
+/* دکمه‌ها: رسمی، شعاع کم، خط برنجی هنگام هاور */
+.btn {
+  border-radius: 8px;
+  border-color: var(--primary-dark);
+  box-shadow: 0 2px 0 var(--primary-dark), inset 0 1px 0 rgba(244, 236, 217, 0.18);
+}
+.btn:hover {
+  background: #1e4636;
+  box-shadow: 0 3px 0 var(--primary-dark), inset 0 -3px 0 var(--brass);
+}
+.btn.block {
+  background: linear-gradient(180deg, #dcbf85, var(--brass));
+  border-color: #8a6d2f;
+  color: #241a06;
+  box-shadow: 0 2px 0 #8a6d2f, inset 0 1px 0 rgba(255, 248, 220, 0.85);
+}
+.btn.block:hover { background: linear-gradient(180deg, #e6cf9a, #d3ae68); box-shadow: 0 3px 0 #8a6d2f, inset 0 -3px 0 var(--primary); }
+.btn.block .spinner { border-color: rgba(36, 26, 6, 0.3); border-top-color: #241a06; }
+.btn.secondary { background: #fcf6e6; color: var(--primary); border-color: var(--line-strong); box-shadow: 0 2px 0 var(--line); }
+.btn.secondary:hover { background: var(--saffron-soft); border-color: var(--brass); }
+
+/* فرم‌ها روی کارت کرم */
+.field input, .field select, .field textarea, .search-wrap input {
+  background: #fffdf4;
+  border-radius: 8px;
+}
+.field input:focus, .field select:focus, .field textarea:focus, .search-wrap input:focus {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 3px rgba(200, 164, 93, 0.35);
+}
+.field input::placeholder, .search-wrap input::placeholder { color: #a2936f; }
+.input-action:hover { color: var(--primary); background: var(--paper-deep); }
+.otp-box { background: #fffdf4; border-radius: 9px; color: var(--primary); }
+.otp-box:focus { border-color: var(--brass); box-shadow: 0 0 0 3px rgba(200, 164, 93, 0.35); }
+
+/* کنترل قطعه‌ای روی سبز (انتخاب فرزند) و داخل کارت (ورود) */
+.switcher {
+  background: rgba(244, 236, 217, 0.07);
+  border: 1px solid rgba(200, 164, 93, 0.45);
+  border-radius: 11px;
+}
+.switcher button { color: rgba(244, 236, 217, 0.88); border-radius: 8px; }
+.switcher button:hover { color: var(--cream); }
+.switcher button.active {
+  background: linear-gradient(180deg, #e6cf9a, var(--brass));
+  border-color: #8a6d2f;
+  color: #241a06;
+  box-shadow: 0 2px 0 #8a6d2f;
+}
+.tabs { background: var(--paper-deep); border-color: var(--line-strong); border-radius: 10px; }
+.tabs button { border-radius: 7px; }
+.tabs button.active {
+  background: var(--primary);
+  border-color: var(--primary-dark);
+  color: var(--cream);
+  box-shadow: inset 0 -3px 0 var(--brass);
+}
+.chip-select button { background: #fcf6e6; border-radius: 8px; }
+.chip-select button:hover { border-color: var(--brass); }
+.chip-select button.active { background: var(--primary); border-color: var(--primary-dark); color: var(--cream); box-shadow: inset 0 -3px 0 var(--brass); }
+
+/* آمار: عددهای برنجی روی کارت فهرست */
+.stat-card { background: linear-gradient(180deg, #fcf6e6, var(--surface)); border-color: var(--line-strong); }
+.stat-card::before { background: var(--brass); width: 5px; }
+.stat-card:nth-child(even)::before { background: var(--primary); }
+.stat-card .value { color: var(--saffron-dark); }
+.score { color: var(--primary); }
+.mini-value { color: var(--saffron-dark); }
+.avg-number { color: var(--primary); }
+.ring-value { color: var(--primary); }
+
+/* جدول و فهرست: دفتر ثبت */
+thead th { background: var(--primary); color: var(--cream); border-bottom: 2px solid var(--brass); }
+thead th:first-child { border-radius: 0 7px 0 0; }
+thead th:last-child { border-radius: 7px 0 0 0; }
+tbody tr:hover { background: #f6eed6; }
+.avatar { background: var(--primary); color: var(--brass-light); border: 1px solid var(--brass); }
+.call-no {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  color: var(--primary);
+  background: #fffdf4;
+  border: 1.5px solid var(--line-strong);
+  border-inline-start: 4px solid var(--brass);
+  border-radius: 4px;
+  padding: 0.02rem 0.55rem;
+  line-height: 1.7;
+}
+.latest-row { background: #f6eed6; }
+.grade-preview { background: #f6eed6; border-color: var(--brass); border-radius: 9px; }
+
+/* نوارهای نمره و حلقه معدل: برنج و سبز */
+.avg-bar, .grade-track { background: #eadfc4; border-color: var(--line-strong); border-radius: 4px; }
+.avg-bar > span, .grade-fill { border-radius: 4px; }
+.grade-fill.good, .avg-bar > span.good { background: var(--primary); }
+.grade-fill.ok, .avg-bar > span.ok { background: var(--brass); }
+.ring-bg { stroke: #eadfc4; }
+.ring-fg.good { stroke: var(--primary); }
+.ring-fg.ok { stroke: var(--brass); }
+.ring-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1.5px solid rgba(200, 164, 93, 0.75);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.ring-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(200, 164, 93, 0.4);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.seg-late { stroke: var(--brass); }
+.legend-dot.late { background: var(--brass); }
+.class-meta { color: var(--primary); }
+
+/* کارت امروز والدین: برگه مهرخورده کتابخانه */
+.today-card {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 31px, rgba(23, 53, 43, 0.055) 31px 32px),
+    linear-gradient(180deg, #fcf6e6, var(--surface));
+  border: 1px solid var(--line-strong);
+  border-inline-start: 6px solid var(--brass);
+  border-radius: 10px;
+}
+.today-card::after { display: none; }
+.today-card .sep { color: var(--brass); }
+.today-card.present { border-inline-start-color: var(--green); background: repeating-linear-gradient(180deg, transparent 0 31px, rgba(23, 53, 43, 0.055) 31px 32px), linear-gradient(160deg, #e7f2e4, var(--surface) 65%); }
+.today-card.present .big { color: #0d5c34; }
+.today-card.absent { border-inline-start-color: var(--red); background: repeating-linear-gradient(180deg, transparent 0 31px, rgba(23, 53, 43, 0.055) 31px 32px), linear-gradient(160deg, #f8e7dd, var(--surface) 65%); }
+.today-card.absent .big { color: #7c241c; }
+.today-card.late { border-inline-start-color: var(--brass); background: repeating-linear-gradient(180deg, transparent 0 31px, rgba(23, 53, 43, 0.055) 31px 32px), linear-gradient(160deg, #f6ecd2, var(--surface) 65%); }
+.today-card.late .big { color: #6e4f0e; }
+.stamp {
+  position: absolute;
+  top: 1.05rem;
+  inset-inline-end: 1.1rem;
+  z-index: 2;
+  border: 2.5px solid currentColor;
+  border-radius: 6px;
+  padding: 0.12rem 0.85rem;
+  font-weight: 900;
+  font-size: 1.02rem;
+  letter-spacing: 0.04em;
+  transform: rotate(-6deg);
+  opacity: 0.88;
+  background: rgba(252, 246, 230, 0.55);
+  pointer-events: none;
+}
+.stamp.present { color: var(--green); }
+.stamp.absent { color: var(--red); }
+.stamp.late { color: var(--yellow); }
+
+/* نوار هفته: مهرهای تاریخ مربعی */
+.week-day { border-radius: 7px; }
+.week-day.today { background: rgba(252, 246, 230, 0.9); box-shadow: inset 0 0 0 1.5px var(--brass); }
+.week-strip.large .week-day.today { background: #f6eed6; }
+.week-dot { border-radius: 4px; border-color: var(--line-strong); transform: rotate(-3deg); }
+.week-dot.present { background: var(--green); border-color: var(--green); }
+.week-dot.absent { background: var(--red); border-color: var(--red); }
+.week-dot.late { background: var(--brass); border-color: var(--saffron-dark); }
+.week-day.today .week-initial { color: var(--saffron-dark); }
+
+/* اطلاعیه‌ها: اعلامیه روی تابلوی کتابخانه */
+.announcement-card { padding-top: 1.45rem; }
+.announcement-card::before {
+  top: 0.55rem;
+  inset-inline-start: 50%;
+  transform: translateX(50%);
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f0dcae, var(--brass) 60%, #8a6d2f);
+  box-shadow: 0 2px 3px rgba(15, 36, 28, 0.35);
+}
+.announcement-card .ann-title { color: var(--primary); }
+
+/* عطف کتاب: کلاس‌ها روی قفسه */
+.shelf { position: relative; padding-bottom: 0.9rem; }
+.shelf::after {
+  content: '';
+  position: absolute;
+  bottom: 0.35rem;
+  inset-inline: -0.4rem;
+  height: 9px;
+  background: linear-gradient(180deg, #6d4c2a, #4a3319);
+  border-radius: 3px;
+  box-shadow: 0 8px 14px -8px rgba(0, 0, 0, 0.6);
+}
+.class-card {
+  display: flex;
+  gap: 1rem;
+  align-items: stretch;
+  padding: 0.9rem 0;
+}
+.book-spine {
+  flex: none;
+  width: 56px;
+  min-height: 118px;
+  border-radius: 4px 7px 7px 4px;
+  color: #f0dfae;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset -6px 0 10px rgba(0, 0, 0, 0.35), inset 3px 0 5px rgba(255, 248, 220, 0.18), 0 4px 8px -4px rgba(0, 0, 0, 0.5);
+  background-image: repeating-linear-gradient(180deg, transparent 0 14px, rgba(227, 201, 143, 0.55) 14px 16px, transparent 16px 22px, rgba(227, 201, 143, 0.35) 22px 23px, transparent 23px calc(100% - 23px), rgba(227, 201, 143, 0.35) calc(100% - 23px) calc(100% - 22px), transparent calc(100% - 22px) calc(100% - 16px), rgba(227, 201, 143, 0.55) calc(100% - 16px) calc(100% - 14px), transparent calc(100% - 14px));
+}
+.book-spine .spine-title {
+  writing-mode: vertical-rl;
+  font-weight: 900;
+  font-size: 1.02rem;
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  padding: 1.6rem 0;
+}
+.cloth-0 { background-color: var(--cloth-burgundy); }
+.cloth-1 { background-color: var(--cloth-navy); }
+.cloth-2 { background-color: var(--cloth-green); }
+.cloth-3 { background-color: var(--cloth-ochre); }
+.class-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+
+/* انتخاب کلاس معلم: عطف‌های قابل کلیک روی قفسه */
+.spine-shelf {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  position: relative;
+  padding: 0.4rem 0.2rem 0.85rem;
+}
+.spine-shelf::after {
+  content: '';
+  position: absolute;
+  bottom: 0.3rem;
+  inset-inline: -0.2rem;
+  height: 9px;
+  background: linear-gradient(180deg, #6d4c2a, #4a3319);
+  border-radius: 3px;
+  box-shadow: 0 8px 14px -8px rgba(0, 0, 0, 0.6);
+}
+.spine-btn {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  min-height: 124px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.spine-btn:hover { transform: translateY(-4px); }
+.spine-btn.active {
+  transform: translateY(-8px);
+  box-shadow: inset -6px 0 10px rgba(0, 0, 0, 0.35), inset 3px 0 5px rgba(255, 248, 220, 0.18), 0 0 0 2.5px var(--brass), 0 12px 16px -10px rgba(0, 0, 0, 0.65);
+}
+
+/* حضور و غیاب معلم روی کارت کرم */
+.attendance-row:hover { background: #f6eed6; }
+.attendance-row.row-absent { background: #f8e7dd; }
+.attendance-row.row-late { background: #f6ecd2; }
+.status-toggle { background: var(--paper-deep); border-color: var(--line-strong); border-radius: 9px; }
+.status-toggle button { border-radius: 7px; }
+.status-toggle button.sel-late { background: var(--brass); color: #241a06; box-shadow: 0 1px 4px rgba(138, 109, 47, 0.5); }
+.sticky-actions {
+  background: rgba(250, 244, 227, 0.98);
+  border: 1px solid var(--brass);
+  border-radius: 11px;
+  box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.7);
+}
+
+/* ورود: ورودی کتابخانه و کارت فهرست */
+.login-hero {
+  background-color: var(--primary-deep);
+  background-image:
+    radial-gradient(90% 340px at 50% -100px, rgba(200, 164, 93, 0.2), rgba(200, 164, 93, 0) 70%),
+    repeating-linear-gradient(90deg, rgba(244, 236, 217, 0.03) 0 1px, transparent 1px 88px);
+  color: var(--cream);
+  border-bottom: 1px solid var(--brass);
+  box-shadow: 0 1px 0 rgba(200, 164, 93, 0.45);
+}
+.login-hero .mark {
+  border: 1.5px solid var(--brass);
+  border-radius: 50%;
+  color: var(--brass-light);
+  background: rgba(200, 164, 93, 0.08);
+  box-shadow: inset 0 0 0 4px var(--primary-deep), inset 0 0 0 5.5px rgba(200, 164, 93, 0.55);
+}
+.login-hero .eyebrow { color: var(--brass-light); }
+.login-hero .eyebrow::before, .login-hero .eyebrow::after { background: var(--brass); }
+.login-hero h1 { color: var(--cream); letter-spacing: 0.02em; }
+.login-hero p { color: rgba(244, 236, 217, 0.88); }
+.login-card {
+  border-radius: 10px;
+  padding-top: 1.7rem;
+  background:
+    linear-gradient(to left, transparent 0 30px, rgba(169, 50, 38, 0.28) 30px 31.5px, transparent 31.5px),
+    repeating-linear-gradient(180deg, transparent 0 33px, rgba(23, 53, 43, 0.05) 33px 34px),
+    linear-gradient(180deg, #fcf6e6, var(--surface));
+}
+.login-card::before { width: 64px; height: 9px; inset-inline-start: 1.35rem; }
+.demo-panel {
+  background: linear-gradient(180deg, #f3e8cd, #ecdfc2);
+  border: 1px solid var(--brass);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  position: relative;
+}
+.demo-panel::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  inset-inline-start: 1.25rem;
+  width: 44px;
+  height: 5px;
+  background: linear-gradient(180deg, var(--brass-light), var(--brass));
+  border-radius: 0 0 4px 4px;
+}
+.demo-panel h2 { color: var(--primary); }
+.demo-panel h2::before { background: var(--brass); }
+.demo-row {
+  background: rgba(252, 246, 230, 0.75);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  margin-bottom: 0.45rem;
+  padding-inline: 0.8rem;
+}
+.demo-row:last-child { border-bottom: 1px solid var(--line); margin-bottom: 0.35rem; }
+.demo-row:hover { background: #fcf6e6; border-color: var(--brass); }
+.demo-panel .cred { border-color: var(--line-strong); border-inline-start: 4px solid var(--brass); border-radius: 4px; color: var(--primary); background: #fffdf4; }
+
+/* اعلان، اسکلت، حالت خالی */
+.toast {
+  background: var(--primary-deep);
+  color: var(--cream);
+  border: 1px solid rgba(200, 164, 93, 0.65);
+  border-radius: 10px;
+  box-shadow: 0 20px 40px -16px rgba(0, 0, 0, 0.75);
+}
+.toast.success { border-inline-start: 5px solid #2fa866; }
+.toast.error { border-inline-start: 5px solid #d9534a; }
+.toast.info { border-inline-start: 5px solid var(--brass); }
+.toast.info .toast-icon { color: var(--brass-light); }
+.skeleton {
+  border-color: rgba(200, 164, 93, 0.4);
+  background: linear-gradient(100deg, #e9dcbc 40%, #f8f0da 50%, #e9dcbc 60%);
+  background-size: 220% 100%;
+}
+.empty::before {
+  content: '';
+  display: block;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 0.55rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a67c2e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z'/%3E%3Cpath d='M12 6v14'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.85;
+}
+.loading { color: #d8cdb0; }
+.hw-check { color: var(--brass); }
+.chip.neutral { background: var(--paper-deep); border-color: var(--line-strong); color: var(--ink-soft); }
+.chip.due.normal { background: var(--paper-deep); border-color: var(--line-strong); }

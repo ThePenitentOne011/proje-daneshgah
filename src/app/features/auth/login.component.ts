@@ -28,10 +28,12 @@ interface DemoAccount {
   template: `
     <div class="login-hero">
       <div class="mark" aria-hidden="true">
-        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4">
-          <polygon points="55,32 44.5,37.2 48.3,48.3 37.2,44.5 32,55 26.8,44.5 15.7,48.3 19.5,37.2 9,32 19.5,26.8 15.7,15.7 26.8,19.5 32,9 37.2,19.5 48.3,15.7 44.5,26.8"/>
-          <circle cx="32" cy="32" r="4"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                         stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z" />
+                      <path d="M12 6v14" />
+                      <path d="M7 8.5c1.2-.1 2.4.1 3.5.6M13.5 9.1c1.1-.5 2.3-.7 3.5-.6" />
+                    </svg>
       </div>
       <div class="eyebrow">حضور و غیاب · نمرات · اطلاعیه‌ها</div>
       <h1>سامانه مدیریت مدرسه</h1>

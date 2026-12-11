@@ -71,6 +71,8 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
             <!-- خانه -->
             <ng-container *ngIf="section === 'home'">
               <div class="today-card" [ngClass]="child.todayStatus || 'unknown'">
+                <span class="stamp" *ngIf="child.todayStatus" [ngClass]="child.todayStatus"
+                      aria-hidden="true">{{ statusLabel(child.todayStatus) }}</span>
                 <div class="who-line">
                   <span>{{ child.name }}</span>
                   <span class="sep">◆</span>
