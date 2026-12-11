@@ -43,7 +43,9 @@ interface ClassToday {
     <app-shell [nav]="nav" [active]="section" (navigate)="go($event)">
       <main class="page page-principal">
         <div class="page-head">
-          <div class="hud-line" aria-hidden="true"><span>نمای کلی گروه‌ها</span></div>
+          <span class="head-sticker" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z" /></svg>
+          </span>
           <div>
             <h1>{{ greeting }}، {{ userName }}</h1>
             <p class="page-sub">{{ todayFa }}</p>
@@ -61,7 +63,7 @@ interface ClassToday {
           <!-- نمای کلی -->
           <ng-container *ngIf="section === 'overview'">
             <section class="card">
-              <h2><span class="quest-mark" aria-hidden="true">!</span>حضور و غیاب امروز</h2>
+              <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>حضور و غیاب امروز</h2>
               <div class="hero-figure" *ngIf="todayTotal > 0">
                 <div class="hero-number">{{ toFa(presentRate) }}٪</div>
                 <p class="hero-caption">
@@ -101,15 +103,15 @@ interface ClassToday {
             </section>
 
             <section class="card">
-                <h2><span class="quest-mark" aria-hidden="true">!</span>گروه‌ها (کلاس‌ها)</h2>
-                <div class="guild-grid">
-                <div class="guild-card" *ngFor="let c of classToday; let i = index"
-                     [ngClass]="'guild-' + (i % 4)">
-                  <div class="guild-band">
-                    <span>{{ c.info.name }}</span>
-                    <span class="guild-rate" *ngIf="c.total > 0">{{ toFa(c.rate) }}٪</span>
+                <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>کلاس‌ها</h2>
+                <div class="class-grid">
+                <div class="class-window window" *ngFor="let c of classToday; let i = index"
+                     [ngClass]="'class-tone-' + (i % 4)">
+                  <div class="window-bar">
+                    <span class="window-title">{{ c.info.name }}</span>
+                    <span class="class-rate" *ngIf="c.total > 0">{{ toFa(c.rate) }}٪</span>
                   </div>
-                  <div class="guild-body">
+                  <div class="class-body">
                   <div class="class-head">
                     <span class="muted">
                       پایه {{ toFa(c.info.gradeLevel) }} ·
@@ -139,7 +141,7 @@ interface ClassToday {
 
             <section class="card announcement-card" *ngIf="announcements.length > 0">
               <div class="card-head">
-                <h2><span class="quest-mark" aria-hidden="true">!</span>آخرین اطلاعیه</h2>
+                <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>آخرین اطلاعیه</h2>
                 <button type="button" class="link-btn" (click)="go('announcements')">
                   همه اطلاعیه‌ها
                 </button>
@@ -153,7 +155,7 @@ interface ClassToday {
           <!-- دانش‌آموزان -->
           <section class="card" *ngIf="section === 'students'">
             <div class="card-head">
-              <h2><span class="quest-mark" aria-hidden="true">!</span>دانش‌آموزان</h2>
+              <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>دانش‌آموزان</h2>
               <span class="chip neutral">{{ toFa(filteredStudents.length) }} نفر</span>
             </div>
             <div class="toolbar">
@@ -211,7 +213,7 @@ interface ClassToday {
           <!-- اطلاعیه‌ها -->
           <ng-container *ngIf="section === 'announcements'">
             <section class="card">
-              <h2><span class="quest-mark" aria-hidden="true">!</span>اطلاعیه جدید</h2>
+              <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>اطلاعیه جدید</h2>
               <form (ngSubmit)="submitAnnouncement()" novalidate>
                 <div class="field">
                   <label for="annTitle">عنوان</label>

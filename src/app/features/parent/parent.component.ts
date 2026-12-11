@@ -14,18 +14,14 @@ import {
 import { ShellComponent } from '../../shared/shell.component';
 import {
   ICONS,
-  attendanceStreak,
   dueTone,
-  earnedBadges,
   faToday,
   greetingWord,
-  levelFromAverage,
   relativeDay,
   scorePercent,
   scoreTone,
   subjectAverages,
   weekStrip,
-  type EarnedBadge,
   type NavItem,
   type SubjectAverage,
   type WeekDay,
@@ -45,7 +41,9 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
     <app-shell [nav]="nav" [active]="section" (navigate)="go($event)">
       <main class="page page-parent">
         <div class="page-head">
-          <div class="hud-line" aria-hidden="true"><span>کارت شخصیت فرزند شما</span></div>
+          <span class="head-sticker" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z" /></svg>
+          </span>
           <div>
             <h1>{{ greeting }}، {{ userName }}</h1>
             <p class="page-sub">{{ todayFa }}</p>
@@ -63,7 +61,7 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
 
         <ng-container *ngIf="!loading && child">
           <!-- جابه‌جایی بین فرزندان -->
-          <div class="switcher on-night" *ngIf="children.length > 1" role="group" aria-label="انتخاب فرزند">
+          <div class="switcher" *ngIf="children.length > 1" role="group" aria-label="انتخاب فرزند">
             <button *ngFor="let c of children" type="button"
                     [attr.aria-pressed]="c.id === child.id"
                     [class.active]="c.id === child.id" (click)="selectChild(c)">
@@ -75,10 +73,14 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
           <div [attr.data-child]="child.id">
             <!-- خانه -->
             <ng-container *ngIf="section === 'home'">
-              <div class="character-card">
-                <div class="character-top">
+              <div class="profile-window window">
+                <div class="window-bar" aria-hidden="true">
+                  <span class="window-title">وضعیت فرزند شما</span>
+                  <span class="window-dots"><i></i><i></i><i></i></span>
+                </div>
+                <div class="profile-top">
                   <span class="avatar-big" aria-hidden="true">{{ child.name.charAt(0) }}</span>
-                  <div class="character-id">
+                  <div class="profile-id">
                     <div class="who-line">
                       <span>{{ child.name }}</span>
                       <span class="sep" aria-hidden="true">·</span>
@@ -91,40 +93,19 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
                       هنوز نمره‌ای ثبت نشده است
                     </div>
                   </div>
-                  <div class="level-badge" *ngIf="level"
-                       [attr.aria-label]="'سطح ' + toFa(level.level)">
-                    <span class="level-no">{{ toFa(level.level) }}</span>
-                    <span class="level-word">سطح</span>
-                  </div>
-                </div>
-
-                <div class="xp-row" *ngIf="level">
-                  <div class="xp-meta">
-                    <span class="xp-now">تجربه تا سطح بعدی</span>
-                    <span *ngIf="level.nextAverage !== null">
-                      با معدل {{ toFa(level.nextAverage) }} سطح بعدی باز می‌شود
-                    </span>
-                    <span *ngIf="level.nextAverage === null">بالاترین سطح</span>
-                  </div>
-                  <span class="xp-track" role="img"
-                        [attr.aria-label]="'تجربه سطح ' + toFa(level.xpPercent) + ' درصد پر است'">
-                    <span class="xp-fill" [style.width.%]="level.xpPercent"></span>
+                  <span class="avg-bubble" *ngIf="child.average !== null"
+                        [attr.aria-label]="'معدل ' + toFa(child.average) + ' از ۲۰'">
+                    <span class="avg-bubble-no">{{ toFa(child.average) }}</span>
+                    <span class="avg-bubble-word">معدل</span>
                   </span>
                 </div>
 
                 <div class="today-status" [ngClass]="child.todayStatus || 'unknown'">
+                  <span class="status-sticker" [ngClass]="child.todayStatus || 'unknown'">
+                    {{ child.todayStatus === 'present' ? 'حاضر' : child.todayStatus === 'absent' ? 'غایب' : child.todayStatus === 'late' ? 'با تأخیر' : 'ثبت نشده' }}
+                  </span>
                   <div class="big">{{ todayText }}</div>
                   <div class="date-line">{{ faDate(today) }}</div>
-                  <div *ngIf="streak >= 2">
-                    <span class="streak-line">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 3c1 3-2 4.5-2 7a4 4 0 0 0 8 0c0-1.5-.5-2.5-1.5-4C15.5 8 14 9 13 9c.5-2 0-4.5-1-6z" />
-                        <path d="M6.5 13.5A6 6 0 1 0 18 15" />
-                      </svg>
-                      رکورد حضور پیاپی: {{ toFa(streak) }} روز
-                    </span>
-                  </div>
                 </div>
 
                 <ul class="week-strip" aria-label="حضور و غیاب هفت روز گذشته">
@@ -136,24 +117,11 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
                   </li>
                 </ul>
                 <p class="week-caption">حضور و غیاب ۷ روز گذشته</p>
-
-                <div class="badge-row" *ngIf="badges.length > 0" aria-label="نشان‌های به‌دست‌آمده">
-                  <span class="earned-badge" *ngFor="let b of badges" [title]="b.detail">
-                    <span class="badge-medal" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
-                           stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 6 9 17l-5-5" />
-                      </svg>
-                    </span>
-                    {{ b.label }}
-                    <span class="badge-detail">{{ b.detail }}</span>
-                  </span>
-                </div>
               </div>
 
               <section class="card">
                 <div class="card-head">
-                  <h2><span class="quest-mark" aria-hidden="true">!</span>نمره‌ها</h2>
+                  <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>نمره‌ها</h2>
                   <button type="button" class="link-btn" (click)="go('grades')">همه نمره‌ها</button>
                 </div>
                 <div class="avg-hero" *ngIf="child.average !== null">
@@ -178,7 +146,7 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
               </section>
 
               <section class="card">
-                <h2><span class="quest-mark" aria-hidden="true">!</span>مأموریت‌های پیش رو (تکلیف‌ها)</h2>
+                <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>تکلیف‌های پیش رو</h2>
                 <div class="homework-item" *ngFor="let h of child.homework">
                   <span class="hw-check" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -199,7 +167,7 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
 
               <section class="card announcement-card" *ngIf="announcements.length > 0">
                 <div class="card-head">
-                  <h2><span class="quest-mark" aria-hidden="true">!</span>آخرین اطلاعیه</h2>
+                  <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>آخرین اطلاعیه</h2>
                   <span class="chip neutral">{{ relativeDay(announcements[0].createdAt) }}</span>
                 </div>
                 <strong class="ann-title">{{ announcements[0].title }}</strong>
@@ -213,7 +181,7 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
             <!-- نمره‌ها -->
             <ng-container *ngIf="section === 'grades'">
               <section class="card">
-                <h2><span class="quest-mark" aria-hidden="true">!</span>نمره‌های {{ child.name }}</h2>
+                <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>نمره‌های {{ child.name }}</h2>
                 <div class="avg-hero" *ngIf="child.average !== null">
                   <div class="avg-number">{{ toFa(child.average) }}</div>
                   <div class="avg-meta">
@@ -253,7 +221,7 @@ type Section = 'home' | 'grades' | 'attendance' | 'announcements';
             <!-- حضور و غیاب -->
             <ng-container *ngIf="section === 'attendance'">
               <section class="card">
-                <h2><span class="quest-mark" aria-hidden="true">!</span>حضور و غیاب {{ child.name }}</h2>
+                <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>حضور و غیاب {{ child.name }}</h2>
                 <ul class="week-strip large" aria-label="حضور و غیاب هفت روز گذشته">
                   <li class="week-day" *ngFor="let d of strip" [class.today]="d.isToday"
                       [title]="d.label">
@@ -356,24 +324,6 @@ export class ParentComponent implements OnInit {
       absent: this.attendance.filter((a) => a.status === 'absent').length,
       late: this.attendance.filter((a) => a.status === 'late').length,
     };
-  }
-
-  get level() {
-    return levelFromAverage(this.child?.average ?? null);
-  }
-
-  get streak(): number {
-    return attendanceStreak(this.attendance);
-  }
-
-  get badges(): EarnedBadge[] {
-    if (!this.child) return [];
-    return earnedBadges({
-      attendance: this.attendance,
-      subjects: this.subjects,
-      average: this.child.average,
-      homeworkCount: this.child.homework.length,
-    });
   }
 
   ngOnInit(): void {

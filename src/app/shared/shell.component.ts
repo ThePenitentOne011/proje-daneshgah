@@ -18,24 +18,20 @@ import type { NavItem } from './ui';
       <div class="inner">
         <div class="brand-wrap">
           <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                 stroke-linecap="round" stroke-linejoin="round">
-              <path d="M7.5 7h9a5.5 5.5 0 0 1 5.4 6.6l-.7 2.6a2.6 2.6 0 0 1-4.5 1.1L15 15.5H9l-1.7 1.8a2.6 2.6 0 0 1-4.5-1.1l-.7-2.6A5.5 5.5 0 0 1 7.5 7z" />
-              <path d="M7 10.5v4M5 12.5h4" />
-              <circle cx="16" cy="11" r="0.6" fill="currentColor" />
-              <circle cx="18.2" cy="13.2" r="0.6" fill="currentColor" />
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z" />
             </svg>
           </span>
           <div class="brand-text">
             <div class="brand">سامانه مدیریت مدرسه</div>
-            <div class="brand-sub">مدرسه به‌مثابه بازی</div>
+            <div class="brand-sub">پنجره براق مدرسه</div>
             <div class="who" *ngIf="user">
               {{ user.name }} <span class="role-chip">{{ roleLabel }}</span>
             </div>
           </div>
         </div>
 
-        <nav class="top-nav hud-nav" *ngIf="nav.length > 0" aria-label="بخش‌های سامانه">
+        <nav class="top-nav bubble-nav" *ngIf="nav.length > 0" aria-label="بخش‌های سامانه">
           <button *ngFor="let item of nav" type="button"
                   [class.active]="item.id === active"
                   [attr.aria-current]="item.id === active ? 'page' : null"

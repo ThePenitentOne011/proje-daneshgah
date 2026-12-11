@@ -41,7 +41,9 @@ type Section = 'attendance' | 'grades' | 'announcements';
     <app-shell [nav]="nav" [active]="section" (navigate)="go($event)">
       <main class="page page-teacher">
         <div class="page-head">
-          <div class="hud-line" aria-hidden="true"><span>رهبر گروه کلاس</span></div>
+          <span class="head-sticker" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z" /></svg>
+          </span>
           <div>
             <h1>{{ greeting }}، {{ userName }}</h1>
             <p class="page-sub">{{ todayFa }}<span *ngIf="selectedClass"> · کلاس {{ selectedClass.name }}، {{ toFa(students.length) }} دانش‌آموز</span></p>
@@ -59,21 +61,21 @@ type Section = 'attendance' | 'grades' | 'announcements';
           <!-- حضور و غیاب -->
           <section class="card" *ngIf="section === 'attendance'">
             <div class="card-head">
-              <h2><span class="quest-mark" aria-hidden="true">!</span>چک‌این گروه (ثبت حضور و غیاب)</h2>
+              <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>ثبت حضور و غیاب</h2>
               <span class="chip late" *ngIf="dirty">تغییر ذخیره‌نشده</span>
             </div>
             <div class="form-row">
               <div class="field">
-                <label id="attClassLabel">گروه (کلاس)</label>
-                <div class="party-tabs" role="group" aria-labelledby="attClassLabel">
-                  <button type="button" class="party-tab"
+                <label id="attClassLabel">کلاس</label>
+                <div class="bubble-tabs" role="group" aria-labelledby="attClassLabel">
+                  <button type="button" class="bubble-tab"
                           *ngFor="let c of classes"
                           [class.active]="selectedClassId === c.id"
                           [attr.aria-pressed]="selectedClassId === c.id"
                           [attr.aria-label]="'کلاس ' + c.name"
                           (click)="selectedClassId = c.id; onClassChange()">
                     {{ c.name }}
-                    <span class="party-sub">پایه {{ toFa(c.gradeLevel) }}</span>
+                    <span class="bubble-tab-sub">پایه {{ toFa(c.gradeLevel) }}</span>
                   </button>
                 </div>
               </div>
@@ -135,7 +137,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
               </div>
             </div>
             <div class="empty" *ngIf="students.length === 0">
-              <p>دانش‌آموزی در این کلاس نیست؛ اگر کلاس اشتباه است، گروه دیگری را از بالا انتخاب کنید.</p>
+              <p>دانش‌آموزی در این کلاس نیست؛ اگر کلاس اشتباه است، کلاس دیگری را از بالا انتخاب کنید.</p>
             </div>
             <div class="empty" *ngIf="students.length > 0 && filteredStudents.length === 0">
               <p>دانش‌آموزی با «{{ search }}» پیدا نشد؛ جست‌وجو را کوتاه‌تر کنید یا املای نام را بررسی کنید.</p>
@@ -159,7 +161,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
 
           <!-- ثبت نمره -->
           <section class="card" *ngIf="section === 'grades'">
-            <h2><span class="quest-mark" aria-hidden="true">!</span>ثبت نمره</h2>
+            <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>ثبت نمره</h2>
             <form (ngSubmit)="submitGrade()" novalidate>
               <div class="field">
                 <label>درس</label>
@@ -237,7 +239,7 @@ type Section = 'attendance' | 'grades' | 'announcements';
           <!-- اطلاعیه‌ها -->
           <ng-container *ngIf="section === 'announcements'">
             <section class="card">
-              <h2><span class="quest-mark" aria-hidden="true">!</span>اطلاعیه و مأموریت جدید</h2>
+              <h2><span class="star-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z"/></svg></span>اطلاعیه جدید</h2>
               <form (ngSubmit)="submitAnnouncement()" novalidate>
                 <div class="field">
                   <label for="annTitle">عنوان</label>

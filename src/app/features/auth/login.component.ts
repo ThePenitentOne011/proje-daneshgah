@@ -26,29 +26,32 @@ interface DemoAccount {
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="title-screen">
-     <div class="title-inner">
+    <div class="splash">
+     <div class="splash-inner">
     <div class="login-hero">
+      <span class="bubble bubble-a" aria-hidden="true"></span>
+      <span class="bubble bubble-b" aria-hidden="true"></span>
+      <span class="bubble bubble-c" aria-hidden="true"></span>
       <div class="mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round">
-          <path d="M7.5 7h9a5.5 5.5 0 0 1 5.4 6.6l-.7 2.6a2.6 2.6 0 0 1-4.5 1.1L15 15.5H9l-1.7 1.8a2.6 2.6 0 0 1-4.5-1.1l-.7-2.6A5.5 5.5 0 0 1 7.5 7z" />
-          <path d="M7 10.5v4M5 12.5h4" />
-          <circle cx="16" cy="11" r="0.6" fill="currentColor" />
-          <circle cx="18.2" cy="13.2" r="0.6" fill="currentColor" />
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 1.8 14.3 8.2 21 8.5 15.8 12.7 17.5 19.2 12 15.6 6.5 19.2 8.2 12.7 3 8.5 9.7 8.2z" />
         </svg>
       </div>
-      <h1>سامانه مدیریت مدرسه</h1>
-      <p>حضور و غیاب، نمرات و اطلاعیه‌ها؛ مثل یک بازی، با داده واقعی مدرسه</p>
+      <h1 class="chrome-title">سامانه مدیریت مدرسه</h1>
+      <p>حضور و غیاب، نمرات، تکلیف‌ها و اطلاعیه‌ها در یک پنجره براق</p>
       <div class="hero-tags" aria-hidden="true">
-        <span class="hero-tag">سطح و تجربه</span>
-        <span class="hero-tag">مأموریت‌های تکلیف</span>
-        <span class="hero-tag">نشان از داده واقعی</span>
+        <span class="hero-tag tag-aqua">حضور و غیاب</span>
+        <span class="hero-tag tag-pink">نمرات</span>
+        <span class="hero-tag tag-lime">اطلاعیه‌ها</span>
       </div>
     </div>
 
     <div class="container narrow login-body">
-      <div class="login-panel" [class.shake]="shaking">
+      <div class="login-panel window" [class.shake]="shaking">
+        <div class="window-bar" aria-hidden="true">
+          <span class="window-title">ورود به سامانه</span>
+          <span class="window-dots"><i></i><i></i><i></i></span>
+        </div>
         <div class="tabs" role="group" aria-label="نوع ورود">
           <button type="button" [attr.aria-pressed]="tab === 'staff'"
                   [class.active]="tab === 'staff'" (click)="switchTab('staff')">
@@ -163,10 +166,14 @@ interface DemoAccount {
         </form>
       </div>
 
-      <div class="demo-panel">
-        <h2>شخصیتت را انتخاب کن</h2>
-        <p class="demo-hint">حساب‌های نمونه برای ارائه‌اند؛ روی هر شخصیت کلیک کنید تا فرم خودش پر شود.</p>
-        <div class="character-select">
+      <div class="demo-panel window">
+        <div class="window-bar" aria-hidden="true">
+          <span class="window-title">حساب‌های نمونه</span>
+          <span class="window-dots"><i></i><i></i><i></i></span>
+        </div>
+        <h2>برای ارائه، یک حساب نمونه انتخاب کنید</h2>
+        <p class="demo-hint">این حساب‌ها نمونه‌اند؛ روی هر برچسب کلیک کنید تا فرم خودش پر شود.</p>
+        <div class="sticker-grid">
           <button type="button" class="demo-card" *ngFor="let demo of demoAccounts"
                   (click)="fillDemo(demo)">
             <span class="demo-avatar" aria-hidden="true">{{ demo.label.charAt(0) }}</span>
@@ -175,7 +182,7 @@ interface DemoAccount {
           </button>
         </div>
       </div>
-      <div class="title-foot">سامانه مدیریت مدرسه · حضور و غیاب، نمرات و اطلاعیه‌ها</div>
+      <div class="splash-foot">سامانه مدیریت مدرسه · حضور و غیاب، نمرات و اطلاعیه‌ها</div>
      </div>
     </div>
   `,
