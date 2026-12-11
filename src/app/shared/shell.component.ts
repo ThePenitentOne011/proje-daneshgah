@@ -1,10 +1,14 @@
-import { Component, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { ROLE_LABELS } from '../core/models';
+import type { NavItem } from './ui';
 
-/** قاب مشترک صفحات داخلی: سربرگ با نام کاربر و دکمه خروج. */
+/**
+ * قاب مشترک صفحات داخلی: سربرگ چسبان با برند، نام و نقش کاربر و خروج.
+ * ناوبری بخش‌ها: روی دسکتاپ ردیف بالای صفحه، روی موبایل منوی پایین.
+ */
 @Component({
   selector: 'app-shell',
   standalone: true,
@@ -19,20 +23,63 @@ import { ROLE_LABELS } from '../core/models';
               <circle cx="32" cy="32" r="4"/>
             </svg>
           </span>
-          <div>
+          <div class="brand-text">
             <div class="brand">سامانه مدیریت مدرسه</div>
             <div class="who" *ngIf="user">
-              {{ user.name }} — {{ roleLabel }}
+              {{ user.name }} <span class="role-chip">{{ roleLabel }}</span>
             </div>
           </div>
         </div>
-        <button class="btn-logout" type="button" (click)="logout()">خروج</button>
+
+        <nav class="top-nav" *ngIf="nav.length > 0" aria-label="بخش‌های سامانه">
+          <button *ngFor="let item of nav" type="button"
+                  [class.active]="item.id === active"
+                  [attr.aria-current]="item.id === active ? 'page' : null"
+                  (click)="navigate.emit(item.id)">
+            <span class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <path *ngFor="let d of item.icon" [attr.d]="d" />
+              </svg>
+            </span>
+            {{ item.label }}
+          </button>
+        </nav>
+
+        <button class="btn-logout" type="button" (click)="logout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <path d="m16 17 5-5-5-5" /><path d="M21 12H9" />
+          </svg>
+          خروج
+        </button>
       </div>
     </header>
+
     <ng-content></ng-content>
+
+    <nav class="bottom-nav" *ngIf="nav.length > 0" aria-label="بخش‌های سامانه">
+      <button *ngFor="let item of nav" type="button"
+              [class.active]="item.id === active"
+              [attr.aria-current]="item.id === active ? 'page' : null"
+              (click)="navigate.emit(item.id)">
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path *ngFor="let d of item.icon" [attr.d]="d" />
+          </svg>
+        </span>
+        {{ item.label }}
+      </button>
+    </nav>
   `,
 })
 export class ShellComponent {
+  @Input() nav: NavItem[] = [];
+  @Input() active = '';
+  @Output() navigate = new EventEmitter<string>();
+
   private auth = inject(AuthService);
   private router = inject(Router);
 

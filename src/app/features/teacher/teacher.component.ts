@@ -2,6 +2,8 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService, apiErrorMessage } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
+import { ToastService } from '../../core/toast.service';
 import {
   faDate,
   toFa,
@@ -13,6 +15,15 @@ import {
   type Subject,
 } from '../../core/models';
 import { ShellComponent } from '../../shared/shell.component';
+import {
+  ICONS,
+  faToday,
+  greetingWord,
+  relativeDay,
+  scorePercent,
+  scoreTone,
+  type NavItem,
+} from '../../shared/ui';
 
 type Section = 'attendance' | 'grades' | 'announcements';
 
@@ -25,25 +36,29 @@ type Section = 'attendance' | 'grades' | 'announcements';
   standalone: true,
   imports: [CommonModule, FormsModule, ShellComponent],
   template: `
-    <app-shell>
+    <app-shell [nav]="nav" [active]="section" (navigate)="go($event)">
       <main class="container">
-        <div class="error-box" *ngIf="error">{{ error }}</div>
-        <div class="success-box" *ngIf="success">{{ success }}</div>
-        <div class="loading" *ngIf="loading">در حال بارگذاری…</div>
+        <div class="page-head">
+          <div>
+            <h1>{{ greeting }}، {{ userName }}</h1>
+            <p class="page-sub">{{ todayFa }}<span *ngIf="selectedClass"> · کلاس {{ selectedClass.name }}، {{ toFa(students.length) }} دانش‌آموز</span></p>
+          </div>
+        </div>
+
+        <div class="error-box" *ngIf="error" role="alert">{{ error }}</div>
+
+        <ng-container *ngIf="loading">
+          <div class="skeleton sk-card"></div>
+          <div class="skeleton sk-card"></div>
+        </ng-container>
 
         <ng-container *ngIf="!loading">
-          <div class="tabs">
-            <button type="button" [class.active]="section === 'attendance'"
-                    (click)="section = 'attendance'">حضور و غیاب</button>
-            <button type="button" [class.active]="section === 'grades'"
-                    (click)="section = 'grades'">ثبت نمره</button>
-            <button type="button" [class.active]="section === 'announcements'"
-                    (click)="section = 'announcements'">اطلاعیه‌ها</button>
-          </div>
-
           <!-- حضور و غیاب -->
           <section class="card" *ngIf="section === 'attendance'">
-            <h2>ثبت حضور و غیاب</h2>
+            <div class="card-head">
+              <h2>ثبت حضور و غیاب</h2>
+              <span class="chip late" *ngIf="dirty">تغییر ذخیره‌نشده</span>
+            </div>
             <div class="form-row">
               <div class="field">
                 <label for="attClass">کلاس</label>
@@ -58,30 +73,77 @@ type Section = 'attendance' | 'grades' | 'announcements';
                        [(ngModel)]="attendanceDate" (ngModelChange)="loadAttendance()" />
               </div>
             </div>
+            <p class="muted date-echo">{{ faDate(attendanceDate) }} · {{ relativeDay(attendanceDate) }}</p>
 
-            <div class="attendance-row" *ngFor="let s of students">
-              <span>{{ s.name }} <span class="muted">({{ toFa(s.studentCode) }})</span></span>
-              <div class="status-toggle">
+            <div class="toolbar">
+              <div class="search-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+                </svg>
+                <input type="search" name="studentSearch" [(ngModel)]="search"
+                       placeholder="جست‌وجوی دانش‌آموز…" aria-label="جست‌وجوی دانش‌آموز" />
+              </div>
+              <button type="button" class="btn secondary" (click)="markAllPresent()"
+                      [disabled]="students.length === 0">
+                همه حاضر
+              </button>
+            </div>
+
+            <div class="attendance-row" *ngFor="let s of filteredStudents"
+                 [ngClass]="'row-' + (statuses[s.id] || 'present')">
+              <span class="student-name">
+                <span class="avatar" aria-hidden="true">{{ s.name.charAt(0) }}</span>
+                {{ s.name }}
+                <span class="muted">({{ toFa(s.studentCode) }})</span>
+              </span>
+              <div class="status-toggle" role="group" [attr.aria-label]="'وضعیت ' + s.name">
                 <button type="button" [class.sel-present]="statuses[s.id] === 'present'"
-                        (click)="statuses[s.id] = 'present'">حاضر</button>
+                        [attr.aria-pressed]="statuses[s.id] === 'present'"
+                        (click)="setStatus(s.id, 'present')">حاضر</button>
                 <button type="button" [class.sel-absent]="statuses[s.id] === 'absent'"
-                        (click)="statuses[s.id] = 'absent'">غایب</button>
+                        [attr.aria-pressed]="statuses[s.id] === 'absent'"
+                        (click)="setStatus(s.id, 'absent')">غایب</button>
                 <button type="button" [class.sel-late]="statuses[s.id] === 'late'"
-                        (click)="statuses[s.id] = 'late'">با تأخیر</button>
+                        [attr.aria-pressed]="statuses[s.id] === 'late'"
+                        (click)="setStatus(s.id, 'late')">با تأخیر</button>
               </div>
             </div>
-            <p class="muted" *ngIf="students.length === 0">دانش‌آموزی در این کلاس نیست.</p>
+            <div class="empty" *ngIf="students.length === 0">
+              <p>دانش‌آموزی در این کلاس نیست.</p>
+            </div>
+            <div class="empty" *ngIf="students.length > 0 && filteredStudents.length === 0">
+              <p>دانش‌آموزی با «{{ search }}» پیدا نشد.</p>
+            </div>
 
-            <button class="btn block" type="button" style="margin-top:1rem;"
-                    [disabled]="saving || students.length === 0" (click)="saveAttendance()">
-              {{ saving ? 'در حال ذخیره…' : 'ذخیره حضور و غیاب' }}
-            </button>
+            <div class="sticky-actions" *ngIf="students.length > 0">
+              <div class="count-row compact">
+                <span class="chip present">{{ toFa(counts.present) }} حاضر</span>
+                <span class="chip absent">{{ toFa(counts.absent) }} غایب</span>
+                <span class="chip late">{{ toFa(counts.late) }} با تأخیر</span>
+              </div>
+              <button class="btn" type="button" [disabled]="saving" (click)="saveAttendance()">
+                <span class="spinner" *ngIf="saving" aria-hidden="true"></span>
+                {{ saving ? 'در حال ذخیره…' : dirty ? 'ذخیره تغییرات' : 'ذخیره حضور و غیاب' }}
+              </button>
+            </div>
           </section>
 
           <!-- ثبت نمره -->
           <section class="card" *ngIf="section === 'grades'">
             <h2>ثبت نمره</h2>
-            <form (ngSubmit)="submitGrade()">
+            <form (ngSubmit)="submitGrade()" novalidate>
+              <div class="field">
+                <label>درس</label>
+                <div class="chip-select" role="group" aria-label="انتخاب درس">
+                  <button type="button" *ngFor="let sub of subjects"
+                          [class.active]="gradeSubjectId === sub.id"
+                          [attr.aria-pressed]="gradeSubjectId === sub.id"
+                          (click)="gradeSubjectId = sub.id">
+                    {{ sub.name }}
+                  </button>
+                </div>
+              </div>
               <div class="form-row">
                 <div class="field">
                   <label for="gradeStudent">دانش‌آموز</label>
@@ -92,22 +154,41 @@ type Section = 'attendance' | 'grades' | 'announcements';
                   </select>
                 </div>
                 <div class="field">
-                  <label for="gradeSubject">درس</label>
-                  <select id="gradeSubject" name="gradeSubject" [(ngModel)]="gradeSubjectId" required>
-                    <option *ngFor="let sub of subjects" [ngValue]="sub.id">{{ sub.name }}</option>
-                  </select>
+                  <label for="gradeScore">نمره از ۲۰</label>
+                  <input id="gradeScore" class="ltr score-input" type="number" name="gradeScore"
+                         [(ngModel)]="gradeScore" min="0" max="20" step="0.25"
+                         inputmode="decimal" placeholder="مثلاً 17.5" required
+                         [class.invalid]="gradeScore !== null && !scoreValid" />
+                  <p class="field-hint error" *ngIf="gradeScore !== null && !scoreValid">
+                    نمره باید بین ۰ تا ۲۰ باشد.
+                  </p>
                 </div>
               </div>
-              <div class="field">
-                <label for="gradeScore">نمره از ۲۰</label>
-                <input id="gradeScore" class="ltr" type="number" name="gradeScore"
-                       [(ngModel)]="gradeScore" min="0" max="20" step="0.25" required />
+
+              <div class="grade-preview" *ngIf="gradeScore !== null && scoreValid">
+                <span class="grade-subject">{{ selectedSubjectName }}</span>
+                <span class="grade-track">
+                  <span class="grade-fill" [ngClass]="scoreTone(gradeScore)"
+                        [style.width.%]="scorePercent(gradeScore)"></span>
+                </span>
+                <span class="score">{{ toFa(gradeScore) }}</span>
               </div>
-              <button class="btn" type="submit" [disabled]="saving">ثبت نمره</button>
+              <p class="muted" *ngIf="currentSubjectAverage !== null">
+                میانگین فعلی {{ selectedStudentName }} در {{ selectedSubjectName }}:
+                <strong class="score">{{ toFa(currentSubjectAverage) }}</strong>
+                <span *ngIf="previewAverage !== null">
+                  ← با این نمره می‌شود <strong class="score">{{ toFa(previewAverage) }}</strong>
+                </span>
+              </p>
+
+              <button class="btn" type="submit" [disabled]="saving || !scoreValid">
+                <span class="spinner" *ngIf="saving" aria-hidden="true"></span>
+                {{ saving ? 'در حال ثبت…' : 'ثبت نمره' }}
+              </button>
             </form>
 
-            <h2 style="margin-top:1.5rem;">آخرین نمره‌های ثبت‌شده</h2>
-            <div class="table-wrap">
+            <h2 class="sub-head">آخرین نمره‌های ثبت‌شده</h2>
+            <div class="table-wrap" *ngIf="recentGrades.length > 0">
               <table>
                 <thead><tr><th>دانش‌آموز</th><th>درس</th><th>نمره</th><th>تاریخ</th></tr></thead>
                 <tbody>
@@ -120,37 +201,56 @@ type Section = 'attendance' | 'grades' | 'announcements';
                 </tbody>
               </table>
             </div>
+            <div class="empty" *ngIf="recentGrades.length === 0">
+              <p>هنوز نمره‌ای ثبت نکرده‌اید.</p>
+            </div>
           </section>
 
           <!-- اطلاعیه‌ها -->
           <ng-container *ngIf="section === 'announcements'">
             <section class="card">
               <h2>اطلاعیه جدید</h2>
-              <form (ngSubmit)="submitAnnouncement()">
+              <form (ngSubmit)="submitAnnouncement()" novalidate>
                 <div class="field">
                   <label for="annTitle">عنوان</label>
-                  <input id="annTitle" name="annTitle" [(ngModel)]="annTitle" required />
+                  <input id="annTitle" name="annTitle" [(ngModel)]="annTitle" required
+                         maxlength="80" placeholder="مثلاً جلسه اولیا و مربیان" />
                 </div>
                 <div class="field">
                   <label for="annBody">متن اطلاعیه</label>
-                  <textarea id="annBody" name="annBody" rows="3" [(ngModel)]="annBody" required></textarea>
+                  <textarea id="annBody" name="annBody" rows="3" [(ngModel)]="annBody" required
+                            maxlength="500" placeholder="متن اطلاعیه را ساده و روشن بنویسید…"></textarea>
+                  <p class="field-hint char-count">{{ toFa(annBody.length) }} از {{ toFa(500) }} حرف</p>
                 </div>
                 <div class="field">
-                  <label for="annAudience">برای چه کسانی؟</label>
-                  <select id="annAudience" name="annAudience" [(ngModel)]="annAudience">
-                    <option value="all">همه</option>
-                    <option value="parent">والدین</option>
-                    <option value="student">دانش‌آموزان</option>
-                  </select>
+                  <label>برای چه کسانی؟</label>
+                  <div class="chip-select" role="group" aria-label="گیرندگان اطلاعیه">
+                    <button type="button" [class.active]="annAudience === 'all'"
+                            (click)="annAudience = 'all'">همه</button>
+                    <button type="button" [class.active]="annAudience === 'parent'"
+                            (click)="annAudience = 'parent'">والدین</button>
+                    <button type="button" [class.active]="annAudience === 'student'"
+                            (click)="annAudience = 'student'">دانش‌آموزان</button>
+                  </div>
                 </div>
-                <button class="btn" type="submit" [disabled]="saving">ثبت اطلاعیه</button>
+                <button class="btn" type="submit"
+                        [disabled]="saving || !annTitle.trim() || !annBody.trim()">
+                  <span class="spinner" *ngIf="saving" aria-hidden="true"></span>
+                  {{ saving ? 'در حال ثبت…' : 'ثبت اطلاعیه' }}
+                </button>
               </form>
             </section>
-            <section class="card" *ngFor="let a of announcements">
-              <h2>{{ a.title }}</h2>
+            <section class="card announcement-card" *ngFor="let a of announcements">
+              <div class="card-head">
+                <h2>{{ a.title }}</h2>
+                <span class="chip neutral">{{ audienceLabel(a.audience) }} · {{ relativeDay(a.createdAt) }}</span>
+              </div>
               <p>{{ a.body }}</p>
               <p class="muted">{{ faDate(a.createdAt) }}</p>
             </section>
+            <div class="card empty" *ngIf="announcements.length === 0">
+              <p>هنوز اطلاعیه‌ای ثبت نشده است.</p>
+            </div>
           </ng-container>
         </ng-container>
       </main>
@@ -159,12 +259,20 @@ type Section = 'attendance' | 'grades' | 'announcements';
 })
 export class TeacherComponent implements OnInit {
   private api = inject(ApiService);
+  private auth = inject(AuthService);
+  private toast = inject(ToastService);
+
+  readonly nav: NavItem[] = [
+    { id: 'attendance', label: 'حضور و غیاب', icon: ICONS.calendar },
+    { id: 'grades', label: 'ثبت نمره', icon: ICONS.pen },
+    { id: 'announcements', label: 'اطلاعیه‌ها', icon: ICONS.megaphone },
+  ];
 
   section: Section = 'attendance';
   loading = true;
   saving = false;
   error = '';
-  success = '';
+  search = '';
 
   classes: ClassInfo[] = [];
   students: StudentInfo[] = [];
@@ -172,11 +280,12 @@ export class TeacherComponent implements OnInit {
   selectedClassId: number | null = null;
   attendanceDate = new Date().toISOString().slice(0, 10);
   statuses: Record<number, AttendanceStatus> = {};
+  private savedSnapshot = '';
 
   gradeStudentId: number | null = null;
   gradeSubjectId: number | null = null;
   gradeScore: number | null = null;
-  recentGrades: GradeRow[] = [];
+  allGrades: GradeRow[] = [];
 
   announcements: Announcement[] = [];
   annTitle = '';
@@ -185,6 +294,72 @@ export class TeacherComponent implements OnInit {
 
   readonly toFa = toFa;
   readonly faDate = faDate;
+  readonly relativeDay = relativeDay;
+  readonly scorePercent = scorePercent;
+  readonly scoreTone = scoreTone;
+  readonly greeting = greetingWord();
+  readonly todayFa = faToday();
+
+  get userName(): string {
+    return this.auth.currentUser()?.name ?? '';
+  }
+
+  get selectedClass(): ClassInfo | undefined {
+    return this.classes.find((c) => c.id === this.selectedClassId);
+  }
+
+  get filteredStudents(): StudentInfo[] {
+    const q = this.search.trim();
+    if (!q) return this.students;
+    return this.students.filter(
+      (s) => s.name.includes(q) || s.studentCode.includes(q),
+    );
+  }
+
+  get counts(): { present: number; absent: number; late: number } {
+    const result = { present: 0, absent: 0, late: 0 };
+    for (const s of this.students) result[this.statuses[s.id] ?? 'present'] += 1;
+    return result;
+  }
+
+  get dirty(): boolean {
+    return this.students.length > 0 && this.snapshot() !== this.savedSnapshot;
+  }
+
+  get recentGrades(): GradeRow[] {
+    return this.allGrades.slice(0, 10);
+  }
+
+  get scoreValid(): boolean {
+    return this.gradeScore !== null && this.gradeScore >= 0 && this.gradeScore <= 20;
+  }
+
+  get selectedSubjectName(): string {
+    return this.subjects.find((s) => s.id === this.gradeSubjectId)?.name ?? '';
+  }
+
+  get selectedStudentName(): string {
+    return this.students.find((s) => s.id === this.gradeStudentId)?.name ?? '';
+  }
+
+  private get subjectGrades(): GradeRow[] {
+    return this.allGrades.filter(
+      (g) => g.studentId === this.gradeStudentId && g.subjectId === this.gradeSubjectId,
+    );
+  }
+
+  get currentSubjectAverage(): number | null {
+    const list = this.subjectGrades;
+    if (list.length === 0) return null;
+    return Math.round((list.reduce((s, g) => s + g.score, 0) / list.length) * 100) / 100;
+  }
+
+  get previewAverage(): number | null {
+    const list = this.subjectGrades;
+    if (!this.scoreValid || this.gradeScore === null) return null;
+    const total = list.reduce((s, g) => s + g.score, 0) + this.gradeScore;
+    return Math.round((total / (list.length + 1)) * 100) / 100;
+  }
 
   ngOnInit(): void {
     this.api.getClasses().subscribe({
@@ -210,6 +385,11 @@ export class TeacherComponent implements OnInit {
     this.loadRecentGrades();
   }
 
+  go(section: string): void {
+    this.section = section as Section;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   onClassChange(): void {
     if (!this.selectedClassId) return;
     this.api.getStudents(this.selectedClassId).subscribe({
@@ -217,6 +397,7 @@ export class TeacherComponent implements OnInit {
         this.students = res.students;
         this.gradeStudentId = this.students[0]?.id ?? null;
         for (const s of this.students) this.statuses[s.id] = 'present';
+        this.savedSnapshot = this.snapshot();
         this.loadAttendance();
       },
       error: (err) => (this.error = apiErrorMessage(err, 'دانش‌آموزان بارگذاری نشد.')),
@@ -227,18 +408,28 @@ export class TeacherComponent implements OnInit {
     if (!this.selectedClassId) return;
     this.api.getAttendance({ date: this.attendanceDate }).subscribe({
       next: (res) => {
+        for (const s of this.students) this.statuses[s.id] = 'present';
         for (const row of res.attendance) {
           if (row.studentId in this.statuses) this.statuses[row.studentId] = row.status;
         }
+        this.savedSnapshot = this.snapshot();
       },
       error: () => undefined,
     });
   }
 
+  setStatus(studentId: number, status: AttendanceStatus): void {
+    this.statuses[studentId] = status;
+  }
+
+  markAllPresent(): void {
+    for (const s of this.students) this.statuses[s.id] = 'present';
+    this.toast.info('همه حاضر علامت خوردند؛ برای ثبت، ذخیره کنید.');
+  }
+
   saveAttendance(): void {
     this.saving = true;
     this.error = '';
-    this.success = '';
     const records = this.students.map((s) => ({
       studentId: s.id,
       status: this.statuses[s.id] ?? 'present',
@@ -246,46 +437,49 @@ export class TeacherComponent implements OnInit {
     this.api.saveAttendance(this.attendanceDate, records).subscribe({
       next: () => {
         this.saving = false;
-        this.success = 'حضور و غیاب ذخیره شد.';
+        this.savedSnapshot = this.snapshot();
+        this.toast.success(
+          `حضور و غیاب ${this.selectedClass?.name ?? ''} ذخیره شد؛ ${toFa(this.counts.present)} حاضر، ${toFa(this.counts.absent)} غایب.`,
+        );
       },
       error: (err) => {
         this.saving = false;
-        this.error = apiErrorMessage(err, 'ذخیره حضور و غیاب انجام نشد.');
+        this.toast.error(apiErrorMessage(err, 'ذخیره حضور و غیاب انجام نشد.'));
       },
     });
   }
 
   submitGrade(): void {
-    if (!this.gradeStudentId || !this.gradeSubjectId || this.gradeScore === null) {
-      this.error = 'دانش‌آموز، درس و نمره را کامل وارد کنید.';
+    if (!this.gradeStudentId || !this.gradeSubjectId || !this.scoreValid || this.gradeScore === null) {
+      this.toast.error('دانش‌آموز، درس و نمره (بین ۰ تا ۲۰) را کامل وارد کنید.');
       return;
     }
     this.saving = true;
     this.error = '';
-    this.success = '';
+    const studentName = this.selectedStudentName;
+    const subjectName = this.selectedSubjectName;
+    const score = this.gradeScore;
     this.api
-      .addGrade({
-        studentId: this.gradeStudentId,
-        subjectId: this.gradeSubjectId,
-        score: this.gradeScore,
-      })
+      .addGrade({ studentId: this.gradeStudentId, subjectId: this.gradeSubjectId, score })
       .subscribe({
         next: () => {
           this.saving = false;
-          this.success = 'نمره ثبت شد.';
+          this.toast.success(`نمره ${toFa(score)} ${subjectName} برای ${studentName} ثبت شد.`);
           this.gradeScore = null;
           this.loadRecentGrades();
         },
         error: (err) => {
           this.saving = false;
-          this.error = apiErrorMessage(err, 'ثبت نمره انجام نشد.');
+          this.toast.error(apiErrorMessage(err, 'ثبت نمره انجام نشد.'));
         },
       });
   }
 
   loadRecentGrades(): void {
     this.api.getGrades().subscribe({
-      next: (res) => (this.recentGrades = res.grades.slice(0, 10)),
+      next: (res) => {
+        this.allGrades = [...res.grades].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
+      },
       error: () => undefined,
     });
   }
@@ -297,24 +491,45 @@ export class TeacherComponent implements OnInit {
     });
   }
 
+  audienceLabel(audience: string): string {
+    switch (audience) {
+      case 'parent':
+        return 'والدین';
+      case 'student':
+        return 'دانش‌آموزان';
+      case 'teacher':
+        return 'معلم‌ها';
+      default:
+        return 'همه';
+    }
+  }
+
   submitAnnouncement(): void {
+    if (!this.annTitle.trim() || !this.annBody.trim()) return;
     this.saving = true;
     this.error = '';
-    this.success = '';
     this.api
-      .addAnnouncement({ title: this.annTitle, body: this.annBody, audience: this.annAudience })
+      .addAnnouncement({
+        title: this.annTitle.trim(),
+        body: this.annBody.trim(),
+        audience: this.annAudience,
+      })
       .subscribe({
         next: () => {
           this.saving = false;
-          this.success = 'اطلاعیه ثبت شد.';
+          this.toast.success('اطلاعیه ثبت شد و به دست گیرندگان می‌رسد.');
           this.annTitle = '';
           this.annBody = '';
           this.loadAnnouncements();
         },
         error: (err) => {
           this.saving = false;
-          this.error = apiErrorMessage(err, 'ثبت اطلاعیه انجام نشد.');
+          this.toast.error(apiErrorMessage(err, 'ثبت اطلاعیه انجام نشد.'));
         },
       });
+  }
+
+  private snapshot(): string {
+    return this.students.map((s) => `${s.id}:${this.statuses[s.id] ?? 'present'}`).join('|');
   }
 }

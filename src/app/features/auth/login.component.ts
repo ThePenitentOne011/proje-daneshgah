@@ -1,9 +1,20 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { apiErrorMessage } from '../../core/api.service';
+import { normalizeDigits } from '../../shared/ui';
+import { toFa } from '../../core/models';
+
+interface DemoAccount {
+  label: string;
+  kind: 'staff' | 'parent';
+  username?: string;
+  password?: string;
+  phone?: string;
+  display: string;
+}
 
 /**
  * صفحه ورود.
@@ -28,91 +39,177 @@ import { apiErrorMessage } from '../../core/api.service';
     </div>
 
     <div class="container narrow login-body">
-      <div class="card login-card">
-        <div class="tabs" role="tablist">
-          <button type="button" [class.active]="tab === 'staff'" (click)="switchTab('staff')">
+      <div class="card login-card" [class.shake]="shaking">
+        <div class="tabs" role="tablist" aria-label="نوع ورود">
+          <button type="button" role="tab" [attr.aria-selected]="tab === 'staff'"
+                  [class.active]="tab === 'staff'" (click)="switchTab('staff')">
             مدیر، معلم و دانش‌آموز
           </button>
-          <button type="button" [class.active]="tab === 'parent'" (click)="switchTab('parent')">
+          <button type="button" role="tab" [attr.aria-selected]="tab === 'parent'"
+                  [class.active]="tab === 'parent'" (click)="switchTab('parent')">
             والدین
           </button>
         </div>
 
-        <div class="error-box" *ngIf="error">{{ error }}</div>
+        <div class="error-box" *ngIf="error" role="alert">{{ error }}</div>
 
         <!-- ورود با نام کاربری -->
-        <form *ngIf="tab === 'staff'" (ngSubmit)="loginStaff()">
+        <form *ngIf="tab === 'staff'" (ngSubmit)="loginStaff()" novalidate>
           <div class="field">
             <label for="username">نام کاربری</label>
             <input id="username" class="ltr" name="username" [(ngModel)]="username"
-                   autocomplete="username" placeholder="مثلاً modir" required />
+                   autocomplete="username" placeholder="مثلاً modir" required
+                   [class.invalid]="triedStaff && !username.trim()" />
+            <p class="field-hint error" *ngIf="triedStaff && !username.trim()">
+              نام کاربری را وارد کنید.
+            </p>
           </div>
           <div class="field">
             <label for="password">رمز عبور</label>
-            <input id="password" class="ltr" type="password" name="password"
-                   [(ngModel)]="password" autocomplete="current-password" required />
+            <div class="input-wrap">
+              <input id="password" class="ltr" [type]="showPassword ? 'text' : 'password'"
+                     name="password" [(ngModel)]="password"
+                     autocomplete="current-password" required
+                     [class.invalid]="triedStaff && !password"
+                     (keyup)="checkCaps($event)" (keydown)="checkCaps($event)" />
+              <button type="button" class="input-action"
+                      [attr.aria-label]="showPassword ? 'پنهان کردن رمز' : 'نمایش رمز'"
+                      (click)="showPassword = !showPassword">
+                <svg *ngIf="!showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg *ngIf="showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9.9 4.6A9.8 9.8 0 0 1 12 4.5c6.5 0 10 7.5 10 7.5a17.6 17.6 0 0 1-3.2 4" />
+                  <path d="M6.6 6.9A16.9 16.9 0 0 0 2 12s3.5 7.5 10 7.5c1.4 0 2.7-.3 3.9-.9" />
+                  <path d="m2 2 20 20" />
+                </svg>
+              </button>
+            </div>
+            <p class="field-hint error" *ngIf="triedStaff && !password">رمز عبور را وارد کنید.</p>
+            <p class="field-hint warn" *ngIf="capsLock">کلید Caps Lock روشن است.</p>
           </div>
           <button class="btn block" type="submit" [disabled]="loading">
+            <span class="spinner" *ngIf="loading" aria-hidden="true"></span>
             {{ loading ? 'در حال ورود…' : 'ورود' }}
           </button>
         </form>
 
         <!-- ورود والدین با موبایل -->
-        <form *ngIf="tab === 'parent' && !otpToken" (ngSubmit)="requestCode()">
+        <form *ngIf="tab === 'parent' && !otpToken" (ngSubmit)="requestCode()" novalidate>
           <div class="field">
             <label for="phone">شماره موبایل والدین</label>
             <input id="phone" class="ltr" name="phone" [(ngModel)]="phone"
-                   inputmode="tel" autocomplete="tel" placeholder="09120000001" required />
+                   inputmode="tel" autocomplete="tel" placeholder="09120000001" required
+                   maxlength="11" [class.invalid]="triedPhone && !phoneValid"
+                   (ngModelChange)="onPhoneInput($event)" />
+            <p class="field-hint" *ngIf="!triedPhone || phoneValid">
+              شماره ۱۱ رقمی که با ۰۹ شروع می‌شود؛ کد ورود برایش ساخته می‌شود.
+            </p>
+            <p class="field-hint error" *ngIf="triedPhone && !phoneValid">
+              شماره موبایل درست نیست؛ باید ۱۱ رقم و با ۰۹ شروع شود.
+            </p>
           </div>
           <button class="btn block" type="submit" [disabled]="loading">
-            {{ loading ? 'در حال ارسال…' : 'دریافت کد ورود' }}
+            <span class="spinner" *ngIf="loading" aria-hidden="true"></span>
+            {{ loading ? 'در حال ساخت کد…' : 'دریافت کد ورود' }}
           </button>
         </form>
 
-        <form *ngIf="tab === 'parent' && otpToken" (ngSubmit)="verifyCode()">
+        <form *ngIf="tab === 'parent' && otpToken" (ngSubmit)="verifyCode()" novalidate>
           <div class="success-box">
-            کد ورود شما: <strong>{{ demoCodeFa }}</strong>
+            کد ورود شما: <strong class="demo-code">{{ demoCodeFa }}</strong>
             <span class="muted">(در نسخه واقعی با پیامک ارسال می‌شود)</span>
           </div>
           <div class="field">
-            <label for="code">کد ورود را وارد کنید</label>
-            <input id="code" class="ltr" name="code" [(ngModel)]="code"
-                   inputmode="numeric" autocomplete="one-time-code" required />
+            <label id="otpLabel">کد چهاررقمی را وارد کنید</label>
+            <div class="otp-row" dir="ltr" role="group" aria-labelledby="otpLabel"
+                 (paste)="onOtpPaste($event)">
+              <input #otpBox *ngFor="let digit of otpDigits; let i = index"
+                     class="otp-box" type="text" inputmode="numeric" autocomplete="one-time-code"
+                     maxlength="1" [value]="digit" [attr.aria-label]="'رقم ' + toFa(i + 1) + ' کد'"
+                     (input)="onOtpInput(i, $event)" (keydown)="onOtpKeydown(i, $event)" />
+            </div>
+            <p class="field-hint">
+              کد به شماره <span class="ltr-inline">{{ toFa(phone) }}</span> ساخته شد.
+            </p>
           </div>
-          <button class="btn block" type="submit" [disabled]="loading">
+          <button class="btn block" type="submit" [disabled]="loading || code.length < 4">
+            <span class="spinner" *ngIf="loading" aria-hidden="true"></span>
             {{ loading ? 'در حال ورود…' : 'ورود به سامانه' }}
           </button>
-          <button class="btn secondary block" type="button" style="margin-top:0.6rem;"
-                  (click)="resetOtp()">
-            شماره دیگری وارد می‌کنم
-          </button>
+          <div class="otp-actions">
+            <button class="link-btn" type="button" [disabled]="resendIn > 0 || loading"
+                    (click)="resendCode()">
+              {{ resendIn > 0 ? 'ارسال دوباره کد تا ' + toFa(resendIn) + ' ثانیه دیگر' : 'ارسال دوباره کد' }}
+            </button>
+            <button class="link-btn" type="button" (click)="resetOtp()">
+              شماره دیگری وارد می‌کنم
+            </button>
+          </div>
         </form>
       </div>
 
       <div class="demo-panel">
         <h2>حساب‌های نمونه برای ارائه</h2>
-        <div class="list-item"><span>مدیر</span><span class="dots"></span><span class="cred">modir / modir123</span></div>
-        <div class="list-item"><span>معلم هفتم الف</span><span class="dots"></span><span class="cred">moallem1 / moallem123</span></div>
-        <div class="list-item"><span>معلم هشتم ب</span><span class="dots"></span><span class="cred">moallem2 / moallem123</span></div>
-        <div class="list-item"><span>دانش‌آموز</span><span class="dots"></span><span class="cred">danesh1 / 123456</span></div>
-        <div class="list-item"><span>والدین (دو فرزند)</span><span class="dots"></span><span class="cred">09120000001</span></div>
+        <p class="demo-hint">برای پر شدن خودکار فرم، روی هر حساب کلیک کنید.</p>
+        <button type="button" class="demo-row" *ngFor="let demo of demoAccounts"
+                (click)="fillDemo(demo)">
+          <span>{{ demo.label }}</span>
+          <span class="dots"></span>
+          <span class="cred">{{ demo.display }}</span>
+        </button>
       </div>
     </div>
   `,
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements OnInit, OnDestroy {
+  @ViewChildren('otpBox') otpBoxes!: QueryList<ElementRef<HTMLInputElement>>;
+
   private auth = inject(AuthService);
   private router = inject(Router);
+
+  readonly toFa = toFa;
+  readonly normalizeDigits = normalizeDigits;
 
   tab: 'staff' | 'parent' = 'staff';
   username = '';
   password = '';
   phone = '';
-  code = '';
+  otpDigits: string[] = ['', '', '', ''];
   otpToken = '';
   demoCode = '';
   error = '';
   loading = false;
+  showPassword = false;
+  capsLock = false;
+  triedStaff = false;
+  triedPhone = false;
+  shaking = false;
+  resendIn = 0;
+  private resendTimer: ReturnType<typeof setInterval> | null = null;
+
+  readonly demoAccounts: DemoAccount[] = [
+    { label: 'مدیر', kind: 'staff', username: 'modir', password: 'modir123', display: 'modir / modir123' },
+    { label: 'معلم هفتم الف', kind: 'staff', username: 'moallem1', password: 'moallem123', display: 'moallem1 / moallem123' },
+    { label: 'معلم هشتم ب', kind: 'staff', username: 'moallem2', password: 'moallem123', display: 'moallem2 / moallem123' },
+    { label: 'دانش‌آموز', kind: 'staff', username: 'danesh1', password: '123456', display: 'danesh1 / 123456' },
+    { label: 'والدین (دو فرزند)', kind: 'parent', phone: '09120000001', display: '09120000001' },
+  ];
+
+  get code(): string {
+    return this.otpDigits.join('');
+  }
+
+  get phoneValid(): boolean {
+    return /^09\d{9}$/.test(this.phone);
+  }
+
+  get demoCodeFa(): string {
+    return toFa(this.demoCode);
+  }
 
   ngOnInit(): void {
     const user = this.auth.currentUser();
@@ -121,8 +218,8 @@ export class LoginComponent implements OnInit {
     }
   }
 
-  get demoCodeFa(): string {
-    return this.demoCode.replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  ngOnDestroy(): void {
+    this.stopResendTimer();
   }
 
   switchTab(tab: 'staff' | 'parent'): void {
@@ -130,7 +227,34 @@ export class LoginComponent implements OnInit {
     this.error = '';
   }
 
+  /** پر کردن فرم با حساب نمونه (برای ارائه). */
+  fillDemo(demo: DemoAccount): void {
+    this.error = '';
+    if (demo.kind === 'staff') {
+      this.tab = 'staff';
+      this.username = demo.username ?? '';
+      this.password = demo.password ?? '';
+      this.triedStaff = false;
+    } else {
+      this.tab = 'parent';
+      this.resetOtp();
+      this.phone = demo.phone ?? '';
+      this.triedPhone = false;
+    }
+    document.querySelector('.login-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  onPhoneInput(value: string): void {
+    this.phone = normalizeDigits(value).replace(/[^0-9]/g, '').slice(0, 11);
+  }
+
+  checkCaps(event: KeyboardEvent): void {
+    this.capsLock = event.getModifierState?.('CapsLock') ?? false;
+  }
+
   loginStaff(): void {
+    this.triedStaff = true;
+    if (!this.username.trim() || !this.password) return;
     this.loading = true;
     this.error = '';
     this.auth.login(this.username.trim(), this.password).subscribe({
@@ -140,39 +264,51 @@ export class LoginComponent implements OnInit {
       },
       error: (err) => {
         this.loading = false;
-        this.error = apiErrorMessage(err, 'ورود انجام نشد؛ نام کاربری و رمز را بررسی کنید.');
+        this.fail(apiErrorMessage(err, 'ورود انجام نشد؛ نام کاربری و رمز را بررسی کنید.'));
       },
     });
   }
 
   requestCode(): void {
+    this.triedPhone = true;
+    if (!this.phoneValid) return;
     this.loading = true;
     this.error = '';
-    this.auth.requestOtp(this.phone.trim()).subscribe({
+    this.auth.requestOtp(this.phone).subscribe({
       next: (res) => {
         this.loading = false;
         this.otpToken = res.otpToken;
         this.demoCode = res.demoCode;
-        this.code = '';
+        this.otpDigits = ['', '', '', ''];
+        this.startResendTimer();
+        setTimeout(() => this.otpBoxes?.first?.nativeElement.focus(), 60);
       },
       error: (err) => {
         this.loading = false;
-        this.error = apiErrorMessage(err, 'کد ورود ساخته نشد؛ شماره موبایل را بررسی کنید.');
+        this.fail(apiErrorMessage(err, 'کد ورود ساخته نشد؛ شماره موبایل را بررسی کنید.'));
       },
     });
   }
 
+  resendCode(): void {
+    if (this.resendIn > 0) return;
+    this.otpToken = '';
+    this.requestCode();
+  }
+
   verifyCode(): void {
+    if (this.code.length < 4) return;
     this.loading = true;
     this.error = '';
-    this.auth.verifyOtp(this.phone.trim(), this.code.trim(), this.otpToken).subscribe({
+    this.auth.verifyOtp(this.phone, this.code, this.otpToken).subscribe({
       next: (res) => {
         this.loading = false;
+        this.stopResendTimer();
         void this.router.navigate([this.auth.homeRoute(res.user.role)]);
       },
       error: (err) => {
         this.loading = false;
-        this.error = apiErrorMessage(err, 'کد ورود اشتباه است.');
+        this.fail(apiErrorMessage(err, 'کد ورود اشتباه است.'));
       },
     });
   }
@@ -180,7 +316,60 @@ export class LoginComponent implements OnInit {
   resetOtp(): void {
     this.otpToken = '';
     this.demoCode = '';
-    this.code = '';
+    this.otpDigits = ['', '', '', ''];
     this.error = '';
+    this.stopResendTimer();
+  }
+
+  onOtpInput(index: number, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digit = normalizeDigits(input.value).replace(/[^0-9]/g, '').slice(-1);
+    this.otpDigits[index] = digit;
+    input.value = digit;
+    if (digit && index < 3) {
+      this.otpBoxes.get(index + 1)?.nativeElement.focus();
+    }
+    if (this.code.length === 4 && !this.loading) this.verifyCode();
+  }
+
+  onOtpKeydown(index: number, event: KeyboardEvent): void {
+    if (event.key === 'Backspace' && !this.otpDigits[index] && index > 0) {
+      this.otpBoxes.get(index - 1)?.nativeElement.focus();
+    }
+    if (event.key === 'ArrowLeft' && index < 3) this.otpBoxes.get(index + 1)?.nativeElement.focus();
+    if (event.key === 'ArrowRight' && index > 0) this.otpBoxes.get(index - 1)?.nativeElement.focus();
+  }
+
+  onOtpPaste(event: ClipboardEvent): void {
+    event.preventDefault();
+    const text = normalizeDigits(event.clipboardData?.getData('text') ?? '')
+      .replace(/[^0-9]/g, '')
+      .slice(0, 4);
+    if (!text) return;
+    this.otpDigits = [0, 1, 2, 3].map((i) => text[i] ?? '');
+    const next = Math.min(text.length, 3);
+    setTimeout(() => this.otpBoxes.get(next)?.nativeElement.focus(), 0);
+    if (this.code.length === 4 && !this.loading) this.verifyCode();
+  }
+
+  private fail(message: string): void {
+    this.error = message;
+    this.shaking = true;
+    setTimeout(() => (this.shaking = false), 450);
+  }
+
+  private startResendTimer(): void {
+    this.stopResendTimer();
+    this.resendIn = 60;
+    this.resendTimer = setInterval(() => {
+      this.resendIn -= 1;
+      if (this.resendIn <= 0) this.stopResendTimer();
+    }, 1000);
+  }
+
+  private stopResendTimer(): void {
+    if (this.resendTimer) clearInterval(this.resendTimer);
+    this.resendTimer = null;
+    this.resendIn = 0;
   }
 }
