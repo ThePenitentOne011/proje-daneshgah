@@ -139,6 +139,22 @@ export class ApiService {
 }
 
 export function errorMessage(error: unknown, fallback: string): string {
-  const candidate = error as { error?: { error?: string } };
-  return candidate?.error?.error || fallback;
+  const candidate = error as {
+    status?: number;
+    error?: { error?: unknown } | string;
+  } | null;
+  const serverText =
+    candidate && typeof candidate.error === 'object'
+      ? candidate.error?.error
+      : undefined;
+  if (typeof serverText === 'string' && serverText.trim()) {
+    return serverText;
+  }
+  if (candidate?.status === 401 || candidate?.status === 403) {
+    return 'ورود انجام نشد. نام کاربری یا رمز عبور را بررسی کنید.';
+  }
+  if (!candidate?.status || candidate.status >= 500) {
+    return 'سامانه موقتاً در دسترس نیست. کمی بعد دوباره تلاش کنید.';
+  }
+  return fallback;
 }

@@ -519,8 +519,8 @@ export class TeacherComponent implements OnInit {
   }
 
   shiftDate(offset: number): void {
-    const base = new Date(`${this.date}T00:00:00`);
-    base.setDate(base.getDate() + offset);
+    const base = new Date(`${this.date}T00:00:00Z`);
+    base.setUTCDate(base.getUTCDate() + offset);
     this.date = base.toISOString().slice(0, 10);
     this.loadAttendance();
   }

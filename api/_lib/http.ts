@@ -58,12 +58,20 @@ export function queryString(req: VercelRequest, key: string): string | undefined
   return Array.isArray(value) ? value[0] : value;
 }
 
+// One school-day definition for every role: the Asia/Tehran calendar date.
+// Server (UTC) and browsers in other timezones must agree on "today",
+// otherwise principal/teacher and parent/student see different days.
 export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
 }
 
 export function isoDaysFromToday(offset: number): string {
-  const date = new Date();
+  const date = new Date(`${todayIso()}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 }

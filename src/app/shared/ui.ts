@@ -9,21 +9,26 @@ export function faScore(value: number): string {
   return faNum(text).replace('.', '٫');
 }
 
+// One school-day definition for every role: the Asia/Tehran calendar date,
+// matching the API server. Using the browser's local date made parent and
+// student views disagree with teacher/principal around midnight.
 export function todayIso(): string {
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
 }
 
 export function isoOffset(offset: number): string {
-  const date = new Date(`${todayIso()}T00:00:00`);
-  date.setDate(date.getDate() + offset);
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
+  const date = new Date(`${todayIso()}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
 }
 
 export function jalaliDate(iso?: string): string {
-  const date = iso ? new Date(`${iso}T00:00:00`) : new Date();
+  const date = new Date(`${iso ?? todayIso()}T00:00:00`);
   return new Intl.DateTimeFormat('fa-IR', {
     weekday: 'long',
     day: 'numeric',
