@@ -12,6 +12,10 @@ import type {
 } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { RevealDirective } from '../../shared/fx';
+import {
+  GreetingBannerComponent,
+  ServiceGridComponent,
+} from '../../shared/lms.component';
 import { MascotComponent } from '../../shared/mascot.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
 import {
@@ -33,7 +37,14 @@ import {
 @Component({
   selector: 'app-parent',
   standalone: true,
-  imports: [CommonModule, ShellComponent, MascotComponent, RevealDirective],
+  imports: [
+    CommonModule,
+    ShellComponent,
+    MascotComponent,
+    RevealDirective,
+    GreetingBannerComponent,
+    ServiceGridComponent,
+  ],
   template: `
     <app-shell
       [sections]="sections"
@@ -41,13 +52,15 @@ import {
       (sectionChange)="section = $event"
     >
       <div class="page-narrow stack">
-        <header reveal>
-          <span class="tag tag-yellow">{{ todayLabel }}</span>
-          <h1 class="page-title" style="margin-top: 0.8rem">
-            {{ greetingText }}، {{ userName }}
-          </h1>
-          <p class="lead">وضعیت فرزندتان را همین اول ببینید.</p>
-        </header>
+        <app-greeting-banner
+          [title]="greetingText + '، ' + userName"
+          subtitle="وضعیت فرزندتان را همین اول ببینید."
+          [dateLabel]="todayLabel"
+          [chips]="[todayWord]"
+          [ringPercent]="averagePercent"
+          [ringText]="averageText"
+          ringLabel="میانگین پیشرفت"
+        ></app-greeting-banner>
 
         <div *ngIf="loading" class="skeleton" aria-label="در حال بارگذاری"></div>
         <div *ngIf="error" class="error-box" role="alert">
@@ -129,6 +142,11 @@ import {
                   </div>
                 </div>
               </article>
+
+              <app-service-grid
+                [sections]="sections"
+                (choose)="section = $event"
+              ></app-service-grid>
             </section>
 
             <section *ngIf="section === 'grades'" class="panel" reveal>

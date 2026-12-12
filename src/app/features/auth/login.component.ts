@@ -6,7 +6,6 @@ import { ApiService, errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { ROLE_HOME } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
-import { RevealDirective } from '../../shared/fx';
 import { MascotComponent } from '../../shared/mascot.component';
 
 interface DemoAccount {
@@ -18,57 +17,91 @@ interface DemoAccount {
   hint: string;
 }
 
+type ZoneId = 'principal' | 'teacher' | 'student' | 'parent';
+
+interface Zone {
+  id: ZoneId;
+  place: string;
+  label: string;
+  hint: string;
+}
+
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, MascotComponent, RevealDirective],
+  imports: [CommonModule, FormsModule, MascotComponent],
   template: `
     <div class="login-wrap">
-      <div class="login-grid">
-        <section class="login-art" reveal>
-          <div class="mascot-float">
-            <app-mascot [size]="132"></app-mascot>
-          </div>
-          <h1 class="display">
-            مدرسه
-            <span class="mark">ما</span>
-            <br />
-            همه‌چیز
-            <span class="mark mark-coral">یکجا</span>
-          </h1>
+      <header class="login-head">
+        <app-mascot [size]="64"></app-mascot>
+        <div>
+          <h1 class="display">مدرسه ما، همه‌چیز یکجا</h1>
           <p class="lead">
-            حضور و غیاب، نمره، تکلیف و اطلاعیه برای مدیر، معلم، دانش‌آموز و
-            والدین. والدین با شماره موبایل وارد می‌شوند و وضعیت امروز فرزندشان را
-            همان اول می‌بینند.
+            روی نقشه مدرسه، بخش خودتان را انتخاب کنید تا فرم ورود همان بخش باز شود.
+            والدین با شماره موبایل وارد می‌شوند.
           </p>
-          <div>
-            <span class="tag tag-yellow">حضور و غیاب</span>
-            <span class="tag tag-mint">نمره‌ها</span>
-            <span class="tag tag-pink">اطلاعیه‌ها</span>
+        </div>
+      </header>
+
+      <div class="login-grid">
+        <section class="map-card" aria-label="نقشه مدرسه">
+          <div class="map-search">
+            <label class="visually-hidden" for="zone-search">جستجوی بخش مدرسه</label>
+            <input
+              id="zone-search"
+              type="search"
+              placeholder="جستجوی بخش مدرسه"
+              [(ngModel)]="zoneQuery"
+              name="zoneQuery"
+            />
           </div>
+          <div class="zone-chips" role="group" aria-label="انتخاب سریع بخش">
+            <button
+              *ngFor="let z of visibleZones"
+              type="button"
+              class="zone-chip"
+              [class.active]="zone === z.id"
+              [attr.aria-pressed]="zone === z.id"
+              (click)="selectZone(z.id)"
+            >
+              {{ z.label }}
+            </button>
+          </div>
+
+          <div class="school-map" role="group" aria-label="نقشه تعاملی مدرسه">
+            <svg viewBox="0 0 640 460" aria-hidden="true" class="map-svg">
+              <rect x="8" y="8" width="624" height="444" rx="28" fill="#e9f6ef" />
+              <path d="M8 330 C160 300 300 360 632 320 L632 452 L8 452 Z" fill="#d8efe2" />
+              <path d="M60 452 C180 360 300 330 430 452" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" />
+              <rect x="392" y="44" width="200" height="150" rx="18" fill="#ddd3f7" />
+              <rect x="48" y="44" width="300" height="150" rx="18" fill="#cfe4fb" />
+              <rect x="48" y="222" width="220" height="130" rx="18" fill="#fde3cf" />
+              <rect x="392" y="222" width="200" height="130" rx="18" fill="#f9d7e4" />
+              <circle cx="322" cy="382" r="34" fill="#bfe6d2" />
+              <circle cx="322" cy="382" r="18" fill="#8fd0b2" />
+              <circle cx="96" cy="392" r="22" fill="#bfe6d2" />
+              <circle cx="548" cy="392" r="22" fill="#bfe6d2" />
+            </svg>
+            <button
+              *ngFor="let z of zones"
+              type="button"
+              class="map-zone"
+              [ngClass]="'zone-' + z.id"
+              [class.active]="zone === z.id"
+              [attr.aria-pressed]="zone === z.id"
+              (click)="selectZone(z.id)"
+            >
+              <strong>{{ z.place }}</strong>
+              <span>{{ z.label }}</span>
+            </button>
+          </div>
+          <p class="muted map-note">بخش انتخاب‌شده: {{ activeZone.place }}، ورود {{ activeZone.label }}</p>
         </section>
 
-        <section class="panel panel-glass" reveal aria-label="فرم ورود">
-          <span class="badge-float">ورود</span>
-
-          <div class="segmented" role="group" aria-label="نوع ورود">
-            <button
-              type="button"
-              [class.active]="tab === 'staff'"
-              [attr.aria-pressed]="tab === 'staff'"
-              (click)="setTab('staff')"
-            >
-              مدیر، معلم، دانش‌آموز
-            </button>
-            <button
-              type="button"
-              [class.active]="tab === 'parent'"
-              [attr.aria-pressed]="tab === 'parent'"
-              (click)="setTab('parent')"
-            >
-              والدین
-            </button>
-          </div>
+        <section class="panel login-card" aria-label="فرم ورود">
+          <span class="badge-float">ورود {{ activeZone.label }}</span>
+          <h2 class="section-title">{{ activeZone.place }}</h2>
+          <p class="muted" style="margin: 0.5rem 0 1.1rem">{{ activeZone.hint }}</p>
 
           <div *ngIf="error" class="error-box" role="alert">{{ error }}</div>
 
@@ -108,12 +141,12 @@ interface DemoAccount {
             </button>
             <button
               type="submit"
-              class="btn btn-coral btn-block"
+              class="btn btn-primary btn-block"
               style="margin-top: 1rem"
               [disabled]="busy"
             >
               <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
-              {{ busy ? 'در حال ورود' : 'وارد شو' }}
+              {{ busy ? 'در حال ورود' : 'ورود به سامانه' }}
             </button>
           </form>
 
@@ -132,7 +165,7 @@ interface DemoAccount {
               />
               <span class="hint">شماره باید با ۰۹ شروع شود و ۱۱ رقم باشد.</span>
             </div>
-            <button type="submit" class="btn btn-cobalt btn-block" [disabled]="busy">
+            <button type="submit" class="btn btn-primary btn-block" [disabled]="busy">
               <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
               {{ busy ? 'در حال ارسال' : 'کد تایید را بفرست' }}
             </button>
@@ -161,7 +194,7 @@ interface DemoAccount {
                 />
               </div>
             </div>
-            <button type="submit" class="btn btn-coral btn-block" [disabled]="busy">
+            <button type="submit" class="btn btn-primary btn-block" [disabled]="busy">
               <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
               {{ busy ? 'در حال بررسی' : 'تایید و ورود' }}
             </button>
@@ -178,7 +211,7 @@ interface DemoAccount {
         </section>
       </div>
 
-      <section class="panel offset-start" style="margin-top: 3rem" reveal>
+      <section class="panel demo-panel" aria-label="حساب‌های نمونه">
         <span class="badge-float end">حساب‌های نمونه</span>
         <h2 class="section-title">برای ارائه، روی هر حساب کلیک کن</h2>
         <p class="muted" style="margin: 0.8rem 0 1.2rem">
@@ -197,7 +230,7 @@ interface DemoAccount {
         </div>
       </section>
     </div>
-  `,
+`,
 })
 export class LoginComponent {
   @ViewChildren('otpInput') private otpInputs!: QueryList<
@@ -210,6 +243,31 @@ export class LoginComponent {
   private toast = inject(ToastService);
 
   tab: 'staff' | 'parent' = 'staff';
+  zone: ZoneId = 'principal';
+  zoneQuery = '';
+
+  readonly zones: Zone[] = [
+    { id: 'principal', place: 'دفتر مدیر', label: 'مدیر', hint: 'نمای کلی مدرسه، حضور امروز و کلاس‌ها.' },
+    { id: 'teacher', place: 'کلاس‌های درس', label: 'معلم', hint: 'ثبت حضور و غیاب، نمره و اطلاعیه کلاس.' },
+    { id: 'student', place: 'کتابخانه', label: 'دانش‌آموز', hint: 'نمره‌ها، تکلیف‌ها و اطلاعیه‌های مدرسه.' },
+    { id: 'parent', place: 'حیاط مدرسه', label: 'والدین', hint: 'وضعیت امروز فرزندتان، با ورود از راه شماره موبایل.' },
+  ];
+
+  get activeZone(): Zone {
+    return this.zones.find((z) => z.id === this.zone) ?? this.zones[0];
+  }
+
+  get visibleZones(): Zone[] {
+    const q = this.zoneQuery.trim();
+    if (!q) return this.zones;
+    return this.zones.filter((z) => z.place.includes(q) || z.label.includes(q));
+  }
+
+  selectZone(id: ZoneId): void {
+    this.zone = id;
+    this.setTab(id === 'parent' ? 'parent' : 'staff');
+  }
+
   username = '';
   password = '';
   phone = '';
@@ -250,10 +308,17 @@ export class LoginComponent {
     this.error = '';
     if (account.kind === 'staff') {
       this.tab = 'staff';
+      this.zone =
+        account.username === 'modir'
+          ? 'principal'
+          : account.username?.startsWith('danesh')
+            ? 'student'
+            : 'teacher';
       this.username = account.username ?? '';
       this.password = account.password ?? '';
     } else {
       this.tab = 'parent';
+      this.zone = 'parent';
       this.phone = account.phone ?? '';
       this.otpToken = '';
       this.demoCode = '';

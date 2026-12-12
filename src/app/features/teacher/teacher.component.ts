@@ -13,6 +13,10 @@ import type {
 } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { RevealDirective } from '../../shared/fx';
+import {
+  GreetingBannerComponent,
+  ServiceGridComponent,
+} from '../../shared/lms.component';
 import { MascotComponent } from '../../shared/mascot.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
 import {
@@ -35,6 +39,8 @@ import {
     ShellComponent,
     MascotComponent,
     RevealDirective,
+    GreetingBannerComponent,
+    ServiceGridComponent,
   ],
   template: `
     <app-shell
@@ -43,15 +49,15 @@ import {
       (sectionChange)="section = $event"
     >
       <div class="stack">
-        <header reveal>
-          <span class="tag tag-yellow">{{ todayLabel }}</span>
-          <h1 class="page-title" style="margin-top: 0.8rem">
-            {{ greetingText }}، {{ userName }}
-          </h1>
-          <p class="lead">
-            حضور و غیاب را ثبت کنید، نمره بدهید و اطلاعیه بفرستید.
-          </p>
-        </header>
+        <app-greeting-banner
+          [title]="greetingText + '، ' + userName"
+          subtitle="حضور و غیاب را ثبت کنید، نمره بدهید و اطلاعیه بفرستید."
+          [dateLabel]="todayLabel"
+          [chips]="[className]"
+          [ringPercent]="presentPercent"
+          [ringText]="presentPercentText"
+          ringLabel="حاضرهای امروز"
+        ></app-greeting-banner>
 
         <div *ngIf="loading" class="skeleton" aria-label="در حال بارگذاری"></div>
         <div *ngIf="error" class="error-box" role="alert">
@@ -81,6 +87,10 @@ import {
           </div>
 
           <section *ngIf="section === 'attendance'" class="stack">
+            <app-service-grid
+              [sections]="sections"
+              (choose)="section = $event"
+            ></app-service-grid>
             <div class="toolbar panel panel-glass">
               <div class="field">
                 <label for="att-date">تاریخ حضور و غیاب</label>
@@ -337,6 +347,15 @@ export class TeacherComponent implements OnInit {
       result[this.statusOf(student.userId)] += 1;
     }
     return result;
+  }
+
+  get presentPercent(): number {
+    if (!this.students.length) return 0;
+    return Math.round((this.counts.present / this.students.length) * 100);
+  }
+
+  get presentPercentText(): string {
+    return `${faNum(this.presentPercent)}٪`;
   }
 
   get dirty(): boolean {
