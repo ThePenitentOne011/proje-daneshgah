@@ -31,8 +31,7 @@ export interface ShellSection {
         <div class="brand">
           <app-mascot [size]="46"></app-mascot>
           <div class="brand-text">
-            <strong>مدرسه ما</strong>
-            <span>سامانه مدیریت مدرسه</span>
+            <strong>سامانه مدیریت مدرسه</strong>
           </div>
         </div>
 
@@ -67,7 +66,7 @@ export interface ShellSection {
           <div class="brand">
             <app-mascot [size]="36"></app-mascot>
             <div class="brand-text">
-              <strong>مدرسه ما</strong>
+              <strong>سامانه مدیریت مدرسه</strong>
               <span *ngIf="user">{{ user.name }}، {{ roleLabel }}</span>
             </div>
           </div>

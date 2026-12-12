@@ -35,11 +35,7 @@ interface Zone {
       <header class="login-head">
         <app-mascot [size]="64"></app-mascot>
         <div>
-          <h1 class="display">مدرسه ما، همه‌چیز یکجا</h1>
-          <p class="lead">
-            روی نقشه مدرسه، بخش خودتان را انتخاب کنید تا فرم ورود همان بخش باز شود.
-            والدین با شماره موبایل وارد می‌شوند.
-          </p>
+          <h1 class="display">سامانه مدیریت مدرسه</h1>
         </div>
       </header>
 
