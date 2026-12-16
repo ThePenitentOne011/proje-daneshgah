@@ -16,12 +16,17 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
   template: `
     <main class="login-page">
       <section class="login-card" aria-label="ورود به سامانه مدیریت مدرسه">
-        <div class="scene-wrap" [attr.data-scene]="selectedRole" aria-hidden="true">
+        <div class="scene-wrap" [attr.data-scene]="selectedRole">
           <div class="school-viewport">
-            <img class="school-photo" src="assets/school-iran.svg" alt="" width="1920" height="720" decoding="async" fetchpriority="high" />
-            <div class="scene-shade"></div>
+            <img class="school-photo" src="assets/school-iran.svg" alt="" width="1920" height="720" decoding="async" fetchpriority="high" aria-hidden="true" />
+            <div class="scene-shade" aria-hidden="true"></div>
+            <div class="scene-badge" aria-live="polite">
+              <span class="scene-badge-dot" aria-hidden="true"></span>
+              <strong>{{ selectedRoleLabel }}</strong>
+              <span>{{ sceneCaption }}</span>
+            </div>
           </div>
-          <p class="scene-caption">{{ sceneCaption }}</p>
+          <p class="scene-caption" aria-live="polite">بخش فعال: {{ selectedRoleLabel }} — {{ sceneCaption }}</p>
         </div>
 
         <h1>سامانه مدیریت مدرسه</h1>
@@ -130,6 +135,9 @@ export class LoginComponent implements OnInit {
     { id: 'parent', label: 'والدین' },
   ];
   selectedRole: RoleId = 'principal';
+  get selectedRoleLabel(): string {
+    return this.roles.find((role) => role.id === this.selectedRole)?.label ?? '';
+  }
   get sceneCaption(): string {
     return {
       principal: 'دفتر مدیریت مدرسه',
