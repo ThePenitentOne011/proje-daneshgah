@@ -1298,7 +1298,7 @@ html.js-reveal [reveal].is-in {
 @media (prefers-reduced-motion: reduce) { .school-photo { transition: none; } }
 
 /* Cloudflare Turnstile: one managed security check for every role. */
-.turnstile-field { margin-top: 1rem; }
+.turnstile-field { margin: 0 0 1rem; }
 .turnstile-widget {
   display: flex; justify-content: center; align-items: center;
   width: 100%; min-height: 65px; overflow: hidden;

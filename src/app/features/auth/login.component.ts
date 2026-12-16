@@ -67,15 +67,6 @@ declare global {
 
         <div *ngIf="error" class="error-box" role="alert">{{ error }}</div>
 
-        <div class="field turnstile-field">
-          <div #turnstileWidget class="turnstile-widget" aria-label="بررسی امنیتی ورود"></div>
-          <p class="turnstile-status" [class.ready]="!!turnstileToken" aria-live="polite">
-            {{ turnstileStatus }}
-          </p>
-          <button *ngIf="turnstileLoadFailed" type="button" class="btn btn-ghost btn-block"
-            (click)="retryTurnstile()">تلاش دوباره برای بارگذاری بررسی امنیتی</button>
-        </div>
-
         <form *ngIf="selectedRole !== 'parent'" (ngSubmit)="loginStaff()" novalidate>
           <div class="field">
             <label for="username">نام کاربری</label>
@@ -91,6 +82,7 @@ declare global {
             </div>
             <span class="hint" *ngIf="capsOn">Caps Lock روشن است.</span>
           </div>
+          <ng-container *ngTemplateOutlet="turnstileBlock"></ng-container>
           <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy || !turnstileToken">
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
             {{ busy ? 'در حال ورود' : 'ورود' }}
@@ -104,6 +96,7 @@ declare global {
               placeholder="09xxxxxxxxx" [(ngModel)]="phone" required />
             <span class="hint">شماره باید با ۰۹ شروع شود و ۱۱ رقم باشد.</span>
           </div>
+          <ng-container *ngTemplateOutlet="turnstileBlock"></ng-container>
           <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy || !turnstileToken">
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
             {{ busy ? 'در حال ارسال' : 'دریافت کد تایید' }}
@@ -121,6 +114,7 @@ declare global {
                 (input)="onOtpInput(i, $event)" (keydown)="onOtpKey(i, $event)" (paste)="onOtpPaste($event)" />
             </div>
           </div>
+          <ng-container *ngTemplateOutlet="turnstileBlock"></ng-container>
           <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy || !turnstileToken">
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
             {{ busy ? 'در حال بررسی' : 'تایید و ورود' }}
@@ -130,13 +124,37 @@ declare global {
             {{ resendIn > 0 ? 'ارسال دوباره تا ' + resendIn + ' ثانیه دیگر' : 'ارسال دوباره کد' }}
           </button>
         </form>
+
+        <ng-template #turnstileBlock>
+          <div class="field turnstile-field">
+            <div #turnstileWidget class="turnstile-widget" aria-label="بررسی امنیتی ورود"></div>
+            <p class="turnstile-status" [class.ready]="!!turnstileToken" aria-live="polite">
+              {{ turnstileStatus }}
+            </p>
+            <button *ngIf="turnstileLoadFailed" type="button" class="btn btn-ghost btn-block"
+              (click)="retryTurnstile()">تلاش دوباره برای بارگذاری بررسی امنیتی</button>
+          </div>
+        </ng-template>
       </section>
     </main>
   `,
 })
 export class LoginComponent implements AfterViewInit, OnDestroy {
   @ViewChildren('otpInput') private otpInputs!: QueryList<ElementRef<HTMLInputElement>>;
-  @ViewChild('turnstileWidget') private turnstileWidget?: ElementRef<HTMLElement>;
+  private turnstileContainer?: HTMLElement;
+
+  @ViewChild('turnstileWidget')
+  private set turnstileWidget(ref: ElementRef<HTMLElement> | undefined) {
+    const container = ref?.nativeElement;
+    if (container === this.turnstileContainer) return;
+    this.turnstileContainer = container;
+    queueMicrotask(() => {
+      if (this.turnstileWidgetId) window.turnstile?.remove(this.turnstileWidgetId);
+      this.turnstileWidgetId = '';
+      this.turnstileToken = '';
+      if (this.turnstileContainer && window.turnstile) this.renderTurnstile();
+    });
+  }
   private api = inject(ApiService);
   private auth = inject(AuthService);
   private router = inject(Router);
@@ -181,6 +199,8 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   retryTurnstile(): void {
     this.turnstileLoadFailed = false;
     this.turnstileStatus = 'در حال بارگذاری بررسی امنیتی…';
+    if (this.turnstileWidgetId) window.turnstile?.remove(this.turnstileWidgetId);
+    this.turnstileWidgetId = '';
     document.getElementById(TURNSTILE_SCRIPT_ID)?.remove();
     delete window.turnstile;
     this.loadTurnstile();
@@ -209,7 +229,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   }
 
   private renderTurnstile(): void {
-    const container = this.turnstileWidget?.nativeElement;
+    const container = this.turnstileContainer;
     if (!container || !window.turnstile || this.turnstileWidgetId) return;
     if (this.turnstileScriptTimer) window.clearTimeout(this.turnstileScriptTimer);
     this.turnstileLoadFailed = false;
