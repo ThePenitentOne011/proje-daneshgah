@@ -4,7 +4,10 @@ import type { Role } from './types';
 const SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-in-production';
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7;
 const OTP_TTL_SECONDS = 60 * 5;
-const CAPTCHA_TTL_SECONDS = 60 * 5;
+const HUMAN_CHECK_TTL_SECONDS = 60 * 10;
+const HUMAN_CHECK_MIN_AGE_MS = 1200;
+const AUTH_RATE_WINDOW_MS = 10 * 60 * 1000;
+const AUTH_RATE_LIMIT = 20;
 
 export interface TokenPayload {
   sub: number;
@@ -19,10 +22,10 @@ interface OtpPayload {
   exp: number;
 }
 
-interface CaptchaPayload {
-  purpose: 'captcha';
+interface HumanCheckPayload {
+  purpose: 'human-check';
   nonce: string;
-  answerHash: string;
+  issuedAt: number;
   exp: number;
 }
 
@@ -119,59 +122,54 @@ export function verifyOtp(token: string, phone: string, code: string): boolean {
 }
 
 
-function normalizeCaptcha(value: string): string {
-  return value
-    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
-    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
-    .replace(/[\s-]/g, '')
-    .toUpperCase();
-}
 
-function hashCaptcha(nonce: string, answer: string): string {
-  return createHmac('sha256', SECRET).update(`captcha:${nonce}:${answer}`).digest('hex');
-}
+const authAttempts = new Map<string, number[]>();
 
-export function issueCaptcha(): { token: string; image: string } {
-  // Unambiguous characters only (no 0/O, 1/I/L) so parents can read it easily.
-  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  const bytes = randomBytes(5);
-  const answer = Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('');
-  const nonce = randomBytes(12).toString('hex');
+export function issueHumanCheck(): { token: string } {
+  const now = Date.now();
   const token = encode({
-    purpose: 'captcha',
-    nonce,
-    answerHash: hashCaptcha(nonce, answer),
-    exp: Math.floor(Date.now() / 1000) + CAPTCHA_TTL_SECONDS,
-  } satisfies CaptchaPayload);
-
-  const noise = randomBytes(24);
-  const lines = Array.from({ length: 5 }, (_, i) => {
-    const y1 = 8 + (noise[i * 3] % 44);
-    const y2 = 8 + (noise[i * 3 + 1] % 44);
-    const bend = 40 + (noise[i * 3 + 2] % 120);
-    return `<path d="M0 ${y1} Q ${bend} ${y2} 200 ${y1}" fill="none" stroke="#9db8bd" stroke-width="2" opacity=".55"/>`;
-  }).join('');
-  const dots = Array.from({ length: 28 }, (_, i) => {
-    const x = noise[(i * 7) % noise.length] % 200;
-    const y = noise[(i * 11 + 3) % noise.length] % 60;
-    return `<circle cx="${x}" cy="${y}" r="1.6" fill="#315c63" opacity=".28"/>`;
-  }).join('');
-  const chars = Array.from(answer, (char, i) => {
-    const x = 28 + i * 38;
-    const y = 40 + ((noise[i + 15] % 9) - 4);
-    const rotate = (noise[i + 20] % 25) - 12;
-    return `<text x="${x}" y="${y}" transform="rotate(${rotate} ${x} ${y})" font-family="monospace" font-size="34" font-weight="700" fill="#24474d">${char}</text>`;
-  }).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60" viewBox="0 0 200 60"><rect width="200" height="60" rx="12" fill="#eef3f1"/>${lines}${dots}${chars}</svg>`;
-  return { token, image: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}` };
+    purpose: 'human-check',
+    nonce: randomBytes(12).toString('hex'),
+    issuedAt: now,
+    exp: Math.floor(now / 1000) + HUMAN_CHECK_TTL_SECONDS,
+  } satisfies HumanCheckPayload);
+  return { token };
 }
 
-export function verifyCaptcha(token: string, answer: string): boolean {
-  const payload = decode<CaptchaPayload>(token);
-  if (!payload || payload.purpose !== 'captcha' || !payload.nonce) return false;
-  const normalized = normalizeCaptcha(answer);
-  if (normalized.length !== 5) return false;
-  const given = Buffer.from(hashCaptcha(payload.nonce, normalized));
-  const want = Buffer.from(payload.answerHash);
-  return given.length === want.length && timingSafeEqual(given, want);
+export interface HumanCheckResult {
+  ok: boolean;
+  rateLimited?: boolean;
+}
+
+/**
+ * A deliberately simple checkbox check for school users. The signed,
+ * short-lived token proves the form was issued by this server; the minimum
+ * age and empty honeypot catch instant form-filling bots, and the per-client
+ * attempt window slows repeated automated submissions. This is a friction
+ * check, not a substitute for a managed CAPTCHA on a high-traffic site.
+ */
+export function verifyHumanCheck(
+  body: Record<string, unknown>,
+  clientKey: string,
+): HumanCheckResult {
+  const now = Date.now();
+  const key = clientKey || 'unknown';
+  const recent = (authAttempts.get(key) ?? []).filter(
+    (attempt) => now - attempt < AUTH_RATE_WINDOW_MS,
+  );
+  recent.push(now);
+  authAttempts.set(key, recent);
+  if (recent.length > AUTH_RATE_LIMIT) return { ok: false, rateLimited: true };
+
+  if (body.notRobot !== true) return { ok: false };
+  if (typeof body.website === 'string' && body.website.trim()) return { ok: false };
+  const token = typeof body.humanToken === 'string' ? body.humanToken : '';
+  const payload = decode<HumanCheckPayload>(token);
+  if (!payload || payload.purpose !== 'human-check' || !payload.nonce) {
+    return { ok: false };
+  }
+  if (!Number.isFinite(payload.issuedAt) || now - payload.issuedAt < HUMAN_CHECK_MIN_AGE_MS) {
+    return { ok: false };
+  }
+  return { ok: true };
 }

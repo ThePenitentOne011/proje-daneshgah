@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { issueOtp, issueToken, verifyCaptcha, verifyOtp } from '../_lib/auth';
-import { bodyOf, fail, methodGuard, send } from '../_lib/http';
+import { issueOtp, issueToken, verifyHumanCheck, verifyOtp } from '../_lib/auth';
+import { bodyOf, clientKeyOf, fail, methodGuard, send } from '../_lib/http';
 import { getStore } from '../_lib/store';
 import { toPublicUser } from '../_lib/types';
 
@@ -20,6 +20,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     fail(res, 400, 'شماره موبایل را با ۰۹ شروع کنید و ۱۱ رقم وارد کنید.');
     return;
   }
+  const human = verifyHumanCheck(body, `${clientKeyOf(req)}:otp:${phone}`);
+  if (!human.ok) {
+    fail(res, human.rateLimited ? 429 : 400, human.rateLimited
+      ? 'تلاش‌های ورود زیاد شده است. چند دقیقه بعد دوباره تلاش کنید.'
+      : 'برای ادامه، تیک «من ربات نیستم» را بزنید.');
+    return;
+  }
   const store = getStore();
   const user = await store.userByPhone(phone);
   if (!user || user.role !== 'parent') {
@@ -31,12 +38,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const otpToken = typeof body.otpToken === 'string' ? body.otpToken : '';
 
   if (!code) {
-    const captchaToken = typeof body.captchaToken === 'string' ? body.captchaToken : '';
-    const captchaAnswer = typeof body.captchaAnswer === 'string' ? body.captchaAnswer : '';
-    if (!verifyCaptcha(captchaToken, captchaAnswer)) {
-      fail(res, 400, 'کد امنیتی درست نیست یا منقضی شده است. کد تازه را وارد کنید.');
-      return;
-    }
     const issued = issueOtp(phone);
     send(res, 200, {
       otpToken: issued.token,

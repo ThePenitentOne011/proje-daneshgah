@@ -85,3 +85,10 @@ export function shiftIso(iso: string, offset: number): string {
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 }
+
+
+export function clientKeyOf(req: VercelRequest): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  const first = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+  return (first?.split(',')[0]?.trim() || req.socket?.remoteAddress || 'unknown').slice(0, 128);
+}

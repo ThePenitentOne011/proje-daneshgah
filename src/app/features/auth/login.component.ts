@@ -35,22 +35,15 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
 
         <div *ngIf="error" class="error-box" role="alert">{{ error }}</div>
 
-        <ng-template #captchaField>
-          <div class="field captcha-field">
-            <label for="captcha-answer">کد امنیتی</label>
-            <div class="captcha-row">
-              <img *ngIf="captchaImage" class="captcha-image" [src]="captchaImage"
-                alt="تصویر کد امنیتی" width="200" height="60" />
-              <button type="button" class="captcha-refresh" [disabled]="captchaBusy"
-                aria-label="گرفتن کد امنیتی تازه" (click)="refreshCaptcha()">
-                {{ captchaBusy ? '…' : 'کد تازه' }}
-              </button>
-            </div>
-            <input id="captcha-answer" name="captchaAnswer" class="ltr" autocomplete="off"
-              autocapitalize="characters" spellcheck="false" maxlength="5"
-              aria-describedby="captcha-hint" placeholder="حروف و عددهای تصویر"
-              [(ngModel)]="captchaAnswer" required />
-            <span class="hint" id="captcha-hint">حروف و عددهای داخل تصویر را وارد کنید. اگر خوانا نیست، «کد تازه» را بزنید.</span>
+        <ng-template #humanCheckField>
+          <div class="field human-check-field">
+            <label class="human-check" for="not-robot">
+              <input id="not-robot" name="notRobot" type="checkbox"
+                [(ngModel)]="notRobot" required />
+              <span>من ربات نیستم</span>
+            </label>
+            <input class="human-honeypot" name="website" type="text" tabindex="-1"
+              autocomplete="off" aria-hidden="true" [(ngModel)]="website" />
           </div>
         </ng-template>
 
@@ -69,7 +62,7 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
             </div>
             <span class="hint" *ngIf="capsOn">Caps Lock روشن است.</span>
           </div>
-          <ng-container *ngTemplateOutlet="captchaField"></ng-container>
+          <ng-container *ngTemplateOutlet="humanCheckField"></ng-container>
           <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy">
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
             {{ busy ? 'در حال ورود' : 'ورود' }}
@@ -83,7 +76,7 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
               placeholder="09xxxxxxxxx" [(ngModel)]="phone" required />
             <span class="hint">شماره باید با ۰۹ شروع شود و ۱۱ رقم باشد.</span>
           </div>
-          <ng-container *ngTemplateOutlet="captchaField"></ng-container>
+          <ng-container *ngTemplateOutlet="humanCheckField"></ng-container>
           <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy">
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
             {{ busy ? 'در حال ارسال' : 'دریافت کد تایید' }}
@@ -101,11 +94,11 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
                 (input)="onOtpInput(i, $event)" (keydown)="onOtpKey(i, $event)" (paste)="onOtpPaste($event)" />
             </div>
           </div>
+          <ng-container *ngTemplateOutlet="humanCheckField"></ng-container>
           <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy">
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
             {{ busy ? 'در حال بررسی' : 'تایید و ورود' }}
           </button>
-          <ng-container *ngTemplateOutlet="captchaField"></ng-container>
           <button type="button" class="btn btn-ghost btn-block login-resend"
             [disabled]="busy || resendIn > 0" (click)="requestOtp()">
             {{ resendIn > 0 ? 'ارسال دوباره تا ' + resendIn + ' ثانیه دیگر' : 'ارسال دوباره کد' }}
@@ -140,32 +133,25 @@ export class LoginComponent implements OnInit {
   demoCode = '';
   otpDigits = ['', '', '', ''];
   resendIn = 0;
-  captchaToken = '';
-  captchaImage = '';
-  captchaAnswer = '';
-  captchaBusy = false;
+  humanToken = '';
+  notRobot = false;
+  website = '';
   private resendTimer: number | null = null;
 
   ngOnInit(): void {
     this.api.warmup().subscribe({ error: () => undefined });
-    this.refreshCaptcha();
+    this.refreshHumanCheck();
   }
-  refreshCaptcha(): void {
-    this.captchaBusy = true;
-    this.api.captcha().subscribe({
-      next: (response) => {
-        this.captchaBusy = false;
-        this.captchaToken = response.captchaToken;
-        this.captchaImage = response.captchaImage;
-        this.captchaAnswer = '';
-      },
-      error: () => { this.captchaBusy = false; },
+  private refreshHumanCheck(): void {
+    this.api.humanCheck().subscribe({
+      next: (response) => { this.humanToken = response.humanToken; },
+      error: () => undefined,
     });
   }
-  private captchaReady(): boolean {
-    if (this.captchaToken && this.captchaAnswer.trim()) return true;
-    this.error = 'کد امنیتی را وارد کنید.';
-    if (!this.captchaToken) this.refreshCaptcha();
+  private humanCheckReady(): boolean {
+    if (this.notRobot && this.humanToken) return true;
+    this.error = 'برای ادامه، تیک «من ربات نیستم» را بزنید.';
+    if (!this.humanToken) this.refreshHumanCheck();
     return false;
   }
   selectRole(id: RoleId): void { this.selectedRole = id; this.error = ''; }
@@ -174,36 +160,37 @@ export class LoginComponent implements OnInit {
 
   loginStaff(): void {
     if (!this.username.trim() || !this.password) { this.error = 'نام کاربری و رمز عبور را وارد کنید.'; return; }
-    if (!this.captchaReady()) return;
+    if (!this.humanCheckReady()) return;
     this.busy = true; this.error = '';
-    this.api.login(this.username.trim(), this.password, this.captchaToken, this.captchaAnswer.trim()).subscribe({
+    this.api.login(this.username.trim(), this.password, this.humanToken, this.notRobot, this.website).subscribe({
       next: (response) => this.finishLogin(response.token, response.user),
-      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ورود انجام نشد. دوباره تلاش کنید.'); this.refreshCaptcha(); },
+      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ورود انجام نشد. دوباره تلاش کنید.'); this.refreshHumanCheck(); },
     });
   }
 
   requestOtp(): void {
     const phone = this.normalizePhone(this.phone);
     if (!/^09\d{9}$/.test(phone)) { this.error = 'شماره موبایل را با ۰۹ شروع کنید و ۱۱ رقم وارد کنید.'; return; }
-    if (!this.captchaReady()) return;
+    if (!this.humanCheckReady()) return;
     this.phone = phone; this.busy = true; this.error = '';
-    this.api.requestOtp(phone, this.captchaToken, this.captchaAnswer.trim()).subscribe({
+    this.api.requestOtp(phone, this.humanToken, this.notRobot, this.website).subscribe({
       next: (response) => {
         this.busy = false; this.otpToken = response.otpToken; this.demoCode = response.demoCode;
-        this.otpDigits = ['', '', '', '']; this.startResendTimer(); this.refreshCaptcha();
+        this.otpDigits = ['', '', '', '']; this.startResendTimer();
         window.setTimeout(() => this.focusOtp(0), 60);
       },
-      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ارسال کد انجام نشد. دوباره تلاش کنید.'); this.refreshCaptcha(); },
+      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ارسال کد انجام نشد. دوباره تلاش کنید.'); this.refreshHumanCheck(); },
     });
   }
 
   verifyOtp(): void {
     const code = this.otpDigits.join('');
     if (code.length !== 4) { this.error = 'کد چهار رقمی را کامل وارد کنید.'; return; }
+    if (!this.humanCheckReady()) return;
     this.busy = true; this.error = '';
-    this.api.verifyOtp(this.phone, code, this.otpToken).subscribe({
+    this.api.verifyOtp(this.phone, code, this.otpToken, this.humanToken, this.notRobot, this.website).subscribe({
       next: (response) => this.finishLogin(response.token, response.user),
-      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'کد تایید درست نیست.'); },
+      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'کد تایید درست نیست.'); this.refreshHumanCheck(); },
     });
   }
 

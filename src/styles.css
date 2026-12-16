@@ -1297,11 +1297,19 @@ html.js-reveal [reveal].is-in {
 .role-list button.active::before { content: "✓ "; }
 @media (prefers-reduced-motion: reduce) { .school-photo { transition: none; } }
 
-/* Captcha: server-issued image code on every login form. */
-.captcha-row { display: flex; align-items: center; gap: .6rem; margin-bottom: .6rem; }
-.captcha-image { width: 200px; max-width: 62vw; height: auto; border: 1.5px solid #d9e2de; border-radius: 12px; }
-.captcha-refresh {
-  min-height: 48px; border: 1.5px solid #315c63; border-radius: 12px;
-  background: #e8f3ee; color: #24474d; padding: .2rem 1rem; font-weight: 900; cursor: pointer;
+/* Simple human check: one large checkbox for every role. */
+.human-check-field { position: relative; }
+.human-check {
+  display: flex; align-items: center; gap: .75rem; min-height: 56px;
+  padding: .75rem 1rem; border: 1.5px solid #d9e2de; border-radius: 14px;
+  background: #f7faf8; color: #24474d; font-weight: 900; cursor: pointer;
 }
-.captcha-refresh:disabled { opacity: .55; cursor: wait; }
+.human-check input {
+  width: 26px; height: 26px; flex: 0 0 auto; margin: 0;
+  accent-color: #315c63; cursor: pointer;
+}
+.human-check:focus-within { outline: 3px solid rgba(49,92,99,.22); outline-offset: 2px; }
+.human-honeypot {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  opacity: 0 !important; pointer-events: none !important;
+}
