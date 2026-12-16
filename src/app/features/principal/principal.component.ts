@@ -23,7 +23,8 @@ export class PrincipalComponent implements OnInit {
   private api=inject(ApiService); private auth=inject(AuthService); private toast=inject(ToastService);
   readonly sections:ShellSection[]=[
     {id:'overview',label:'نمای کلی'},{id:'attendance',label:'حضور و غیاب'},
-    {id:'grades',label:'نمره‌ها'},{id:'people',label:'افراد مدرسه'},
+    {id:'grades',label:'نمره‌ها'},{id:'students',label:'دانش‌آموزان'},
+    {id:'teachers',label:'معلم‌ها'},{id:'student-file',label:'پرونده دانش‌آموز'},
     {id:'homework',label:'تکلیف‌ها'},{id:'news',label:'اطلاعیه‌ها'},
     {id:'reports',label:'گزارش و هشدار'},{id:'calendar',label:'تقویم و برنامه'},
     {id:'settings',label:'تنظیمات'},
@@ -35,7 +36,8 @@ export class PrincipalComponent implements OnInit {
   attendanceDate=todayIso(); attendanceClass:number|null=null; attendanceSearch='';
   private draft=new Map<number,AttendanceStatus>();
   gradeSubject:number|null=null; gradeStudentId:number|null=null; gradeSubjectId:number|null=null; gradeScore:number|null=null;
-  peopleSearch=''; peopleRole='all'; peopleClass:number|null=null; peopleSort='name';
+  peopleSearch=''; peopleClass:number|null=null; peopleSort='name';
+  teacherSearch=''; teacherClass:number|null=null; fileSearch='';
   homeworkClassId:number|null=null; homeworkSubjectId:number|null=null; homeworkTitle=''; homeworkDue='';
   homeworkSearch=''; homeworkFilter:number|null=null;
   annTitle=''; annBody=''; annAudience='all'; annSearch=''; annFilter='all-filter';
@@ -51,7 +53,8 @@ export class PrincipalComponent implements OnInit {
     return [
       {id:'attendance',label:'حضور امروز',icon:'✓',badge:this.data.today.absent+this.data.today.unrecorded},
       {id:'grades',label:'عملکرد آموزشی',icon:'٪',badge:this.below10Count},
-      {id:'people',label:'افراد',icon:'◉',badge:0},
+      {id:'students',label:'دانش‌آموزان',icon:'◉',badge:0},
+      {id:'teachers',label:'معلم‌ها',icon:'✎',badge:0},
       {id:'homework',label:'تکلیف نزدیک',icon:'▤',badge:this.dueSoon.length},
       {id:'news',label:'اطلاعیه',icon:'✉',badge:0},
       {id:'reports',label:'هشدارها',icon:'!',badge:this.atRisk.length},
@@ -133,26 +136,39 @@ export class PrincipalComponent implements OnInit {
       .map(x=>({...x,percent:Math.round(x.count/total*100)}));
   }
   get filteredGrades(){return (this.data?.grades??[]).filter(g=>this.gradeSubject===null||g.subjectId===this.gradeSubject)}
-  get filteredPeople():Person[]{
+  get filteredStudents():Person[]{
     if(!this.data)return[]; const term=this.peopleSearch.trim().toLowerCase();
-    const students:Person[]=this.data.students.map(s=>{const st=this.studentStats(s.userId);return{
+    let rows:Person[]=this.data.students.map(s=>{const st=this.studentStats(s.userId);return{
       id:s.userId,name:s.name,role:'student',meta:`${s.className} · کد ${s.studentCode}`,detail:'',risk:st.risk,average:st.average,absent:st.absent}});
-    const others:Person[]=this.data.directory.filter(u=>u.role==='teacher'||u.role==='parent').map(u=>({
-      id:u.id,name:u.name,role:u.role,meta:u.username?`نام کاربری ${u.username}`:(u.phone??''),
-      detail:u.role==='teacher'?`کلاس‌ها: ${u.classNames.join('، ')||'ثبت نشده'}`:`فرزند: ${u.childNames.join('، ')||'ثبت نشده'}`,
-      risk:0,average:0,absent:0}));
-    let rows=[...students,...others].filter(p=>{
-      const roleOk=this.peopleRole==='all'||p.role===this.peopleRole;
-      const classOk=this.peopleClass===null||(p.role==='student'&&this.data!.students.find(s=>s.userId===p.id)?.classId===this.peopleClass)
-        ||(p.role==='teacher'&&this.data!.directory.find(u=>u.id===p.id)?.classIds.includes(this.peopleClass!));
-      const text=`${p.name} ${p.meta} ${p.detail}`.toLowerCase();
-      return roleOk&&classOk&&(!term||text.includes(term));
+    rows=rows.filter(p=>{
+      const classOk=this.peopleClass===null||this.data!.students.find(s=>s.userId===p.id)?.classId===this.peopleClass;
+      return classOk&&(!term||`${p.name} ${p.meta}`.toLowerCase().includes(term));
     });
     if(this.peopleSort==='risk')rows.sort((a,b)=>b.risk-a.risk);
     else if(this.peopleSort==='average')rows.sort((a,b)=>(a.average||99)-(b.average||99));
     else if(this.peopleSort==='absent')rows.sort((a,b)=>b.absent-a.absent);
     else rows.sort((a,b)=>a.name.localeCompare(b.name,'fa'));
     return rows;
+  }
+  get teachers(){
+    if(!this.data)return[]; const term=this.teacherSearch.trim().toLowerCase();
+    return this.data.directory.filter(u=>u.role==='teacher')
+      .filter(u=>(this.teacherClass===null||u.classIds.includes(this.teacherClass))
+        &&(!term||`${u.name} ${u.username??''} ${u.classNames.join(' ')}`.toLowerCase().includes(term)))
+      .map(u=>{
+        const classStudents=this.data!.students.filter(s=>u.classIds.includes(s.classId));
+        const ids=new Set(classStudents.map(s=>s.userId));
+        const todayRows=this.data!.attendance.filter(a=>a.date===todayIso()&&ids.has(a.studentId));
+        return {...u,studentCount:classStudents.length,
+          average:this.average(this.data!.grades.filter(g=>ids.has(g.studentId)).map(g=>g.score)),
+          presentToday:todayRows.filter(a=>a.status==='present').length,
+          absentToday:todayRows.filter(a=>a.status==='absent').length,
+          homeworkCount:this.data!.homework.filter(h=>u.classIds.includes(h.classId)).length};
+      }).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
+  }
+  get fileStudents(){
+    const term=this.fileSearch.trim().toLowerCase();
+    return (this.data?.students??[]).filter(s=>!term||`${s.name} ${s.className} ${s.studentCode}`.toLowerCase().includes(term));
   }
   get dueSoon(){const t=todayIso();return (this.data?.homework??[]).filter(h=>h.dueDate>=t&&this.dayDiff(h.dueDate)<=1)}
   get overdueHomework(){return (this.data?.homework??[]).filter(h=>h.dueDate<todayIso())}
@@ -179,9 +195,9 @@ export class PrincipalComponent implements OnInit {
       error:e=>{this.loading=false;this.error=errorMessage(e,'بارگذاری پنل مدیر انجام نشد.')}});
   }
   go(section:string){this.section=section;window.scrollTo({top:0,behavior:'smooth'})}
-  openClass(classId:number){this.peopleClass=classId;this.peopleRole='student';this.go('people')}
-  openStudent(id:number){this.selectedStudent=this.data?.students.find(s=>s.userId===id)??null}
-  closeStudent(){this.selectedStudent=null}
+  openClass(classId:number){this.peopleClass=classId;this.go('students')}
+  openStudent(id:number){this.selectedStudent=this.data?.students.find(s=>s.userId===id)??null;if(this.selectedStudent)this.go('student-file')}
+  closeStudent(){this.go('students')}
   studentStats(id:number):StudentStat{
     const attendance=(this.data?.attendance??[]).filter(a=>a.studentId===id);
     const grades=(this.data?.grades??[]).filter(g=>g.studentId===id);
@@ -236,7 +252,9 @@ export class PrincipalComponent implements OnInit {
   studentName(id:number){return this.data?.students.find(s=>s.userId===id)?.name??'—'}
   studentClass(id:number){return this.data?.students.find(s=>s.userId===id)?.className??'—'}
   studentGrades(id:number){return (this.data?.grades??[]).filter(g=>g.studentId===id)}
-  studentParents(id:number){return (this.data?.directory??[]).filter(u=>u.role==='parent'&&u.childIds.includes(id)).map(u=>u.name).join('، ')}
+  studentParents(id:number){return (this.data?.directory??[]).filter(u=>u.role==='parent'&&u.childIds.includes(id))}
+  studentAttendance(id:number){return (this.data?.attendance??[]).filter(a=>a.studentId===id).sort((a,b)=>b.date.localeCompare(a.date))}
+  attendanceLabel(status:AttendanceStatus){return STATUS_LABEL[status]}
   studentHomework(student:StudentRow):HomeworkRow[]{return (this.data?.homework??[]).filter(h=>h.classId===student.classId)}
   roleLabel(role:Role){return {principal:'مدیر',teacher:'معلم',student:'دانش‌آموز',parent:'والدین'}[role]}
   audienceLabel(a:string){return {all:'همه',principal:'مدیر',teacher:'معلم‌ها',student:'دانش‌آموزان',parent:'والدین'}[a]??a}
@@ -248,8 +266,8 @@ export class PrincipalComponent implements OnInit {
     (this.data?.attendance??[]).map(a=>[this.studentName(a.studentId),this.studentClass(a.studentId),a.date,STATUS_LABEL[a.status]]))}
   exportGrades(){this.download('grades.csv',['دانش‌آموز','کلاس','درس','نمره','تاریخ'],
     (this.data?.grades??[]).map(g=>[this.studentName(g.studentId),this.studentClass(g.studentId),g.subjectName,g.score,g.recordedAt]))}
-  exportPeople(){this.download('people.csv',['نام','نقش','اطلاعات','جزئیات'],
-    this.filteredPeople.map(p=>[p.name,this.roleLabel(p.role),p.meta,p.detail]))}
+  exportPeople(){this.download('students.csv',['نام','کلاس و کد','میانگین','غیبت'],
+    this.filteredStudents.map(p=>[p.name,p.meta,p.average.toFixed(2),p.absent]))}
   exportStudents(){this.download('students-report.csv',['دانش‌آموز','کلاس','کد','وضعیت امروز','میانگین','غیبت','تأخیر','هشدار'],
     (this.data?.students??[]).map(s=>{const st=this.studentStats(s.userId);return[s.name,s.className,s.studentCode,this.statusText(s.userId),st.average.toFixed(2),st.absent,st.late,st.reasons.join(' - ')]}))}
   saveSettings(){localStorage.setItem('principal-settings',JSON.stringify({compact:this.compact,highContrast:this.highContrast,showAlerts:this.showAlerts}))}

@@ -34,7 +34,7 @@
           </article>
           <article class="kpi"><span>دانش‌آموز</span><strong>{{ fa(data.counts.students) }}</strong><small>{{ fa(data.counts.classes) }} کلاس فعال</small></article>
           <article class="kpi"><span>میانگین مدرسه</span><strong>{{ faScore(schoolAverage) }}</strong><small>از {{ fa(data.grades.length) }} نمره ثبت‌شده</small></article>
-          <article class="kpi"><span>معلم / والد</span><strong>{{ fa(data.counts.teachers) }} / {{ fa(data.counts.parents) }}</strong><small>حساب ثبت‌شده در سامانه</small></article>
+          <article class="kpi"><span>معلم</span><strong>{{ fa(data.counts.teachers) }}</strong><small>معلم ثبت‌شده در سامانه</small></article>
           <article class="kpi alert-kpi"><span>نیازمند پیگیری</span><strong>{{ fa(atRisk.length) }}</strong><small>دانش‌آموز در فهرست هشدار</small></article>
         </div>
 
@@ -152,27 +152,100 @@
         <tbody><tr *ngFor="let grade of filteredGrades.slice(0,80)"><td>{{studentName(grade.studentId)}}</td><td>{{studentClass(grade.studentId)}}</td><td>{{grade.subjectName}}</td><td><b [class.danger-text]="grade.score<10">{{faScore(grade.score)}}</b></td><td>{{shortDate(grade.recordedAt)}}</td></tr></tbody></table></div>
       </section>
 
-      <!-- PEOPLE -->
-      <section *ngIf="section==='people'" class="stack">
-        <div class="section-head"><div><h2>افراد مدرسه</h2><p>دانش‌آموز، معلم و والد؛ جستجو، فیلتر و پرونده سریع.</p></div>
+      <!-- STUDENTS -->
+      <section *ngIf="section==='students'" class="stack">
+        <div class="section-head"><div><h2>دانش‌آموزان</h2><p>جستجو، فیلتر کلاس و ورود به پرونده کامل هر دانش‌آموز.</p></div>
         <button class="btn btn-ghost btn-small" (click)="exportPeople()">خروجی CSV</button></div>
         <div class="toolbar panel">
-          <div class="field"><label>جستجو</label><input type="search" [(ngModel)]="peopleSearch" placeholder="نام، کد، نام کاربری یا موبایل"></div>
-          <div class="field"><label>نقش</label><select [(ngModel)]="peopleRole"><option value="all">همه</option><option value="student">دانش‌آموز</option><option value="teacher">معلم</option><option value="parent">والدین</option></select></div>
+          <div class="field"><label>جستجو</label><input type="search" [(ngModel)]="peopleSearch" placeholder="نام یا کد دانش‌آموز"></div>
           <div class="field"><label>کلاس</label><select [(ngModel)]="peopleClass"><option [ngValue]="null">همه کلاس‌ها</option><option *ngFor="let c of data.classes" [ngValue]="c.id">{{c.name}}</option></select></div>
           <div class="field"><label>مرتب‌سازی</label><select [(ngModel)]="peopleSort"><option value="name">نام</option><option value="risk">بیشترین هشدار</option><option value="average">کمترین میانگین</option><option value="absent">بیشترین غیبت</option></select></div>
         </div>
         <div class="people-grid">
-          <article *ngFor="let person of filteredPeople" class="person-card" [class.risk]="person.risk>0">
-            <div class="person-top"><span class="avatar">{{initialsOf(person.name)}}</span><div><strong>{{person.name}}</strong><small>{{roleLabel(person.role)}} · {{person.meta}}</small></div><span *ngIf="person.risk" class="risk-badge">{{fa(person.risk)}} هشدار</span></div>
-            <div class="person-metrics" *ngIf="person.role==='student'">
-              <span>امروز<b>{{statusText(person.id)}}</b></span><span>میانگین<b>{{faScore(person.average)}}</b></span><span>غیبت<b>{{fa(person.absent)}}</b></span>
-            </div>
-            <p *ngIf="person.role!=='student'" class="muted">{{person.detail || 'اطلاعات تکمیلی ثبت نشده است.'}}</p>
-            <button *ngIf="person.role==='student'" class="btn btn-ghost btn-small" (click)="openStudent(person.id)">پرونده دانش‌آموز</button>
+          <article *ngFor="let person of filteredStudents" class="person-card" [class.risk]="person.risk>0">
+            <div class="person-top"><span class="avatar">{{initialsOf(person.name)}}</span><div><strong>{{person.name}}</strong><small>{{person.meta}}</small></div><span *ngIf="person.risk" class="risk-badge">{{fa(person.risk)}} هشدار</span></div>
+            <div class="person-metrics"><span>امروز<b>{{statusText(person.id)}}</b></span><span>میانگین<b>{{faScore(person.average)}}</b></span><span>غیبت<b>{{fa(person.absent)}}</b></span></div>
+            <button class="btn btn-primary btn-small btn-block" (click)="openStudent(person.id)">پرونده کامل دانش‌آموز</button>
           </article>
         </div>
-        <div *ngIf="!filteredPeople.length" class="panel empty">شخصی با این فیلتر پیدا نشد.</div>
+        <div *ngIf="!filteredStudents.length" class="panel empty">دانش‌آموزی با این فیلتر پیدا نشد.</div>
+      </section>
+
+      <!-- TEACHERS -->
+      <section *ngIf="section==='teachers'" class="stack">
+        <div class="section-head"><div><h2>معلم‌ها</h2><p>کلاس‌های هر معلم، وضعیت امروز کلاس، میانگین و تکلیف‌ها.</p></div></div>
+        <div class="kpi-grid small">
+          <article class="kpi"><span>همه معلم‌ها</span><strong>{{fa(data.counts.teachers)}}</strong></article>
+          <article class="kpi"><span>کلاس فعال</span><strong>{{fa(data.counts.classes)}}</strong></article>
+          <article class="kpi"><span>دانش‌آموز زیر پوشش</span><strong>{{fa(data.counts.students)}}</strong></article>
+          <article class="kpi"><span>تکلیف ثبت‌شده</span><strong>{{fa(data.homework.length)}}</strong></article>
+        </div>
+        <div class="toolbar panel">
+          <div class="field"><label>جستجو</label><input type="search" [(ngModel)]="teacherSearch" placeholder="نام معلم یا کلاس"></div>
+          <div class="field"><label>کلاس</label><select [(ngModel)]="teacherClass"><option [ngValue]="null">همه کلاس‌ها</option><option *ngFor="let c of data.classes" [ngValue]="c.id">{{c.name}}</option></select></div>
+        </div>
+        <div class="people-grid">
+          <article *ngFor="let teacher of teachers" class="person-card teacher-card">
+            <div class="person-top"><span class="avatar">{{initialsOf(teacher.name)}}</span><div><strong>{{teacher.name}}</strong><small>معلم · {{teacher.username || 'بدون نام کاربری'}}</small></div></div>
+            <p class="teacher-classes">کلاس‌ها: <b>{{teacher.classNames.join('، ') || 'ثبت نشده'}}</b></p>
+            <div class="person-metrics"><span>دانش‌آموز<b>{{fa(teacher.studentCount)}}</b></span><span>حاضر امروز<b>{{fa(teacher.presentToday)}}</b></span><span>میانگین کلاس<b>{{faScore(teacher.average)}}</b></span></div>
+            <div class="person-metrics"><span>غایب امروز<b>{{fa(teacher.absentToday)}}</b></span><span>تکلیف<b>{{fa(teacher.homeworkCount)}}</b></span><span>کلاس<b>{{fa(teacher.classIds.length)}}</b></span></div>
+            <button *ngIf="teacher.classIds.length" class="btn btn-ghost btn-small btn-block" (click)="openClass(teacher.classIds[0])">دیدن دانش‌آموزان کلاس</button>
+          </article>
+        </div>
+        <div *ngIf="!teachers.length" class="panel empty">معلمی با این فیلتر پیدا نشد.</div>
+      </section>
+
+      <!-- STUDENT FILE -->
+      <section *ngIf="section==='student-file'" class="stack student-file">
+        <div class="section-head"><div><h2>پرونده دانش‌آموز</h2><p>پرونده کامل و جدا؛ والدین فقط در همین بخش نمایش داده می‌شوند.</p></div>
+        <button *ngIf="selectedStudent" class="btn btn-ghost btn-small" (click)="closeStudent()">بازگشت به دانش‌آموزان</button></div>
+        <div class="toolbar panel">
+          <div class="field"><label>انتخاب دانش‌آموز</label><input type="search" [(ngModel)]="fileSearch" placeholder="جستجوی نام، کلاس یا کد"></div>
+          <div class="field"><label>پرونده</label><select [ngModel]="selectedStudent?.userId ?? null" (ngModelChange)="openStudent($event)"><option [ngValue]="null">انتخاب کنید</option><option *ngFor="let s of fileStudents" [ngValue]="s.userId">{{s.name}} · {{s.className}} · کد {{fa(s.studentCode)}}</option></select></div>
+        </div>
+        <div *ngIf="!selectedStudent" class="panel empty file-empty"><strong>یک دانش‌آموز انتخاب کنید</strong><span>حضور، نمره، تکلیف، هشدار و اطلاعات تماس والدین در پرونده کامل او دیده می‌شود.</span></div>
+        <ng-container *ngIf="selectedStudent">
+          <article class="panel student-hero">
+            <span class="avatar big">{{initialsOf(selectedStudent.name)}}</span>
+            <div><h2>{{selectedStudent.name}}</h2><p class="muted">{{selectedStudent.className}} · کد دانش‌آموزی {{fa(selectedStudent.studentCode)}}</p>
+            <div class="file-tags"><span>امروز: {{statusText(selectedStudent.userId)}}</span><span *ngIf="studentStats(selectedStudent.userId).risk" class="risk-badge">{{fa(studentStats(selectedStudent.userId).risk)}} هشدار فعال</span><span *ngIf="!studentStats(selectedStudent.userId).risk">بدون هشدار فعال</span></div></div>
+            <button class="btn btn-ghost btn-small" (click)="printReport()">چاپ پرونده</button>
+          </article>
+          <div class="kpi-grid small">
+            <article class="kpi"><span>میانگین</span><strong>{{faScore(studentStats(selectedStudent.userId).average)}}</strong><small>{{fa(studentGrades(selectedStudent.userId).length)}} نمره ثبت‌شده</small></article>
+            <article class="kpi"><span>حاضر ۳۰ روز</span><strong>{{fa(studentStats(selectedStudent.userId).present)}}</strong></article>
+            <article class="kpi"><span>غیبت ۳۰ روز</span><strong>{{fa(studentStats(selectedStudent.userId).absent)}}</strong></article>
+            <article class="kpi"><span>تأخیر ۳۰ روز</span><strong>{{fa(studentStats(selectedStudent.userId).late)}}</strong></article>
+          </div>
+          <article class="panel file-alerts"><div class="panel-head"><div><h2>هشدار و پیگیری</h2><p>مواردی که مدیر باید دنبال کند</p></div></div>
+            <div *ngIf="studentStats(selectedStudent.userId).reasons.length" class="alert-list"><span *ngFor="let reason of studentStats(selectedStudent.userId).reasons">⚠ {{reason}}</span></div>
+            <div *ngIf="!studentStats(selectedStudent.userId).reasons.length" class="empty">هشدار فعالی برای این دانش‌آموز نیست.</div>
+          </article>
+          <div class="grid-2">
+            <article class="panel"><div class="panel-head"><div><h2>والدین و تماس</h2><p>اطلاعات تماس فقط داخل پرونده دانش‌آموز</p></div></div>
+              <div *ngFor="let parent of studentParents(selectedStudent.userId)" class="parent-row">
+                <span class="avatar small">{{initialsOf(parent.name)}}</span><span><strong>{{parent.name}}</strong><small>{{parent.phone ? fa(parent.phone) : 'شماره تماس ثبت نشده'}}</small></span>
+                <a *ngIf="parent.phone" class="btn btn-primary btn-small" [href]="'tel:'+parent.phone">تماس</a>
+              </div>
+              <div *ngIf="!studentParents(selectedStudent.userId).length" class="empty">والدی برای این دانش‌آموز ثبت نشده است.</div>
+            </article>
+            <article class="panel"><div class="panel-head"><div><h2>نمره‌ها</h2><p>همه نمره‌های ثبت‌شده</p></div><button class="link-btn" (click)="go('grades')">تحلیل نمره‌ها</button></div>
+              <div *ngFor="let grade of studentGrades(selectedStudent.userId)" class="rank-row"><span><strong>{{grade.subjectName}}</strong><small>{{jalali(grade.recordedAt)}}</small></span><strong [class.danger-text]="grade.score<10">{{faScore(grade.score)}}</strong></div>
+              <div *ngIf="!studentGrades(selectedStudent.userId).length" class="empty">نمره‌ای ثبت نشده است.</div>
+            </article>
+          </div>
+          <div class="grid-2">
+            <article class="panel"><div class="panel-head"><div><h2>سابقه حضور و غیاب</h2><p>۳۰ روز اخیر</p></div><button class="link-btn" (click)="go('attendance')">مدیریت حضور</button></div>
+              <div class="attendance-history"><div *ngFor="let row of studentAttendance(selectedStudent.userId).slice(0,30)" class="rank-row"><span>{{jalali(row.date)}}</span><strong>{{attendanceLabel(row.status)}}</strong></div></div>
+              <div *ngIf="!studentAttendance(selectedStudent.userId).length" class="empty">سابقه حضوری ثبت نشده است.</div>
+            </article>
+            <article class="panel"><div class="panel-head"><div><h2>تکلیف‌های کلاس</h2><p>تکلیف‌های {{selectedStudent.className}}</p></div><button class="link-btn" (click)="go('homework')">همه تکلیف‌ها</button></div>
+              <div *ngFor="let hw of studentHomework(selectedStudent)" class="event-row"><span class="date-badge">{{shortDate(hw.dueDate)}}</span><span><strong>{{hw.title}}</strong><small>{{hw.subjectName}} · تحویل {{jalali(hw.dueDate)}} · {{relative(hw.dueDate)}}</small></span></div>
+              <div *ngIf="!studentHomework(selectedStudent).length" class="empty">تکلیفی برای کلاس ثبت نشده است.</div>
+            </article>
+          </div>
+        </ng-container>
       </section>
 
       <!-- HOMEWORK -->
@@ -260,7 +333,7 @@
         <div class="section-head"><div><h2>تنظیمات و پروفایل مدیر</h2><p>ترجیحات نمایش این دستگاه و اطلاعات حساب.</p></div></div>
         <div class="grid-2">
           <article class="panel profile-card"><span class="avatar big">{{initialsOf(userName)}}</span><h2>{{userName}}</h2><p class="muted">مدیر مدرسه · نام کاربری {{username}}</p>
-            <div class="report-grid"><span>دانش‌آموز<b>{{fa(data.counts.students)}}</b></span><span>کلاس<b>{{fa(data.counts.classes)}}</b></span><span>معلم<b>{{fa(data.counts.teachers)}}</b></span><span>والد<b>{{fa(data.counts.parents)}}</b></span></div>
+            <div class="report-grid"><span>دانش‌آموز<b>{{fa(data.counts.students)}}</b></span><span>کلاس<b>{{fa(data.counts.classes)}}</b></span><span>معلم<b>{{fa(data.counts.teachers)}}</b></span><span>درس<b>{{fa(data.subjects.length)}}</b></span></div>
           </article>
           <article class="panel settings-card"><h2>نمایش پنل</h2>
             <label class="switch-row"><span><strong>حالت فشرده</strong><small>فاصله کمتر برای دیدن اطلاعات بیشتر</small></span><input type="checkbox" [(ngModel)]="compact" (ngModelChange)="saveSettings()"></label>
@@ -275,22 +348,4 @@
     </ng-container>
   </div>
 
-  <div class="drawer-backdrop" *ngIf="selectedStudent" (click)="closeStudent()"></div>
-  <aside class="student-drawer" *ngIf="selectedStudent" aria-label="پرونده دانش‌آموز">
-    <button class="drawer-close" type="button" (click)="closeStudent()" aria-label="بستن">×</button>
-    <span class="avatar big">{{initialsOf(selectedStudent.name)}}</span>
-    <h2>{{selectedStudent.name}}</h2><p class="muted">{{selectedStudent.className}} · کد {{fa(selectedStudent.studentCode)}}</p>
-    <div class="report-grid">
-      <span>وضعیت امروز<b>{{statusText(selectedStudent.userId)}}</b></span>
-      <span>میانگین<b>{{faScore(studentStats(selectedStudent.userId).average)}}</b></span>
-      <span>غیبت ۳۰ روز<b>{{fa(studentStats(selectedStudent.userId).absent)}}</b></span>
-      <span>تأخیر<b>{{fa(studentStats(selectedStudent.userId).late)}}</b></span>
-    </div>
-    <h3>نمره‌ها</h3>
-    <div *ngFor="let grade of studentGrades(selectedStudent.userId)" class="rank-row"><span>{{grade.subjectName}}</span><strong>{{faScore(grade.score)}}</strong></div>
-    <h3>والدین</h3><p>{{studentParents(selectedStudent.userId) || 'والدی ثبت نشده است.'}}</p>
-    <h3>تکلیف‌های کلاس</h3>
-    <div *ngFor="let hw of studentHomework(selectedStudent)" class="event-row"><span class="date-badge">{{shortDate(hw.dueDate)}}</span><span><strong>{{hw.title}}</strong><small>{{hw.subjectName}} · {{relative(hw.dueDate)}}</small></span></div>
-    <button class="btn btn-primary btn-block" (click)="go('attendance'); closeStudent()">بررسی حضور و غیاب</button>
-  </aside>
 </app-shell>
