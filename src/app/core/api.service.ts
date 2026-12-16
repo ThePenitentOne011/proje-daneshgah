@@ -27,16 +27,34 @@ export class ApiService {
     return this.http.get<{ ok: boolean }>('/api/health');
   }
 
-  login(username: string, password: string): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>('/api/auth/login', { username, password });
+  captcha(): Observable<{ captchaToken: string; captchaImage: string }> {
+    return this.http.get<{ captchaToken: string; captchaImage: string }>(
+      '/api/auth/login?captcha=1',
+    );
+  }
+
+  login(
+    username: string,
+    password: string,
+    captchaToken: string,
+    captchaAnswer: string,
+  ): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>('/api/auth/login', {
+      username,
+      password,
+      captchaToken,
+      captchaAnswer,
+    });
   }
 
   requestOtp(
     phone: string,
+    captchaToken: string,
+    captchaAnswer: string,
   ): Observable<{ otpToken: string; demoCode: string; message: string }> {
     return this.http.post<{ otpToken: string; demoCode: string; message: string }>(
       '/api/auth/otp',
-      { phone },
+      { phone, captchaToken, captchaAnswer },
     );
   }
 

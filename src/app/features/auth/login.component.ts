@@ -112,6 +112,25 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
 
         <div *ngIf="error" class="error-box" role="alert">{{ error }}</div>
 
+        <ng-template #captchaField>
+          <div class="field captcha-field">
+            <label for="captcha-answer">کد امنیتی</label>
+            <div class="captcha-row">
+              <img *ngIf="captchaImage" class="captcha-image" [src]="captchaImage"
+                alt="تصویر کد امنیتی" width="200" height="60" />
+              <button type="button" class="captcha-refresh" [disabled]="captchaBusy"
+                aria-label="گرفتن کد امنیتی تازه" (click)="refreshCaptcha()">
+                {{ captchaBusy ? '…' : 'کد تازه' }}
+              </button>
+            </div>
+            <input id="captcha-answer" name="captchaAnswer" class="ltr" autocomplete="off"
+              autocapitalize="characters" spellcheck="false" maxlength="5"
+              aria-describedby="captcha-hint" placeholder="حروف و عددهای تصویر"
+              [(ngModel)]="captchaAnswer" required />
+            <span class="hint" id="captcha-hint">حروف و عددهای داخل تصویر را وارد کنید. اگر خوانا نیست، «کد تازه» را بزنید.</span>
+          </div>
+        </ng-template>
+
         <form *ngIf="selectedRole !== 'parent'" (ngSubmit)="loginStaff()" novalidate>
           <div class="field">
             <label for="username">نام کاربری</label>
@@ -127,6 +146,7 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
             </div>
             <span class="hint" *ngIf="capsOn">Caps Lock روشن است.</span>
           </div>
+          <ng-container *ngTemplateOutlet="captchaField"></ng-container>
           <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy">
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
             {{ busy ? 'در حال ورود' : 'ورود' }}
@@ -140,6 +160,7 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
               placeholder="09xxxxxxxxx" [(ngModel)]="phone" required />
             <span class="hint">شماره باید با ۰۹ شروع شود و ۱۱ رقم باشد.</span>
           </div>
+          <ng-container *ngTemplateOutlet="captchaField"></ng-container>
           <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy">
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
             {{ busy ? 'در حال ارسال' : 'دریافت کد تایید' }}
@@ -161,6 +182,7 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
             {{ busy ? 'در حال بررسی' : 'تایید و ورود' }}
           </button>
+          <ng-container *ngTemplateOutlet="captchaField"></ng-container>
           <button type="button" class="btn btn-ghost btn-block login-resend"
             [disabled]="busy || resendIn > 0" (click)="requestOtp()">
             {{ resendIn > 0 ? 'ارسال دوباره تا ' + resendIn + ' ثانیه دیگر' : 'ارسال دوباره کد' }}
@@ -203,33 +225,60 @@ export class LoginComponent implements OnInit {
   demoCode = '';
   otpDigits = ['', '', '', ''];
   resendIn = 0;
+  captchaToken = '';
+  captchaImage = '';
+  captchaAnswer = '';
+  captchaBusy = false;
   private resendTimer: number | null = null;
 
-  ngOnInit(): void { this.api.warmup().subscribe({ error: () => undefined }); }
+  ngOnInit(): void {
+    this.api.warmup().subscribe({ error: () => undefined });
+    this.refreshCaptcha();
+  }
+  refreshCaptcha(): void {
+    this.captchaBusy = true;
+    this.api.captcha().subscribe({
+      next: (response) => {
+        this.captchaBusy = false;
+        this.captchaToken = response.captchaToken;
+        this.captchaImage = response.captchaImage;
+        this.captchaAnswer = '';
+      },
+      error: () => { this.captchaBusy = false; },
+    });
+  }
+  private captchaReady(): boolean {
+    if (this.captchaToken && this.captchaAnswer.trim()) return true;
+    this.error = 'کد امنیتی را وارد کنید.';
+    if (!this.captchaToken) this.refreshCaptcha();
+    return false;
+  }
   selectRole(id: RoleId): void { this.selectedRole = id; this.error = ''; }
   trackIndex(index: number): number { return index; }
   checkCaps(event: KeyboardEvent): void { this.capsOn = event.getModifierState?.('CapsLock') ?? false; }
 
   loginStaff(): void {
     if (!this.username.trim() || !this.password) { this.error = 'نام کاربری و رمز عبور را وارد کنید.'; return; }
+    if (!this.captchaReady()) return;
     this.busy = true; this.error = '';
-    this.api.login(this.username.trim(), this.password).subscribe({
+    this.api.login(this.username.trim(), this.password, this.captchaToken, this.captchaAnswer.trim()).subscribe({
       next: (response) => this.finishLogin(response.token, response.user),
-      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ورود انجام نشد. دوباره تلاش کنید.'); },
+      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ورود انجام نشد. دوباره تلاش کنید.'); this.refreshCaptcha(); },
     });
   }
 
   requestOtp(): void {
     const phone = this.normalizePhone(this.phone);
     if (!/^09\d{9}$/.test(phone)) { this.error = 'شماره موبایل را با ۰۹ شروع کنید و ۱۱ رقم وارد کنید.'; return; }
+    if (!this.captchaReady()) return;
     this.phone = phone; this.busy = true; this.error = '';
-    this.api.requestOtp(phone).subscribe({
+    this.api.requestOtp(phone, this.captchaToken, this.captchaAnswer.trim()).subscribe({
       next: (response) => {
         this.busy = false; this.otpToken = response.otpToken; this.demoCode = response.demoCode;
-        this.otpDigits = ['', '', '', '']; this.startResendTimer();
+        this.otpDigits = ['', '', '', '']; this.startResendTimer(); this.refreshCaptcha();
         window.setTimeout(() => this.focusOtp(0), 60);
       },
-      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ارسال کد انجام نشد. دوباره تلاش کنید.'); },
+      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ارسال کد انجام نشد. دوباره تلاش کنید.'); this.refreshCaptcha(); },
     });
   }
 

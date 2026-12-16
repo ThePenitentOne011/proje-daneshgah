@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { issueOtp, issueToken, verifyOtp } from '../_lib/auth';
+import { issueOtp, issueToken, verifyCaptcha, verifyOtp } from '../_lib/auth';
 import { bodyOf, fail, methodGuard, send } from '../_lib/http';
 import { getStore } from '../_lib/store';
 import { toPublicUser } from '../_lib/types';
@@ -31,6 +31,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const otpToken = typeof body.otpToken === 'string' ? body.otpToken : '';
 
   if (!code) {
+    const captchaToken = typeof body.captchaToken === 'string' ? body.captchaToken : '';
+    const captchaAnswer = typeof body.captchaAnswer === 'string' ? body.captchaAnswer : '';
+    if (!verifyCaptcha(captchaToken, captchaAnswer)) {
+      fail(res, 400, 'کد امنیتی درست نیست یا منقضی شده است. کد تازه را وارد کنید.');
+      return;
+    }
     const issued = issueOtp(phone);
     send(res, 200, {
       otpToken: issued.token,
