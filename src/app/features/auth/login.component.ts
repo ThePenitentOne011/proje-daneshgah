@@ -17,84 +17,83 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
     <main class="login-page">
       <section class="login-card" aria-label="ورود به سامانه مدیریت مدرسه">
         <div class="scene-wrap" [attr.data-scene]="selectedRole" aria-hidden="true">
-          <svg class="school-art" viewBox="0 0 520 220" role="img">
+          <svg class="school-art" viewBox="0 0 520 220" role="img" aria-label="تصویر واحد مدرسه ایرانی">
             <defs>
               <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stop-color="#dff2f2"/><stop offset="1" stop-color="#f7ead2"/>
               </linearGradient>
+              <clipPath id="school-frame"><rect width="520" height="220" rx="24"/></clipPath>
             </defs>
-            <rect width="520" height="220" rx="24" fill="url(#sky)"/>
-            <circle cx="462" cy="38" r="23" fill="#f4c95d"/>
-            <path d="M0 190 Q130 168 260 188 T520 186 V220 H0Z" fill="#b9dcc6"/>
+            <g clip-path="url(#school-frame)">
+              <!-- One continuous Iranian school. Role selection only moves this camera. -->
+              <g class="school-world">
+                <rect x="-180" y="0" width="1420" height="220" fill="url(#sky)"/>
+                <circle cx="1015" cy="34" r="24" fill="#f4c95d"/>
+                <path d="M-180 192 Q80 172 330 190 T820 188 T1240 190 V220 H-180Z" fill="#b9dcc6"/>
 
-            <!-- Principal: Iranian school management office -->
-            <g *ngIf="selectedRole === 'principal'" class="scene scene-principal">
-              <rect x="58" y="34" width="404" height="154" rx="14" fill="#fff7e8"/>
-              <path d="M58 62 Q260 20 462 62 V34 H58Z" fill="#315c63"/>
-              <rect x="196" y="48" width="128" height="30" rx="8" fill="#ffffff"/>
-              <text x="260" y="69" text-anchor="middle" class="scene-sign">مدیریت مدرسه</text>
-              <rect x="82" y="92" width="76" height="82" rx="8" fill="#8a5a3b"/>
-              <g><rect x="94" y="104" width="12" height="38" fill="#c85d4f"/><rect x="110" y="100" width="12" height="42" fill="#315c63"/><rect x="126" y="106" width="12" height="36" fill="#e3a72f"/><rect x="94" y="150" width="52" height="8" fill="#6b4a35"/></g>
-              <rect x="362" y="88" width="72" height="62" rx="32" fill="#b9d9e8" stroke="#315c63" stroke-width="6"/>
-              <path d="M398 88 V150 M362 119 H434" stroke="#315c63" stroke-width="4"/>
-              <path d="M326 76 V132" stroke="#6b4a35" stroke-width="5" stroke-linecap="round"/>
-              <path d="M326 78 H366 V90 H326Z" fill="#239f40"/><path d="M326 90 H366 V102 H326Z" fill="#ffffff"/><path d="M326 102 H366 V114 H326Z" fill="#da0000"/>
-              <circle cx="260" cy="104" r="19" fill="#d99a6c"/><path d="M238 104 Q260 76 282 104 Q282 88 260 86 Q238 88 238 104" fill="#263238"/>
-              <path d="M232 154 Q236 122 260 122 Q284 122 288 154Z" fill="#315c63"/>
-              <rect x="190" y="150" width="140" height="18" rx="6" fill="#8a5a3b"/><rect x="206" y="168" width="14" height="24" fill="#6b4a35"/><rect x="300" y="168" width="14" height="24" fill="#6b4a35"/>
-              <rect x="232" y="138" width="56" height="14" rx="3" fill="#ffffff"/><path d="M242 145 H278" stroke="#9db8bd" stroke-width="3"/>
-            </g>
+                <!-- Exterior trees and entrance path -->
+                <path d="M28 198 V148" stroke="#6b4a35" stroke-width="9" stroke-linecap="round"/><circle cx="28" cy="126" r="31" fill="#5da878"/>
+                <path d="M1000 198 V148" stroke="#6b4a35" stroke-width="9" stroke-linecap="round"/><circle cx="1000" cy="126" r="31" fill="#5da878"/>
+                <path d="M142 220 L178 198 H226 L262 220Z" fill="#e7d3ae"/>
 
-            <!-- Teacher: inside an Iranian classroom -->
-            <g *ngIf="selectedRole === 'teacher'" class="scene scene-teacher">
-              <rect x="48" y="30" width="424" height="160" rx="14" fill="#fff8ec"/>
-              <rect x="92" y="48" width="252" height="92" rx="10" fill="#315c63"/>
-              <text x="218" y="82" text-anchor="middle" class="board-title">درس امروز</text>
-              <path d="M128 104 H308 M154 122 H282" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".75"/>
-              <path d="M404 48 V104" stroke="#6b4a35" stroke-width="5" stroke-linecap="round"/>
-              <path d="M404 50 H444 V62 H404Z" fill="#239f40"/><path d="M404 62 H444 V74 H404Z" fill="#ffffff"/><path d="M404 74 H444 V86 H404Z" fill="#da0000"/>
-              <circle cx="382" cy="112" r="18" fill="#d99a6c"/><path d="M360 112 Q382 84 404 112 L410 148 H354Z" fill="#263238"/>
-              <path d="M362 176 Q366 140 382 140 Q398 140 402 176Z" fill="#c85d4f"/>
-              <path d="M366 146 L322 112" stroke="#d99a6c" stroke-width="10" stroke-linecap="round"/>
-              <g fill="#8a5a3b"><rect x="92" y="164" width="76" height="14" rx="5"/><rect x="190" y="164" width="76" height="14" rx="5"/><rect x="288" y="164" width="76" height="14" rx="5"/></g>
-              <g><circle cx="130" cy="148" r="13" fill="#d99a6c"/><circle cx="228" cy="148" r="13" fill="#b9774f"/><circle cx="326" cy="148" r="13" fill="#e0aa7e"/><path d="M112 166 Q130 154 148 166Z" fill="#315c63"/><path d="M210 166 Q228 154 246 166Z" fill="#e3a72f"/><path d="M308 166 Q326 154 344 166Z" fill="#5da878"/></g>
-            </g>
+                <!-- One school building, shown as a simple cutaway -->
+                <rect x="78" y="62" width="884" height="138" fill="#fff7e8"/>
+                <path d="M58 68 Q520 4 982 68 L958 88 Q520 34 82 88Z" fill="#315c63"/>
+                <path d="M110 70 Q520 24 930 70" fill="none" stroke="#79b7ad" stroke-width="5" stroke-dasharray="14 10"/>
+                <rect x="438" y="38" width="164" height="34" rx="9" fill="#ffffff"/>
+                <text x="520" y="62" text-anchor="middle" class="scene-sign">مدرسه ایرانی</text>
+                <path d="M520 8 V40" stroke="#6b4a35" stroke-width="5" stroke-linecap="round"/>
+                <path d="M520 10 H566 V21 H520Z" fill="#239f40"/><path d="M520 21 H566 V32 H520Z" fill="#ffffff"/><path d="M520 32 H566 V43 H520Z" fill="#da0000"/>
+                <path d="M78 200 H962" stroke="#d8c3a5" stroke-width="8"/>
+                <path d="M306 82 V200 M714 82 V200" stroke="#d9c7aa" stroke-width="7"/>
 
-            <!-- Student: classroom desks, books and backpack -->
-            <g *ngIf="selectedRole === 'student'" class="scene scene-student">
-              <rect x="48" y="30" width="424" height="160" rx="14" fill="#fff8ec"/>
-              <rect x="142" y="46" width="236" height="76" rx="10" fill="#315c63"/>
-              <text x="260" y="79" text-anchor="middle" class="board-title">کلاس درس</text>
-              <path d="M184 100 H336" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".75"/>
-              <path d="M78 46 V102" stroke="#6b4a35" stroke-width="5" stroke-linecap="round"/>
-              <path d="M78 48 H118 V60 H78Z" fill="#239f40"/><path d="M78 60 H118 V72 H78Z" fill="#ffffff"/><path d="M78 72 H118 V84 H78Z" fill="#da0000"/>
-              <g>
-                <circle cx="150" cy="142" r="17" fill="#d99a6c"/><path d="M126 142 Q150 112 174 142 L178 166 H122Z" fill="#263238"/><path d="M128 184 Q132 160 150 160 Q168 160 172 184Z" fill="#315c63"/>
-                <circle cx="260" cy="142" r="17" fill="#b9774f"/><path d="M238 138 Q260 116 282 138 Q260 126 238 138" fill="#263238"/><path d="M238 184 Q242 160 260 160 Q278 160 282 184Z" fill="#e3a72f"/>
-                <circle cx="370" cy="142" r="17" fill="#e0aa7e"/><path d="M346 142 Q370 112 394 142 L398 166 H342Z" fill="#5b3a29"/><path d="M348 184 Q352 160 370 160 Q388 160 392 184Z" fill="#5da878"/>
+                <!-- Parents area: the school entrance, inside the same image -->
+                <g class="school-area area-parent">
+                  <path d="M164 200 V126 Q202 96 240 126 V200Z" fill="#315c63"/>
+                  <path d="M178 200 V134 Q202 116 226 134 V200Z" fill="#79b7ad"/>
+                  <rect x="104" y="104" width="42" height="50" rx="20" fill="#b9d9e8"/>
+                  <rect x="258" y="104" width="42" height="50" rx="20" fill="#b9d9e8"/>
+                  <text x="202" y="94" text-anchor="middle" class="area-label">ورودی مدرسه</text>
+                  <circle cx="126" cy="144" r="16" fill="#d99a6c"/><path d="M104 144 Q126 114 148 144 L152 176 H100Z" fill="#263238"/><path d="M108 200 Q112 164 126 164 Q140 164 144 200Z" fill="#5da878"/>
+                  <circle cx="166" cy="160" r="12" fill="#b9774f"/><path d="M148 160 Q166 138 184 160 L186 180 H146Z" fill="#263238"/><path d="M152 200 Q155 178 166 178 Q177 178 180 200Z" fill="#e3a72f"/>
+                  <path d="M140 174 L156 180" stroke="#d99a6c" stroke-width="7" stroke-linecap="round"/>
+                  <rect x="184" y="166" width="24" height="32" rx="8" fill="#c85d4f"/>
+                </g>
+
+                <!-- Classroom area: teacher by the board, students at desks -->
+                <g class="school-area area-classroom">
+                  <rect x="338" y="92" width="218" height="72" rx="10" fill="#315c63"/>
+                  <text x="447" y="122" text-anchor="middle" class="board-title">درس امروز</text>
+                  <path d="M376 142 H518 M402 154 H492" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+                  <circle cx="592" cy="116" r="18" fill="#d99a6c"/><path d="M570 116 Q592 88 614 116 L620 150 H564Z" fill="#263238"/>
+                  <path d="M572 182 Q576 144 592 144 Q608 144 612 182Z" fill="#c85d4f"/>
+                  <path d="M576 150 L536 122" stroke="#d99a6c" stroke-width="10" stroke-linecap="round"/>
+                  <g>
+                    <circle cx="386" cy="166" r="15" fill="#d99a6c"/><path d="M364 166 Q386 140 408 166 L411 186 H361Z" fill="#263238"/><path d="M368 198 Q371 178 386 178 Q401 178 404 198Z" fill="#315c63"/>
+                    <circle cx="486" cy="166" r="15" fill="#b9774f"/><path d="M466 162 Q486 142 506 162 Q486 151 466 162" fill="#263238"/><path d="M468 198 Q471 178 486 178 Q501 178 504 198Z" fill="#e3a72f"/>
+                    <circle cx="656" cy="166" r="15" fill="#e0aa7e"/><path d="M634 166 Q656 140 678 166 L681 186 H631Z" fill="#5b3a29"/><path d="M638 198 Q641 178 656 178 Q671 178 674 198Z" fill="#5da878"/>
+                  </g>
+                  <g fill="#8a5a3b"><rect x="340" y="190" width="92" height="13" rx="5"/><rect x="440" y="190" width="92" height="13" rx="5"/><rect x="610" y="190" width="92" height="13" rx="5"/></g>
+                  <g fill="#ffffff"><rect x="368" y="179" width="36" height="11" rx="3"/><rect x="468" y="179" width="36" height="11" rx="3"/><rect x="638" y="179" width="36" height="11" rx="3"/></g>
+                  <rect x="682" y="154" width="28" height="38" rx="11" fill="#c85d4f"/><rect x="690" y="165" width="12" height="16" rx="5" fill="#f2c94c"/>
+                </g>
+
+                <!-- Principal area: management office at the other end -->
+                <g class="school-area area-principal">
+                  <rect x="742" y="92" width="72" height="86" rx="8" fill="#8a5a3b"/>
+                  <g><rect x="754" y="104" width="12" height="38" fill="#c85d4f"/><rect x="770" y="100" width="12" height="42" fill="#315c63"/><rect x="786" y="106" width="12" height="36" fill="#e3a72f"/><rect x="754" y="150" width="52" height="8" fill="#6b4a35"/></g>
+                  <rect x="876" y="92" width="64" height="58" rx="30" fill="#b9d9e8" stroke="#315c63" stroke-width="6"/>
+                  <path d="M908 92 V150 M876 121 H940" stroke="#315c63" stroke-width="4"/>
+                  <rect x="812" y="82" width="58" height="24" rx="7" fill="#ffffff"/>
+                  <text x="841" y="99" text-anchor="middle" class="area-label">مدیریت</text>
+                  <path d="M834 112 V158" stroke="#6b4a35" stroke-width="5" stroke-linecap="round"/>
+                  <path d="M834 114 H870 V125 H834Z" fill="#239f40"/><path d="M834 125 H870 V136 H834Z" fill="#ffffff"/><path d="M834 136 H870 V147 H834Z" fill="#da0000"/>
+                  <circle cx="842" cy="132" r="18" fill="#d99a6c"/><path d="M821 132 Q842 106 863 132 Q863 116 842 114 Q821 116 821 132" fill="#263238"/>
+                  <path d="M816 176 Q820 148 842 148 Q864 148 868 176Z" fill="#315c63"/>
+                  <rect x="782" y="172" width="126" height="17" rx="6" fill="#8a5a3b"/><rect x="798" y="189" width="13" height="18" fill="#6b4a35"/><rect x="874" y="189" width="13" height="18" fill="#6b4a35"/>
+                  <rect x="818" y="160" width="50" height="13" rx="3" fill="#ffffff"/>
+                </g>
               </g>
-              <g fill="#8a5a3b"><rect x="104" y="180" width="92" height="14" rx="5"/><rect x="214" y="180" width="92" height="14" rx="5"/><rect x="324" y="180" width="92" height="14" rx="5"/></g>
-              <g><rect x="132" y="168" width="36" height="12" rx="3" fill="#ffffff"/><rect x="242" y="168" width="36" height="12" rx="3" fill="#ffffff"/><rect x="352" y="168" width="36" height="12" rx="3" fill="#ffffff"/></g>
-              <rect x="432" y="146" width="34" height="44" rx="12" fill="#c85d4f"/><rect x="442" y="158" width="14" height="18" rx="5" fill="#f2c94c"/>
-            </g>
-
-            <!-- Parents: Iranian school entrance with parent and child -->
-            <g *ngIf="selectedRole === 'parent'" class="scene scene-parent">
-              <rect x="132" y="76" width="256" height="112" fill="#fff7e8"/>
-              <path d="M112 82 Q260 18 408 82 L392 98 Q260 48 128 98Z" fill="#315c63"/>
-              <rect x="202" y="66" width="116" height="30" rx="8" fill="#ffffff"/>
-              <text x="260" y="87" text-anchor="middle" class="scene-sign">مدرسه</text>
-              <path d="M232 188 V132 Q260 108 288 132 V188Z" fill="#315c63"/>
-              <g fill="#b9d9e8"><rect x="158" y="112" width="38" height="42" rx="18"/><rect x="324" y="112" width="38" height="42" rx="18"/></g>
-              <path d="M260 42 V78" stroke="#6b4a35" stroke-width="5" stroke-linecap="round"/>
-              <path d="M260 44 H304 V56 H260Z" fill="#239f40"/><path d="M260 56 H304 V68 H260Z" fill="#ffffff"/><path d="M260 68 H304 V80 H260Z" fill="#da0000"/>
-              <path d="M226 220 L248 188 H272 L294 220Z" fill="#e7d3ae"/>
-              <circle cx="196" cy="142" r="16" fill="#d99a6c"/><path d="M174 142 Q196 112 218 142 L222 174 H170Z" fill="#263238"/><path d="M178 196 Q182 162 196 162 Q210 162 214 196Z" fill="#5da878"/>
-              <circle cx="232" cy="158" r="12" fill="#b9774f"/><path d="M214 158 Q232 136 250 158 L252 178 H212Z" fill="#263238"/><path d="M218 196 Q221 174 232 174 Q243 174 246 196Z" fill="#e3a72f"/>
-              <path d="M210 172 L224 178" stroke="#d99a6c" stroke-width="7" stroke-linecap="round"/>
-              <rect x="246" y="164" width="24" height="32" rx="8" fill="#c85d4f"/>
-              <path d="M84 188 V146" stroke="#6b4a35" stroke-width="8" stroke-linecap="round"/><circle cx="84" cy="126" r="28" fill="#5da878"/>
-              <path d="M436 188 V146" stroke="#6b4a35" stroke-width="8" stroke-linecap="round"/><circle cx="436" cy="126" r="28" fill="#5da878"/>
             </g>
           </svg>
           <p class="scene-caption">{{ sceneCaption }}</p>
