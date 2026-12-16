@@ -14,7 +14,6 @@ import {
   GreetingBannerComponent,
   ServiceGridComponent,
 } from '../../shared/lms.component';
-import { MascotComponent } from '../../shared/mascot.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
 import {
   STATUS_LABEL,
@@ -38,7 +37,6 @@ import {
   imports: [
     CommonModule,
     ShellComponent,
-    MascotComponent,
     RevealDirective,
     GreetingBannerComponent,
     ServiceGridComponent,
@@ -119,7 +117,6 @@ import {
           <section *ngIf="section === 'grades'" class="panel" reveal>
             <h2 class="section-title">نمره‌های تو</h2>
             <div *ngIf="subjects.length === 0" class="empty-state">
-              <app-mascot [size]="72"></app-mascot>
               <p>هنوز نمره‌ای ثبت نشده است.</p>
             </div>
             <div *ngFor="let subject of subjects" class="grade-row">
@@ -144,7 +141,6 @@ import {
           <section *ngIf="section === 'homework'" class="stack">
             <h2 class="section-title">تکلیف‌های تو</h2>
             <div *ngIf="homework.length === 0" class="panel empty-state">
-              <app-mascot [size]="72"></app-mascot>
               <p>تکلیف تازه‌ای ثبت نشده است.</p>
             </div>
             <article *ngFor="let item of homework" class="panel" reveal>
@@ -159,7 +155,6 @@ import {
           <section *ngIf="section === 'news'" class="stack">
             <h2 class="section-title">اطلاعیه‌ها</h2>
             <div *ngIf="announcements.length === 0" class="panel empty-state">
-              <app-mascot [size]="72"></app-mascot>
               <p>اطلاعیه تازه‌ای نیست.</p>
             </div>
             <article *ngFor="let item of announcements" class="announcement" reveal>

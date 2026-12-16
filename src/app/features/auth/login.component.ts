@@ -1,12 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, QueryList, ViewChildren, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, QueryList, ViewChildren, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService, errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { ROLE_HOME } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
-import { MascotComponent } from '../../shared/mascot.component';
 
 interface DemoAccount {
   label: string;
@@ -29,11 +28,10 @@ interface Zone {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, MascotComponent],
+  imports: [CommonModule, FormsModule],
   template: `
     <div class="login-wrap">
       <header class="login-head">
-        <app-mascot [size]="64"></app-mascot>
         <div>
           <h1 class="display">سامانه مدیریت مدرسه</h1>
         </div>
@@ -228,7 +226,7 @@ interface Zone {
     </div>
 `,
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   @ViewChildren('otpInput') private otpInputs!: QueryList<
     ElementRef<HTMLInputElement>
   >;
@@ -237,6 +235,10 @@ export class LoginComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
   private toast = inject(ToastService);
+
+  ngOnInit(): void {
+    this.api.warmup().subscribe({ error: () => undefined });
+  }
 
   tab: 'staff' | 'parent' = 'staff';
   zone: ZoneId = 'principal';

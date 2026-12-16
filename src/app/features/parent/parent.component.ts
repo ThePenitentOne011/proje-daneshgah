@@ -16,7 +16,6 @@ import {
   GreetingBannerComponent,
   ServiceGridComponent,
 } from '../../shared/lms.component';
-import { MascotComponent } from '../../shared/mascot.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
 import {
   STATUS_LABEL,
@@ -40,7 +39,6 @@ import {
   imports: [
     CommonModule,
     ShellComponent,
-    MascotComponent,
     RevealDirective,
     GreetingBannerComponent,
     ServiceGridComponent,
@@ -72,7 +70,6 @@ import {
 
         <ng-container *ngIf="!loading && !error">
           <div *ngIf="children.length === 0" class="panel empty-state">
-            <app-mascot [size]="84"></app-mascot>
             <h2>فرزندی برای این حساب ثبت نشده است</h2>
             <p class="muted">برای بررسی، با دفتر مدرسه تماس بگیرید.</p>
           </div>
@@ -152,7 +149,6 @@ import {
             <section *ngIf="section === 'grades'" class="panel" reveal>
               <h2 class="section-title">نمره‌های {{ selected.name }}</h2>
               <div *ngIf="subjects.length === 0" class="empty-state">
-                <app-mascot [size]="72"></app-mascot>
                 <p>هنوز نمره‌ای ثبت نشده است.</p>
               </div>
               <div *ngFor="let subject of subjects" class="grade-row">
@@ -177,7 +173,6 @@ import {
             <section *ngIf="section === 'homework'" class="stack">
               <h2 class="section-title">تکلیف‌های پیش رو</h2>
               <div *ngIf="homework.length === 0" class="panel empty-state">
-                <app-mascot [size]="72"></app-mascot>
                 <p>تکلیف تازه‌ای ثبت نشده است.</p>
               </div>
               <article
@@ -199,7 +194,6 @@ import {
             <section *ngIf="section === 'news'" class="stack">
               <h2 class="section-title">اطلاعیه‌های مدرسه</h2>
               <div *ngIf="announcements.length === 0" class="panel empty-state">
-                <app-mascot [size]="72"></app-mascot>
                 <p>اطلاعیه تازه‌ای نیست.</p>
               </div>
               <article

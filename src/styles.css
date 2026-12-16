@@ -950,7 +950,7 @@ button:disabled {
   font-size: 0.88rem;
 }
 
-.login-art, .mascot-float { display: contents; }
+.login-art { display: contents; }
 .mark, .mark-coral { background: none; }
 
 /* ---------- today, week, attendance ---------- */

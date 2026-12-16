@@ -21,6 +21,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         fail(res, 403, 'این کلاس برای شما ثبت نشده است.');
         return;
       }
+    } else if (auth.role === 'student') {
+      const student = await store.studentById(auth.sub);
+      if (!student || student.classId !== classId) {
+        fail(res, 403, 'به تکلیف‌های این کلاس دسترسی ندارید.');
+        return;
+      }
+    } else if (auth.role === 'parent') {
+      const children = await store.parentChildren(auth.sub);
+      if (!children.some((child) => child.classId === classId)) {
+        fail(res, 403, 'به تکلیف‌های این کلاس دسترسی ندارید.');
+        return;
+      }
     }
     send(res, 200, { homework: await store.homework([classId]) });
     return;

@@ -23,6 +23,10 @@ interface LoginResponse {
 export class ApiService {
   private http = inject(HttpClient);
 
+  warmup(): Observable<{ ok: boolean }> {
+    return this.http.get<{ ok: boolean }>('/api/health');
+  }
+
   login(username: string, password: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>('/api/auth/login', { username, password });
   }

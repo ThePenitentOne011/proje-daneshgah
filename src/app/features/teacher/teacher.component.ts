@@ -17,7 +17,6 @@ import {
   GreetingBannerComponent,
   ServiceGridComponent,
 } from '../../shared/lms.component';
-import { MascotComponent } from '../../shared/mascot.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
 import {
   STATUS_LABEL,
@@ -37,7 +36,6 @@ import {
     CommonModule,
     FormsModule,
     ShellComponent,
-    MascotComponent,
     RevealDirective,
     GreetingBannerComponent,
     ServiceGridComponent,
@@ -117,7 +115,6 @@ import {
             </div>
 
             <div *ngIf="filteredStudents.length === 0" class="panel empty-state">
-              <app-mascot [size]="72"></app-mascot>
               <p>دانش‌آموزی با این جستجو پیدا نشد.</p>
             </div>
 

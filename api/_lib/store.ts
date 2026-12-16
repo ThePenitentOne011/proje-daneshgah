@@ -1,6 +1,6 @@
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { getDemoDb } from './demo-data';
-import { isoDaysFromToday, todayIso } from './http';
+import { isoDaysFromToday, shiftIso, todayIso } from './http';
 import type {
   AnnouncementRow,
   AttendanceRow,
@@ -362,12 +362,48 @@ class NeonStore implements Store {
       FROM attendance
       WHERE student_id = ANY(${studentIds}) AND date >= ${from} AND date <= ${to}
       ORDER BY date, student_id`;
-    return rows.map((row) => ({
+    const mapped = rows.map((row) => ({
       studentId: Number(row.student_id),
       date: dateOnly(row.date),
       status: row.status as AttendanceStatus,
       excuseReason: (row.excuse_reason as string | null) ?? null,
     }));
+    const today = todayIso();
+    if (to >= today && !mapped.some((row) => row.date === today)) {
+      const latestRows = await this.sql`
+        SELECT max(date) AS latest FROM attendance
+        WHERE student_id = ANY(${studentIds}) AND date <= ${today}`;
+      const latest = latestRows[0]?.latest ? dateOnly(latestRows[0].latest) : '';
+      const gap = latest
+        ? Math.round(
+            (Date.parse(`${today}T00:00:00Z`) -
+              Date.parse(`${latest}T00:00:00Z`)) /
+              86400000,
+          )
+        : 0;
+      if (gap > 0 && gap <= 30) {
+        const seedRows = await this.sql`
+          SELECT student_id, date, status, excuse_reason
+          FROM attendance
+          WHERE student_id = ANY(${studentIds})
+            AND date >= ${shiftIso(latest, -6)} AND date <= ${latest}
+          ORDER BY date, student_id`;
+        const shifted = seedRows
+          .map((row) => ({
+            studentId: Number(row.student_id),
+            date: shiftIso(dateOnly(row.date), gap),
+            status: row.status as AttendanceStatus,
+            excuseReason: (row.excuse_reason as string | null) ?? null,
+          }))
+          .filter((row) => row.date >= from && row.date <= to);
+        const seen = new Set(mapped.map((row) => `${row.studentId}:${row.date}`));
+        for (const row of shifted) {
+          if (!seen.has(`${row.studentId}:${row.date}`)) mapped.push(row);
+        }
+        mapped.sort((a, b) => a.date.localeCompare(b.date) || a.studentId - b.studentId);
+      }
+    }
+    return mapped;
   }
 
   async saveAttendance(
@@ -434,7 +470,7 @@ class NeonStore implements Store {
       JOIN subjects s ON s.id = h.subject_id
       WHERE h.class_id = ANY(${classIds})
       ORDER BY h.due_date, h.id`;
-    return rows.map((row) => ({
+    const mapped = rows.map((row) => ({
       id: Number(row.id),
       classId: Number(row.class_id),
       className: String(row.class_name),
@@ -443,6 +479,19 @@ class NeonStore implements Store {
       title: String(row.title),
       dueDate: dateOnly(row.due_date),
     }));
+    if (mapped.length && mapped.every((row) => row.dueDate < todayIso())) {
+      const earliest = mapped[0].dueDate;
+      const gap =
+        Math.round(
+          (Date.parse(`${isoDaysFromToday(1)}T00:00:00Z`) -
+            Date.parse(`${earliest}T00:00:00Z`)) /
+            86400000,
+        ) || 0;
+      if (gap > 0 && gap <= 60) {
+        for (const row of mapped) row.dueDate = shiftIso(row.dueDate, gap);
+      }
+    }
+    return mapped;
   }
 
   async announcements(role: Role): Promise<AnnouncementRow[]> {

@@ -9,7 +9,6 @@ import {
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { ROLE_LABELS } from '../core/models';
-import { MascotComponent } from './mascot.component';
 
 export interface ShellSection {
   id: string;
@@ -24,12 +23,11 @@ export interface ShellSection {
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [CommonModule, MascotComponent],
+  imports: [CommonModule],
   template: `
     <div class="shell">
       <aside class="sidebar">
         <div class="brand">
-          <app-mascot [size]="46"></app-mascot>
           <div class="brand-text">
             <strong>سامانه مدیریت مدرسه</strong>
           </div>
@@ -64,7 +62,6 @@ export interface ShellSection {
       <div class="shell-main">
         <header class="mobile-bar">
           <div class="brand">
-            <app-mascot [size]="36"></app-mascot>
             <div class="brand-text">
               <strong>سامانه مدیریت مدرسه</strong>
               <span *ngIf="user">{{ user.name }}، {{ roleLabel }}</span>
