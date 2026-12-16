@@ -1,1 +1,72 @@
-{"$schema":"./node_modules/@angular/cli/lib/config/schema.json","newProjectRoot":"projects","projects":{"proje-daneshgah":{"architect":{"build":{"builder":"@angular-devkit/build-angular:browser","configurations":{"development":{"buildOptimizer":false,"extractLicenses":false,"namedChunks":true,"optimization":false,"sourceMap":true,"vendorChunk":true},"production":{"budgets":[{"maximumError":"1mb","maximumWarning":"600kb","type":"initial"},{"maximumError":"16kb","maximumWarning":"8kb","type":"anyComponentStyle"}],"outputHashing":"all"}},"defaultConfiguration":"production","options":{"assets":[],"index":"src/index.html","main":"src/main.ts","outputPath":"dist/proje-daneshgah","polyfills":["zone.js"],"scripts":[],"styles":["src/styles.css"],"tsConfig":"tsconfig.app.json"}},"serve":{"builder":"@angular-devkit/build-angular:dev-server","configurations":{"development":{"browserTarget":"proje-daneshgah:build:development"},"production":{"browserTarget":"proje-daneshgah:build:production"}},"defaultConfiguration":"development"}},"prefix":"app","projectType":"application","root":"","sourceRoot":"src"}},"version":1}
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "newProjectRoot": "projects",
+  "projects": {
+    "proje-daneshgah": {
+      "architect": {
+        "build": {
+          "builder": "@angular-devkit/build-angular:browser",
+          "configurations": {
+            "development": {
+              "buildOptimizer": false,
+              "extractLicenses": false,
+              "namedChunks": true,
+              "optimization": false,
+              "sourceMap": true,
+              "vendorChunk": true
+            },
+            "production": {
+              "budgets": [
+                {
+                  "maximumError": "1mb",
+                  "maximumWarning": "600kb",
+                  "type": "initial"
+                },
+                {
+                  "maximumError": "16kb",
+                  "maximumWarning": "8kb",
+                  "type": "anyComponentStyle"
+                }
+              ],
+              "outputHashing": "all"
+            }
+          },
+          "defaultConfiguration": "production",
+          "options": {
+            "assets": [
+              "src/assets"
+            ],
+            "index": "src/index.html",
+            "main": "src/main.ts",
+            "outputPath": "dist/proje-daneshgah",
+            "polyfills": [
+              "zone.js"
+            ],
+            "scripts": [],
+            "styles": [
+              "src/styles.css"
+            ],
+            "tsConfig": "tsconfig.app.json"
+          }
+        },
+        "serve": {
+          "builder": "@angular-devkit/build-angular:dev-server",
+          "configurations": {
+            "development": {
+              "browserTarget": "proje-daneshgah:build:development"
+            },
+            "production": {
+              "browserTarget": "proje-daneshgah:build:production"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      },
+      "prefix": "app",
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src"
+    }
+  },
+  "version": 1
+}
