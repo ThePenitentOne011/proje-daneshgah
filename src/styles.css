@@ -1289,7 +1289,8 @@ html.js-reveal [reveal].is-in {
   position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, transparent 68%, rgba(24,45,48,.18));
 }
-.scene-wrap[data-scene="parent"] .school-photo { transform: translate(-5.3%,-37%); }
+.scene-wrap[data-scene="parent"] { --scene-zoom: 210%; }
+.scene-wrap[data-scene="parent"] .school-photo { transform: translate(0,-14.6%); }
 .scene-wrap[data-scene="teacher"] .school-photo { transform: translate(-43.3%,-27.3%); }
 .scene-wrap[data-scene="student"] .school-photo { transform: translate(-40.3%,-48.3%); }
 .scene-wrap[data-scene="principal"] .school-photo { transform: translate(-66.7%,-31%); }
