@@ -3,6 +3,7 @@ import { getDemoDb } from './demo-data';
 import { isoDaysFromToday, shiftIso, todayIso } from './http';
 import type {
   AnnouncementRow,
+  DirectoryUser,
   AttendanceRow,
   AttendanceStatus,
   GradeRow,
@@ -44,6 +45,11 @@ export interface Store {
     body: string,
     audience: string,
   ): Promise<AnnouncementRow>;
+  directory(): Promise<DirectoryUser[]>;
+  allGrades(): Promise<GradeRow[]>;
+  allAnnouncements(): Promise<AnnouncementRow[]>;
+  addHomework(classId: number, subjectId: number, title: string, dueDate: string): Promise<HomeworkRow>;
+  deleteAnnouncement(id: number): Promise<boolean>;
   counts(): Promise<{
     students: number;
     classes: number;
@@ -211,6 +217,28 @@ class MemoryStore implements Store {
     return row;
   }
 
+  async directory(): Promise<DirectoryUser[]> {
+    return this.db.users.map((user) => {
+      const classIds = this.db.teacherClasses.filter((r) => r.teacherId === user.id).map((r) => r.classId);
+      const childIds = this.db.parentStudents.filter((r) => r.parentId === user.id).map((r) => r.studentId);
+      return {
+        id: user.id, role: user.role, name: user.name, username: user.username, phone: user.phone,
+        classIds,
+        classNames: classIds.map((id) => this.db.classes.find((c) => c.id === id)?.name ?? ''),
+        childIds,
+        childNames: childIds.map((id) => this.db.students.find((st) => st.userId === id)?.name ?? ''),
+      };
+    });
+  }
+  async allGrades(): Promise<GradeRow[]> { return [...this.db.grades].sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)); }
+  async allAnnouncements(): Promise<AnnouncementRow[]> { return [...this.db.announcements].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||b.id-a.id); }
+  async addHomework(classId:number, subjectId:number, title:string, dueDate:string): Promise<HomeworkRow> {
+    const row={id:this.db.nextHomeworkId++,classId,className:this.db.classes.find(c=>c.id===classId)?.name??'',subjectId,subjectName:this.db.subjects.find(x=>x.id===subjectId)?.name??'',title,dueDate};
+    this.db.homework.push(row); return row;
+  }
+  async deleteAnnouncement(id:number): Promise<boolean> {
+    const before=this.db.announcements.length; this.db.announcements=this.db.announcements.filter(a=>a.id!==id); return this.db.announcements.length<before;
+  }
   async counts(): Promise<{
     students: number;
     classes: number;
@@ -527,6 +555,34 @@ class NeonStore implements Store {
     };
   }
 
+  async directory(): Promise<DirectoryUser[]> {
+    const users = await this.sql`SELECT id, role, name, username, phone FROM users ORDER BY role, id`;
+    const tc = await this.sql`SELECT tc.teacher_id, tc.class_id, c.name AS class_name FROM teacher_classes tc JOIN classes c ON c.id=tc.class_id`;
+    const ps = await this.sql`SELECT ps.parent_id, ps.student_id, u.name AS child_name FROM parent_students ps JOIN users u ON u.id=ps.student_id`;
+    return users.map((u) => {
+      const t = tc.filter((r) => Number(r.teacher_id) === Number(u.id));
+      const ch = ps.filter((r) => Number(r.parent_id) === Number(u.id));
+      return { id:Number(u.id), role:u.role as Role, name:String(u.name), username:(u.username as string|null)??null, phone:(u.phone as string|null)??null,
+        classIds:t.map(r=>Number(r.class_id)), classNames:t.map(r=>String(r.class_name)),
+        childIds:ch.map(r=>Number(r.student_id)), childNames:ch.map(r=>String(r.child_name)) };
+    });
+  }
+  async allGrades(): Promise<GradeRow[]> {
+    const rows=await this.sql`SELECT g.id,g.student_id,g.subject_id,s.name AS subject_name,g.score,g.term,g.recorded_at FROM grades g JOIN subjects s ON s.id=g.subject_id ORDER BY g.recorded_at DESC,g.id DESC`;
+    return rows.map(r=>({id:Number(r.id),studentId:Number(r.student_id),subjectId:Number(r.subject_id),subjectName:String(r.subject_name),score:Number(r.score),term:String(r.term),recordedAt:dateOnly(r.recorded_at)}));
+  }
+  async allAnnouncements(): Promise<AnnouncementRow[]> {
+    const rows=await this.sql`SELECT id,title,body,audience,created_at FROM announcements ORDER BY created_at DESC,id DESC`;
+    return rows.map(r=>({id:Number(r.id),title:String(r.title),body:String(r.body),audience:String(r.audience),createdAt:dateOnly(r.created_at)}));
+  }
+  async addHomework(classId:number,subjectId:number,title:string,dueDate:string): Promise<HomeworkRow> {
+    const rows=await this.sql`INSERT INTO homework (class_id,subject_id,title,due_date) VALUES (${classId},${subjectId},${title},${dueDate}) RETURNING id`;
+    const classes=await this.classes(); const subjects=await this.subjects();
+    return {id:Number(rows[0].id),classId,className:classes.find(c=>c.id===classId)?.name??'',subjectId,subjectName:subjects.find(x=>x.id===subjectId)?.name??'',title,dueDate};
+  }
+  async deleteAnnouncement(id:number): Promise<boolean> {
+    const rows=await this.sql`DELETE FROM announcements WHERE id=${id} RETURNING id`; return rows.length>0;
+  }
   async counts(): Promise<{
     students: number;
     classes: number;

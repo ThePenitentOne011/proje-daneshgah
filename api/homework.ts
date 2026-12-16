@@ -1,13 +1,34 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { fail, methodGuard, queryString, requireAuth, send } from './_lib/http';
+import { bodyOf, fail, isIsoDate, methodGuard, queryString, requireAuth, send } from './_lib/http';
 import { getStore } from './_lib/store';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (!methodGuard(req, res, ['GET'])) return;
+  if (!methodGuard(req, res, ['GET', 'POST'])) return;
   const auth = requireAuth(req, res);
   if (!auth) return;
   const store = getStore();
 
+  if (req.method === 'POST') {
+    if (auth.role !== 'principal' && auth.role !== 'teacher') {
+      fail(res, 403, 'ثبت تکلیف برای مدیر و معلم است.'); return;
+    }
+    const body = bodyOf(req);
+    const classId = Number(body.classId); const subjectId = Number(body.subjectId);
+    const title = typeof body.title === 'string' ? body.title.trim() : '';
+    const dueDate = typeof body.dueDate === 'string' ? body.dueDate : '';
+    if (!Number.isInteger(classId) || !Number.isInteger(subjectId) || title.length < 3 || !isIsoDate(dueDate)) {
+      fail(res, 400, 'کلاس، درس، عنوان و تاریخ تحویل را کامل وارد کنید.'); return;
+    }
+    if (auth.role === 'teacher' && !(await store.teacherClassIds(auth.sub)).includes(classId)) {
+      fail(res, 403, 'این کلاس برای شما ثبت نشده است.'); return;
+    }
+    const [classes, subjects] = await Promise.all([store.classes(), store.subjects()]);
+    if (!classes.some((c) => c.id === classId) || !subjects.some((x) => x.id === subjectId)) {
+      fail(res, 400, 'کلاس یا درس انتخاب‌شده معتبر نیست.'); return;
+    }
+    send(res, 201, { homework: await store.addHomework(classId, subjectId, title, dueDate) });
+    return;
+  }
   const rawClassId = queryString(req, 'classId');
   if (rawClassId) {
     const classId = Number(rawClassId);

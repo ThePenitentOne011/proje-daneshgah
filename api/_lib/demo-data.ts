@@ -24,6 +24,7 @@ export interface DemoDb {
   announcements: AnnouncementRow[];
   nextGradeId: number;
   nextAnnouncementId: number;
+  nextHomeworkId: number;
 }
 
 const STUDENT_NAMES = [
@@ -235,6 +236,7 @@ function buildDemoDb(): DemoDb {
     ],
     nextGradeId: gradeId,
     nextAnnouncementId: 4,
+    nextHomeworkId: 5,
   };
 }
 

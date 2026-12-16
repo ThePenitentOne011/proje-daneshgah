@@ -90,3 +90,16 @@ export const ROLE_HOME: Record<Role, string> = {
   student: '/student',
   parent: '/parent',
 };
+
+export interface DirectoryUser extends PublicUser {
+  classIds: number[]; classNames: string[]; childIds: number[]; childNames: string[];
+}
+export interface PrincipalDashboard extends StatsResponse {
+  generatedAt: string;
+  range: { from: string; to: string };
+  today: StatsResponse['today'] & { unrecorded: number };
+  classStats: (StatsResponse['classStats'][number] & { gradeLevel: number; unrecorded: number })[];
+  classes: SchoolClass[]; students: StudentRow[]; subjects: SubjectRow[];
+  directory: DirectoryUser[]; attendance: AttendanceRow[]; grades: GradeRow[];
+  homework: HomeworkRow[]; announcements: AnnouncementRow[];
+}

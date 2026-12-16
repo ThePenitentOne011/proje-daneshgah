@@ -67,6 +67,13 @@ export interface AnnouncementRow {
   createdAt: string;
 }
 
+export interface DirectoryUser extends PublicUser {
+  classIds: number[];
+  classNames: string[];
+  childIds: number[];
+  childNames: string[];
+}
+
 export interface SubjectRow {
   id: number;
   name: string;

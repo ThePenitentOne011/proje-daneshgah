@@ -1,15 +1,22 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { bodyOf, fail, methodGuard, requireAuth, send } from './_lib/http';
+import { bodyOf, fail, methodGuard, queryString, requireAuth, send } from './_lib/http';
 import { getStore } from './_lib/store';
 
 const AUDIENCES = ['all', 'principal', 'teacher', 'student', 'parent'];
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  if (!methodGuard(req, res, ['GET', 'POST'])) return;
+  if (!methodGuard(req, res, ['GET', 'POST', 'DELETE'])) return;
   const auth = requireAuth(req, res);
   if (!auth) return;
   const store = getStore();
 
+  if (req.method === 'DELETE') {
+    if (auth.role !== 'principal') { fail(res, 403, 'حذف اطلاعیه فقط برای مدیر است.'); return; }
+    const id = Number(queryString(req, 'id'));
+    if (!Number.isInteger(id) || id <= 0) { fail(res, 400, 'اطلاعیه معتبر نیست.'); return; }
+    if (!(await store.deleteAnnouncement(id))) { fail(res, 404, 'اطلاعیه پیدا نشد.'); return; }
+    send(res, 200, { deleted: id }); return;
+  }
   if (req.method === 'GET') {
     send(res, 200, { announcements: await store.announcements(auth.role) });
     return;

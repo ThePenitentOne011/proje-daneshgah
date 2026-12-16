@@ -9,6 +9,7 @@ import type {
   HomeworkRow,
   PublicUser,
   SchoolClass,
+  PrincipalDashboard,
   StatsResponse,
   StudentRow,
   SubjectRow,
@@ -158,6 +159,15 @@ export class ApiService {
 
   stats(): Observable<StatsResponse> {
     return this.http.get<StatsResponse>('/api/stats');
+  }
+  principalDashboard(): Observable<PrincipalDashboard> {
+    return this.http.get<PrincipalDashboard>('/api/stats');
+  }
+  addHomework(classId:number,subjectId:number,title:string,dueDate:string): Observable<{homework:HomeworkRow}> {
+    return this.http.post<{homework:HomeworkRow}>('/api/homework',{classId,subjectId,title,dueDate});
+  }
+  deleteAnnouncement(id:number): Observable<{deleted:number}> {
+    return this.http.delete<{deleted:number}>('/api/announcements',{params:new HttpParams().set('id',String(id))});
   }
 }
 
