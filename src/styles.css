@@ -1262,3 +1262,16 @@ html.js-reveal [reveal].is-in {
   .role-list button { min-height: 56px; }
   .otp-row input { width: 54px; height: 60px; }
 }
+
+/* Role scenes: flat 2D Iranian school, changed by the selected role. */
+.scene-wrap { margin-bottom: 1.1rem; }
+.school-art { margin-bottom: 0; }
+.scene { animation: scene-in 420ms ease both; transform-origin: 260px 120px; }
+.scene-sign { font-size: 17px; font-weight: 900; fill: #24474d; }
+.board-title { font-size: 24px; font-weight: 900; fill: #ffffff; }
+.scene-caption { text-align: center; color: #315c63; font-weight: 900; margin: .55rem 0 0; }
+@keyframes scene-in {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .scene { animation: none; } }
