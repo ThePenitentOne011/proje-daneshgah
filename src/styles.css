@@ -1211,238 +1211,54 @@ html.js-reveal [reveal].is-in {
 }
 
 /* ---------- login: school gate ----------
-   Concept: the school entrance as a directory. The architectural facade
-   gives identity; four numbered doors make role choice obvious, especially
-   for parents. Management gets a formal violet wing, family entry a green
-   yard gate. ENERGY 2 / RHYTHM 2 / MOTION 1. */
 
-.gate-page {
+/* Login: one flat 2D school illustration and one simple form.
+   ENERGY 1 / RHYTHM 1 / MOTION 1. */
+.login-page {
   min-height: 100dvh;
-  padding: clamp(1rem, 3vw, 2.5rem);
-  background:
-    radial-gradient(circle at 12% 8%, rgba(205, 238, 222, 0.85), transparent 34rem),
-    radial-gradient(circle at 88% 92%, rgba(221, 211, 247, 0.8), transparent 36rem),
-    var(--bg);
-}
-
-.gate-shell {
-  max-width: 1240px;
-  min-height: calc(100dvh - clamp(2rem, 6vw, 5rem));
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1.28fr) minmax(390px, 0.72fr);
-  overflow: hidden;
-  background: #ffffff;
-  border: 1px solid #ddd8ef;
-  border-radius: 34px;
-  box-shadow: 0 28px 80px rgba(46, 43, 82, 0.16);
-}
-
-.campus {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 1.2rem;
-  padding: clamp(1.4rem, 3vw, 2.6rem);
-  background: linear-gradient(155deg, #eef7f2 0%, #f7f4ff 58%, #e9f1fb 100%);
-  border-inline-end: 1px solid var(--line);
-}
-
-.campus-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  color: #315c63;
-  font-weight: 900;
-}
-
-.campus-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.campus-kicker::before {
-  content: "";
-  width: 34px;
-  height: 4px;
-  border-radius: 999px;
-  background: #c85d4f;
-}
-
-.campus-clock {
-  direction: ltr;
-  font-variant-numeric: tabular-nums;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid #d8e4dd;
-  border-radius: 999px;
-  padding: 0.15rem 0.9rem;
-}
-
-.campus-art {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 24px 34px rgba(49, 92, 99, 0.14));
-}
-
-.campus-caption {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  border-top: 1px solid rgba(49, 92, 99, 0.18);
-  padding-top: 1rem;
-}
-
-.campus-caption strong {
-  font-size: clamp(1.35rem, 2.4vw, 2rem);
-  font-weight: 900;
-  line-height: 1.55;
-  color: #243f4a;
-}
-
-.campus-caption span { color: #4f6470; font-weight: 700; }
-
-.gate-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 1.35rem;
-  padding: clamp(1.4rem, 3vw, 2.5rem);
-  background: #ffffff;
-}
-
-.gate-head {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.gate-mark {
-  flex: 0 0 auto;
-  width: 64px;
-  height: 64px;
   display: grid;
   place-items: center;
-  border-radius: 20px;
-  background: #315c63;
-  color: #ffffff;
-  box-shadow: 0 14px 28px rgba(49, 92, 99, 0.25);
+  padding: 1.25rem;
+  background: #eef3f1;
 }
-
-.gate-mark svg { width: 38px; height: 38px; }
-.gate-head p { color: #24765a; font-weight: 900; line-height: 1.5; }
-.gate-head h1 { font-size: clamp(1.65rem, 3vw, 2.35rem); font-weight: 900; line-height: 1.45; }
-
-.entrance-list {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-.entrance {
-  min-height: 86px;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  text-align: right;
-  border: 1.5px solid var(--line);
-  border-radius: 20px;
-  background: #fbfbfe;
-  color: var(--ink);
-  padding: 0.8rem 0.95rem;
-  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
-}
-
-.entrance:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
-.entrance-number {
-  flex: 0 0 auto;
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: var(--violet-soft);
-  color: var(--violet-dark);
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-}
-.entrance-copy { display: flex; flex-direction: column; line-height: 1.55; min-width: 0; }
-.entrance-copy strong { font-weight: 900; }
-.entrance-copy small { color: var(--muted); font-weight: 700; }
-.entrance-arrow { margin-inline-start: auto; color: var(--muted); font-weight: 900; }
-
-.entrance.active {
-  border-color: #315c63;
-  background: #eef7f2;
-  box-shadow: inset 0 0 0 1px #315c63, 0 12px 26px rgba(49, 92, 99, 0.14);
-}
-.entrance.active .entrance-number { background: #315c63; color: #ffffff; }
-.entrance-principal.active { border-color: #57418f; background: #f1ecfc; box-shadow: inset 0 0 0 1px #57418f, 0 12px 26px rgba(87, 65, 143, 0.16); }
-.entrance-principal.active .entrance-number { background: #57418f; }
-.entrance-parent.active { border-color: #24765a; background: #eaf6ef; box-shadow: inset 0 0 0 1px #24765a, 0 12px 26px rgba(36, 118, 90, 0.16); }
-.entrance-parent.active .entrance-number { background: #24765a; }
-
-.login-form {
-  border: 1px solid var(--line);
+.login-card {
+  width: min(100%, 540px);
+  padding: clamp(1.25rem, 4vw, 2rem);
+  background: #ffffff;
+  border: 1px solid #d9e2de;
   border-radius: 24px;
-  background: linear-gradient(180deg, #ffffff, #fbfbfe);
-  padding: 1.35rem;
-  box-shadow: var(--shadow);
+  box-shadow: 0 18px 48px rgba(36, 63, 74, 0.12);
 }
-
-.form-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.2rem;
+.school-art { display: block; width: 100%; height: auto; margin-bottom: 1.4rem; }
+.login-card h1 { text-align: center; font-size: clamp(1.7rem, 5vw, 2.2rem); font-weight: 900; line-height: 1.5; }
+.login-subtitle { text-align: center; color: var(--muted); font-weight: 700; margin: 0.25rem 0 1.4rem; }
+.role-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.55rem; margin-bottom: 1.4rem; }
+.role-list button {
+  min-height: 52px;
+  border: 1.5px solid #d9e2de;
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 900;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
-.form-heading span { color: #24765a; font-weight: 900; }
-.form-heading h2 { font-size: 1.45rem; font-weight: 900; line-height: 1.55; }
-.form-heading p { color: var(--muted); max-width: 19rem; line-height: 1.75; }
-
+.role-list button:hover { border-color: #315c63; }
+.role-list button.active { background: #315c63; border-color: #315c63; color: #ffffff; }
 .password-wrap { position: relative; }
 .password-wrap input { padding-left: 5.2rem; }
 .password-toggle {
-  position: absolute;
-  left: 0.45rem;
-  top: 50%;
-  transform: translateY(-50%);
-  min-height: 40px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--violet-soft);
-  color: var(--violet-dark);
-  padding: 0.2rem 0.9rem;
-  font-weight: 900;
+  position: absolute; left: 0.45rem; top: 50%; transform: translateY(-50%);
+  min-height: 40px; border: 0; border-radius: 999px;
+  background: #e8f3ee; color: #24474d; padding: 0.2rem 0.9rem; font-weight: 900; cursor: pointer;
 }
-.gate-submit { min-height: 56px; font-size: 1.05rem; background: #315c63; box-shadow: 0 12px 26px rgba(49, 92, 99, 0.28); }
-.gate-submit:hover { background: #24474d; }
-
-@media (max-width: 980px) {
-  .gate-shell { grid-template-columns: 1fr; min-height: 0; }
-  .campus { border-inline-end: 0; border-bottom: 1px solid var(--line); }
-  .campus-art { max-height: 360px; }
-}
-
+.login-submit { min-height: 56px; font-size: 1.05rem; background: #315c63; }
+.login-submit:hover { background: #24474d; }
+.login-resend { margin-top: 0.7rem; }
 @media (max-width: 560px) {
-  .gate-page { padding: 0; background: #ffffff; }
-  .gate-shell { border: 0; border-radius: 0; box-shadow: none; }
-  .campus { padding: 1rem 1rem 1.2rem; }
-  .campus-caption strong { font-size: 1.25rem; }
-  .campus-caption span { display: none; }
-  .gate-panel { padding: 1.2rem 1rem 2rem; }
-  .gate-mark { width: 54px; height: 54px; border-radius: 17px; }
-  .entrance-list { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-  .entrance { min-height: 78px; padding: 0.65rem; gap: 0.55rem; }
-  .entrance-number { width: 36px; height: 36px; border-radius: 12px; }
-  .entrance-arrow { display: none; }
-  .entrance-copy strong { font-size: 0.95rem; }
-  .login-form { padding: 1.1rem; border-radius: 20px; }
-  .form-heading { flex-direction: column; gap: 0.25rem; }
+  .login-page { padding: 0; background: #ffffff; place-items: start center; }
+  .login-card { border: 0; border-radius: 0; box-shadow: none; padding: 1rem 1rem 2rem; }
+  .role-list { grid-template-columns: 1fr 1fr; }
+  .role-list button { min-height: 56px; }
   .otp-row input { width: 54px; height: 60px; }
 }
