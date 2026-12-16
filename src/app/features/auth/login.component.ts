@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, OnInit, QueryList, ViewChildren, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, QueryList, ViewChild, ViewChildren, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService, errorMessage } from '../../core/api.service';
@@ -8,6 +8,38 @@ import { ROLE_HOME } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 
 type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
+
+const TURNSTILE_SITE_KEY = '0x4AAAAAAGzFF7LRtmY9fMUJ';
+const TURNSTILE_SCRIPT_ID = 'cloudflare-turnstile-script';
+
+interface TurnstileApi {
+  render(
+    container: HTMLElement,
+    options: {
+      sitekey: string;
+      action: string;
+      language: string;
+      theme: 'light';
+      size: 'flexible';
+      appearance: 'always';
+      retry: 'auto';
+      'refresh-expired': 'auto';
+      callback: (token: string) => void;
+      'expired-callback': () => void;
+      'timeout-callback': () => void;
+      'error-callback': () => void;
+    },
+  ): string;
+  reset(widgetId?: string): void;
+  remove(widgetId?: string): void;
+}
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+    onTurnstileLoad?: () => void;
+  }
+}
 
 @Component({
   selector: 'app-login',
@@ -35,17 +67,14 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
 
         <div *ngIf="error" class="error-box" role="alert">{{ error }}</div>
 
-        <ng-template #humanCheckField>
-          <div class="field human-check-field">
-            <label class="human-check" for="not-robot">
-              <input id="not-robot" name="notRobot" type="checkbox"
-                [(ngModel)]="notRobot" required />
-              <span>من ربات نیستم</span>
-            </label>
-            <input class="human-honeypot" name="website" type="text" tabindex="-1"
-              autocomplete="off" aria-hidden="true" [(ngModel)]="website" />
-          </div>
-        </ng-template>
+        <div class="field turnstile-field">
+          <div #turnstileWidget class="turnstile-widget" aria-label="بررسی امنیتی ورود"></div>
+          <p class="turnstile-status" [class.ready]="!!turnstileToken" aria-live="polite">
+            {{ turnstileStatus }}
+          </p>
+          <button *ngIf="turnstileLoadFailed" type="button" class="btn btn-ghost btn-block"
+            (click)="retryTurnstile()">تلاش دوباره برای بارگذاری بررسی امنیتی</button>
+        </div>
 
         <form *ngIf="selectedRole !== 'parent'" (ngSubmit)="loginStaff()" novalidate>
           <div class="field">
@@ -62,8 +91,7 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
             </div>
             <span class="hint" *ngIf="capsOn">Caps Lock روشن است.</span>
           </div>
-          <ng-container *ngTemplateOutlet="humanCheckField"></ng-container>
-          <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy">
+          <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy || !turnstileToken">
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
             {{ busy ? 'در حال ورود' : 'ورود' }}
           </button>
@@ -76,8 +104,7 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
               placeholder="09xxxxxxxxx" [(ngModel)]="phone" required />
             <span class="hint">شماره باید با ۰۹ شروع شود و ۱۱ رقم باشد.</span>
           </div>
-          <ng-container *ngTemplateOutlet="humanCheckField"></ng-container>
-          <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy">
+          <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy || !turnstileToken">
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
             {{ busy ? 'در حال ارسال' : 'دریافت کد تایید' }}
           </button>
@@ -94,13 +121,12 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
                 (input)="onOtpInput(i, $event)" (keydown)="onOtpKey(i, $event)" (paste)="onOtpPaste($event)" />
             </div>
           </div>
-          <ng-container *ngTemplateOutlet="humanCheckField"></ng-container>
-          <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy">
+          <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy || !turnstileToken">
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
             {{ busy ? 'در حال بررسی' : 'تایید و ورود' }}
           </button>
           <button type="button" class="btn btn-ghost btn-block login-resend"
-            [disabled]="busy || resendIn > 0" (click)="requestOtp()">
+            [disabled]="busy || resendIn > 0 || !turnstileToken" (click)="requestOtp()">
             {{ resendIn > 0 ? 'ارسال دوباره تا ' + resendIn + ' ثانیه دیگر' : 'ارسال دوباره کد' }}
           </button>
         </form>
@@ -108,8 +134,9 @@ type RoleId = 'principal' | 'teacher' | 'student' | 'parent';
     </main>
   `,
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements AfterViewInit, OnDestroy {
   @ViewChildren('otpInput') private otpInputs!: QueryList<ElementRef<HTMLInputElement>>;
+  @ViewChild('turnstileWidget') private turnstileWidget?: ElementRef<HTMLElement>;
   private api = inject(ApiService);
   private auth = inject(AuthService);
   private router = inject(Router);
@@ -133,25 +160,106 @@ export class LoginComponent implements OnInit {
   demoCode = '';
   otpDigits = ['', '', '', ''];
   resendIn = 0;
-  humanToken = '';
-  notRobot = false;
-  website = '';
+  turnstileToken = '';
+  turnstileStatus = 'در حال بارگذاری بررسی امنیتی…';
+  turnstileLoadFailed = false;
+  private turnstileWidgetId = '';
+  private turnstileScriptTimer: number | null = null;
   private resendTimer: number | null = null;
 
-  ngOnInit(): void {
+  ngAfterViewInit(): void {
     this.api.warmup().subscribe({ error: () => undefined });
-    this.refreshHumanCheck();
+    this.loadTurnstile();
   }
-  private refreshHumanCheck(): void {
-    this.api.humanCheck().subscribe({
-      next: (response) => { this.humanToken = response.humanToken; },
-      error: () => undefined,
+
+  ngOnDestroy(): void {
+    if (this.resendTimer) window.clearInterval(this.resendTimer);
+    if (this.turnstileScriptTimer) window.clearTimeout(this.turnstileScriptTimer);
+    if (this.turnstileWidgetId) window.turnstile?.remove(this.turnstileWidgetId);
+  }
+
+  retryTurnstile(): void {
+    this.turnstileLoadFailed = false;
+    this.turnstileStatus = 'در حال بارگذاری بررسی امنیتی…';
+    document.getElementById(TURNSTILE_SCRIPT_ID)?.remove();
+    delete window.turnstile;
+    this.loadTurnstile();
+  }
+
+  private loadTurnstile(): void {
+    if (window.turnstile) {
+      this.renderTurnstile();
+      return;
+    }
+    window.onTurnstileLoad = () => this.renderTurnstile();
+    const existing = document.getElementById(TURNSTILE_SCRIPT_ID) as HTMLScriptElement | null;
+    if (!existing) {
+      const script = document.createElement('script');
+      script.id = TURNSTILE_SCRIPT_ID;
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad';
+      script.async = true;
+      script.defer = true;
+      script.onerror = () => this.turnstileFailed();
+      document.head.appendChild(script);
+    }
+    if (this.turnstileScriptTimer) window.clearTimeout(this.turnstileScriptTimer);
+    this.turnstileScriptTimer = window.setTimeout(() => {
+      if (!this.turnstileWidgetId) this.turnstileFailed();
+    }, 15000);
+  }
+
+  private renderTurnstile(): void {
+    const container = this.turnstileWidget?.nativeElement;
+    if (!container || !window.turnstile || this.turnstileWidgetId) return;
+    if (this.turnstileScriptTimer) window.clearTimeout(this.turnstileScriptTimer);
+    this.turnstileLoadFailed = false;
+    this.turnstileStatus = 'برای ادامه، بررسی امنیتی را کامل کنید.';
+    this.turnstileWidgetId = window.turnstile.render(container, {
+      sitekey: TURNSTILE_SITE_KEY,
+      action: 'login',
+      language: 'fa',
+      theme: 'light',
+      size: 'flexible',
+      appearance: 'always',
+      retry: 'auto',
+      'refresh-expired': 'auto',
+      callback: (token) => {
+        this.turnstileToken = token;
+        this.turnstileLoadFailed = false;
+        this.turnstileStatus = 'بررسی امنیتی انجام شد.';
+        if (this.selectedRole === 'parent' && this.otpToken && this.otpDigits.every((digit) => digit)) {
+          this.verifyOtp();
+        }
+      },
+      'expired-callback': () => {
+        this.turnstileToken = '';
+        this.turnstileStatus = 'بررسی امنیتی منقضی شد؛ لطفاً دوباره انجامش دهید.';
+      },
+      'timeout-callback': () => {
+        this.turnstileToken = '';
+        this.turnstileStatus = 'بررسی امنیتی طول کشید؛ لطفاً دوباره تلاش کنید.';
+      },
+      'error-callback': () => this.turnstileFailed(),
     });
   }
-  private humanCheckReady(): boolean {
-    if (this.notRobot && this.humanToken) return true;
-    this.error = 'برای ادامه، تیک «من ربات نیستم» را بزنید.';
-    if (!this.humanToken) this.refreshHumanCheck();
+
+  private turnstileFailed(): void {
+    this.turnstileToken = '';
+    this.turnstileLoadFailed = true;
+    this.turnstileStatus = 'بررسی امنیتی بارگذاری نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.';
+  }
+
+  private resetTurnstile(): void {
+    this.turnstileToken = '';
+    this.turnstileStatus = 'برای ادامه، بررسی امنیتی را کامل کنید.';
+    if (this.turnstileWidgetId) window.turnstile?.reset(this.turnstileWidgetId);
+  }
+
+  private turnstileReady(): boolean {
+    if (this.turnstileToken) return true;
+    this.error = this.turnstileLoadFailed
+      ? 'بررسی امنیتی بارگذاری نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.'
+      : 'برای ادامه، بررسی امنیتی را کامل کنید.';
     return false;
   }
   selectRole(id: RoleId): void { this.selectedRole = id; this.error = ''; }
@@ -160,37 +268,37 @@ export class LoginComponent implements OnInit {
 
   loginStaff(): void {
     if (!this.username.trim() || !this.password) { this.error = 'نام کاربری و رمز عبور را وارد کنید.'; return; }
-    if (!this.humanCheckReady()) return;
+    if (!this.turnstileReady()) return;
     this.busy = true; this.error = '';
-    this.api.login(this.username.trim(), this.password, this.humanToken, this.notRobot, this.website).subscribe({
+    this.api.login(this.username.trim(), this.password, this.turnstileToken).subscribe({
       next: (response) => this.finishLogin(response.token, response.user),
-      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ورود انجام نشد. دوباره تلاش کنید.'); this.refreshHumanCheck(); },
+      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ورود انجام نشد. دوباره تلاش کنید.'); this.resetTurnstile(); },
     });
   }
 
   requestOtp(): void {
     const phone = this.normalizePhone(this.phone);
     if (!/^09\d{9}$/.test(phone)) { this.error = 'شماره موبایل را با ۰۹ شروع کنید و ۱۱ رقم وارد کنید.'; return; }
-    if (!this.humanCheckReady()) return;
+    if (!this.turnstileReady()) return;
     this.phone = phone; this.busy = true; this.error = '';
-    this.api.requestOtp(phone, this.humanToken, this.notRobot, this.website).subscribe({
+    this.api.requestOtp(phone, this.turnstileToken).subscribe({
       next: (response) => {
         this.busy = false; this.otpToken = response.otpToken; this.demoCode = response.demoCode;
-        this.otpDigits = ['', '', '', '']; this.startResendTimer();
+        this.otpDigits = ['', '', '', '']; this.startResendTimer(); this.resetTurnstile();
         window.setTimeout(() => this.focusOtp(0), 60);
       },
-      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ارسال کد انجام نشد. دوباره تلاش کنید.'); this.refreshHumanCheck(); },
+      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ارسال کد انجام نشد. دوباره تلاش کنید.'); this.resetTurnstile(); },
     });
   }
 
   verifyOtp(): void {
     const code = this.otpDigits.join('');
     if (code.length !== 4) { this.error = 'کد چهار رقمی را کامل وارد کنید.'; return; }
-    if (!this.humanCheckReady()) return;
+    if (!this.turnstileReady()) return;
     this.busy = true; this.error = '';
-    this.api.verifyOtp(this.phone, code, this.otpToken, this.humanToken, this.notRobot, this.website).subscribe({
+    this.api.verifyOtp(this.phone, code, this.otpToken, this.turnstileToken).subscribe({
       next: (response) => this.finishLogin(response.token, response.user),
-      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'کد تایید درست نیست.'); this.refreshHumanCheck(); },
+      error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'کد تایید درست نیست.'); this.resetTurnstile(); },
     });
   }
 
@@ -199,7 +307,7 @@ export class LoginComponent implements OnInit {
     const digit = input.value.replace(/\D/g, '').slice(-1);
     this.otpDigits[index] = digit; input.value = digit;
     if (digit && index < 3) this.focusOtp(index + 1);
-    if (digit && this.otpDigits.every((value) => value)) this.verifyOtp();
+    if (digit && this.turnstileToken && this.otpDigits.every((value) => value)) this.verifyOtp();
   }
   onOtpKey(index: number, event: KeyboardEvent): void {
     if (event.key === 'Backspace' && !this.otpDigits[index] && index > 0) this.focusOtp(index - 1);
@@ -210,7 +318,7 @@ export class LoginComponent implements OnInit {
     event.preventDefault();
     const digits = (event.clipboardData?.getData('text') ?? '').replace(/\D/g, '').slice(0, 4).split('');
     this.otpDigits = ['', '', '', ''].map((_, index) => digits[index] ?? '');
-    if (digits.length === 4) window.setTimeout(() => this.verifyOtp(), 40);
+    if (digits.length === 4 && this.turnstileToken) window.setTimeout(() => this.verifyOtp(), 40);
     else this.focusOtp(Math.min(digits.length, 3));
   }
   private focusOtp(index: number): void { this.otpInputs?.get(index)?.nativeElement.focus(); }

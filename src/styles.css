@@ -1297,19 +1297,15 @@ html.js-reveal [reveal].is-in {
 .role-list button.active::before { content: "✓ "; }
 @media (prefers-reduced-motion: reduce) { .school-photo { transition: none; } }
 
-/* Simple human check: one large checkbox for every role. */
-.human-check-field { position: relative; }
-.human-check {
-  display: flex; align-items: center; gap: .75rem; min-height: 56px;
-  padding: .75rem 1rem; border: 1.5px solid #d9e2de; border-radius: 14px;
-  background: #f7faf8; color: #24474d; font-weight: 900; cursor: pointer;
+/* Cloudflare Turnstile: one managed security check for every role. */
+.turnstile-field { margin-top: 1rem; }
+.turnstile-widget {
+  display: flex; justify-content: center; align-items: center;
+  width: 100%; min-height: 65px; overflow: hidden;
 }
-.human-check input {
-  width: 26px; height: 26px; flex: 0 0 auto; margin: 0;
-  accent-color: #315c63; cursor: pointer;
+.turnstile-widget > div { width: 100%; }
+.turnstile-status {
+  margin: .45rem 0 0; text-align: center; color: var(--muted);
+  font-size: .92rem; font-weight: 700; line-height: 1.8;
 }
-.human-check:focus-within { outline: 3px solid rgba(49,92,99,.22); outline-offset: 2px; }
-.human-honeypot {
-  position: absolute !important; width: 1px !important; height: 1px !important;
-  opacity: 0 !important; pointer-events: none !important;
-}
+.turnstile-status.ready { color: #24704d; }

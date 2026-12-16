@@ -27,35 +27,25 @@ export class ApiService {
     return this.http.get<{ ok: boolean }>('/api/health');
   }
 
-  humanCheck(): Observable<{ humanToken: string }> {
-    return this.http.get<{ humanToken: string }>('/api/auth/login?human=1');
-  }
-
   login(
     username: string,
     password: string,
-    humanToken: string,
-    notRobot: boolean,
-    website: string,
+    turnstileToken: string,
   ): Observable<LoginResponse> {
     return this.http.post<LoginResponse>('/api/auth/login', {
       username,
       password,
-      humanToken,
-      notRobot,
-      website,
+      turnstileToken,
     });
   }
 
   requestOtp(
     phone: string,
-    humanToken: string,
-    notRobot: boolean,
-    website: string,
+    turnstileToken: string,
   ): Observable<{ otpToken: string; demoCode: string; message: string }> {
     return this.http.post<{ otpToken: string; demoCode: string; message: string }>(
       '/api/auth/otp',
-      { phone, humanToken, notRobot, website },
+      { phone, turnstileToken },
     );
   }
 
@@ -63,17 +53,13 @@ export class ApiService {
     phone: string,
     code: string,
     otpToken: string,
-    humanToken: string,
-    notRobot: boolean,
-    website: string,
+    turnstileToken: string,
   ): Observable<LoginResponse> {
     return this.http.post<LoginResponse>('/api/auth/otp', {
       phone,
       code,
       otpToken,
-      humanToken,
-      notRobot,
-      website,
+      turnstileToken,
     });
   }
 

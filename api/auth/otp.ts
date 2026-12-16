@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { issueOtp, issueToken, verifyHumanCheck, verifyOtp } from '../_lib/auth';
+import { issueOtp, issueToken, verifyOtp, verifyTurnstile } from '../_lib/auth';
 import { bodyOf, clientKeyOf, fail, methodGuard, send } from '../_lib/http';
 import { getStore } from '../_lib/store';
 import { toPublicUser } from '../_lib/types';
@@ -20,11 +20,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     fail(res, 400, 'شماره موبایل را با ۰۹ شروع کنید و ۱۱ رقم وارد کنید.');
     return;
   }
-  const human = verifyHumanCheck(body, `${clientKeyOf(req)}:otp:${phone}`);
-  if (!human.ok) {
-    fail(res, human.rateLimited ? 429 : 400, human.rateLimited
+  const turnstile = await verifyTurnstile(
+    body,
+    `${clientKeyOf(req)}:otp:${phone}`,
+    clientKeyOf(req),
+  );
+  if (!turnstile.ok) {
+    fail(res, turnstile.rateLimited ? 429 : turnstile.unavailable ? 503 : 400, turnstile.rateLimited
       ? 'تلاش‌های ورود زیاد شده است. چند دقیقه بعد دوباره تلاش کنید.'
-      : 'برای ادامه، تیک «من ربات نیستم» را بزنید.');
+      : turnstile.unavailable
+        ? 'بررسی امنیتی موقتاً در دسترس نیست. کمی بعد دوباره تلاش کنید.'
+        : 'بررسی امنیتی کامل نشد. لطفاً دوباره تلاش کنید.');
     return;
   }
   const store = getStore();

@@ -4,8 +4,6 @@ import type { Role } from './types';
 const SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-in-production';
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7;
 const OTP_TTL_SECONDS = 60 * 5;
-const HUMAN_CHECK_TTL_SECONDS = 60 * 10;
-const HUMAN_CHECK_MIN_AGE_MS = 1200;
 const AUTH_RATE_WINDOW_MS = 10 * 60 * 1000;
 const AUTH_RATE_LIMIT = 20;
 
@@ -19,13 +17,6 @@ export interface TokenPayload {
 interface OtpPayload {
   phone: string;
   codeHash: string;
-  exp: number;
-}
-
-interface HumanCheckPayload {
-  purpose: 'human-check';
-  nonce: string;
-  issuedAt: number;
   exp: number;
 }
 
@@ -122,36 +113,31 @@ export function verifyOtp(token: string, phone: string, code: string): boolean {
 }
 
 
-
 const authAttempts = new Map<string, number[]>();
 
-export function issueHumanCheck(): { token: string } {
-  const now = Date.now();
-  const token = encode({
-    purpose: 'human-check',
-    nonce: randomBytes(12).toString('hex'),
-    issuedAt: now,
-    exp: Math.floor(now / 1000) + HUMAN_CHECK_TTL_SECONDS,
-  } satisfies HumanCheckPayload);
-  return { token };
-}
-
-export interface HumanCheckResult {
+export interface TurnstileResult {
   ok: boolean;
   rateLimited?: boolean;
+  unavailable?: boolean;
+}
+
+interface TurnstileSiteverifyResponse {
+  success?: boolean;
+  action?: string;
+  hostname?: string;
+  'error-codes'?: string[];
 }
 
 /**
- * A deliberately simple checkbox check for school users. The signed,
- * short-lived token proves the form was issued by this server; the minimum
- * age and empty honeypot catch instant form-filling bots, and the per-client
- * attempt window slows repeated automated submissions. This is a friction
- * check, not a substitute for a managed CAPTCHA on a high-traffic site.
+ * Verify a Cloudflare Turnstile token on the server. Tokens are single-use,
+ * so the login page resets the widget after every submission. The secret is
+ * read only from TURNSTILE_SECRET_KEY and is never returned to the browser.
  */
-export function verifyHumanCheck(
+export async function verifyTurnstile(
   body: Record<string, unknown>,
   clientKey: string,
-): HumanCheckResult {
+  remoteIp?: string,
+): Promise<TurnstileResult> {
   const now = Date.now();
   const key = clientKey || 'unknown';
   const recent = (authAttempts.get(key) ?? []).filter(
@@ -161,15 +147,28 @@ export function verifyHumanCheck(
   authAttempts.set(key, recent);
   if (recent.length > AUTH_RATE_LIMIT) return { ok: false, rateLimited: true };
 
-  if (body.notRobot !== true) return { ok: false };
-  if (typeof body.website === 'string' && body.website.trim()) return { ok: false };
-  const token = typeof body.humanToken === 'string' ? body.humanToken : '';
-  const payload = decode<HumanCheckPayload>(token);
-  if (!payload || payload.purpose !== 'human-check' || !payload.nonce) {
-    return { ok: false };
+  const token = typeof body.turnstileToken === 'string' ? body.turnstileToken.trim() : '';
+  if (!token || token.length > 4096) return { ok: false };
+
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret) return { ok: false, unavailable: true };
+
+  const form = new URLSearchParams({ secret, response: token });
+  if (remoteIp && remoteIp !== 'unknown') form.set('remoteip', remoteIp);
+
+  try {
+    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: form,
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return { ok: false, unavailable: true };
+    const result = (await response.json()) as TurnstileSiteverifyResponse;
+    if (result.success !== true) return { ok: false };
+    if (result.action !== 'login') return { ok: false };
+    return { ok: true };
+  } catch {
+    return { ok: false, unavailable: true };
   }
-  if (!Number.isFinite(payload.issuedAt) || now - payload.issuedAt < HUMAN_CHECK_MIN_AGE_MS) {
-    return { ok: false };
-  }
-  return { ok: true };
 }

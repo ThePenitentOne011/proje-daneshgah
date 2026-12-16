@@ -44,6 +44,7 @@ npm run typecheck:api
 
 - `DATABASE_URL`: رشته اتصال Neon
 - `JWT_SECRET`: یک رشته تصادفی بلند
+- `TURNSTILE_SECRET_KEY`: کلید مخفی Cloudflare Turnstile برای بررسی امنیتی ورود
 
 تاریخ‌های حضور و غیاب در seed نسبت به روز اجرا ساخته می‌شوند تا کارت
 «وضعیت امروز» والدین در روز ارائه خالی نماند. اگر seed چند روز قبل از ارائه
