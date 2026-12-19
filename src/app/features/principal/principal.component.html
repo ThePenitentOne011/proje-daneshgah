@@ -43,11 +43,11 @@
 
         <div class="grid-2">
           <article class="panel">
-            <div class="panel-head"><div><h2>عملکرد کلاس‌ها امروز</h2><p>حضور و میانگین نمره هر کلاس</p></div></div>
+            <div class="panel-head"><div><h2>عملکرد کلاس‌ها</h2><p>حضور امروز و میانگین کلی نمره هر کلاس</p></div></div>
             <button *ngFor="let row of classPerformance" class="class-row" type="button" (click)="openClass(row.classId)">
               <span><strong>{{ row.className }}</strong><small>پایه {{ fa(row.gradeLevel) }} · {{ fa(row.students) }} دانش‌آموز</small></span>
               <span class="mini-bar"><i [style.width.%]="row.rate"></i></span>
-              <b>{{ fa(row.rate) }}٪ حضور</b><b>{{ faScore(row.average) }} میانگین</b>
+              <b>{{ fa(row.rate) }}٪ حضور امروز</b><b>{{ faScore(row.average) }} میانگین کلی</b>
             </button>
           </article>
           <article class="panel">
