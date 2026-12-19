@@ -1,11 +1,6 @@
 <app-shell [sections]="sections" [active]="section" (sectionChange)="go($event)">
   <div class="principal">
     <header class="command-head">
-      <div>
-        <p class="eyebrow">مرکز فرماندهی مدرسه · {{ todayLabel }}</p>
-        <h1>{{ greetingText }}، {{ userName }}</h1>
-        <p class="head-sub">حضور، عملکرد، افراد و کارهای امروز مدرسه در یک نگاه.</p>
-      </div>
       <div class="head-actions">
         <button class="btn btn-primary btn-small" type="button" (click)="go('news')">+ اطلاعیه تازه</button>
       </div>

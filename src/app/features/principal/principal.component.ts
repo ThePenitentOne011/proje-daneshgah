@@ -9,7 +9,7 @@ import type {
 } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
-import { STATUS_LABEL, faNum, faScore, greeting, initials, jalaliDate, jalaliShort, relativeDue, todayIso } from '../../shared/ui';
+import { STATUS_LABEL, faNum, faScore, initials, jalaliDate, jalaliShort, relativeDue, todayIso } from '../../shared/ui';
 
 interface StudentStat { absent:number; late:number; present:number; average:number; risk:number; reasons:string[] }
 interface Person { id:number; name:string; role:Role; meta:string; detail:string; risk:number; average:number; absent:number }
@@ -39,8 +39,6 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   teacherSearch=''; teacherClass:number|null=null;
   annTitle=''; annBody=''; annAudience='all'; annSearch=''; annFilter='all-filter';
 
-  get userName(){return this.auth.user()?.name??''}
-  get greetingText(){return greeting()}
   get todayLabel(){return jalaliDate()}
   get schoolAverage(){return this.average(this.data?.grades.map(g=>g.score)??[])}
   get below10Count(){return this.data?.grades.filter(g=>g.score<10).length??0}
