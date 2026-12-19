@@ -25,7 +25,7 @@ export class PrincipalComponent implements OnInit {
     {id:'overview',label:'نمای کلی'},{id:'attendance',label:'حضور و غیاب'},
     {id:'grades',label:'نمره‌ها'},{id:'students',label:'دانش‌آموزان'},
     {id:'teachers',label:'معلم‌ها'},{id:'student-file',label:'پرونده دانش‌آموز'},
-    {id:'homework',label:'تکلیف‌ها'},{id:'news',label:'اطلاعیه‌ها'},
+{id:'news',label:'اطلاعیه‌ها'},
     {id:'reports',label:'گزارش و هشدار'},{id:'calendar',label:'تقویم و برنامه'},
     {id:'settings',label:'تنظیمات'},
   ];
@@ -38,8 +38,6 @@ export class PrincipalComponent implements OnInit {
   gradeSubject:number|null=null; gradeStudentId:number|null=null; gradeSubjectId:number|null=null; gradeScore:number|null=null;
   peopleSearch=''; peopleClass:number|null=null; peopleSort='name';
   teacherSearch=''; teacherClass:number|null=null; fileSearch='';
-  homeworkClassId:number|null=null; homeworkSubjectId:number|null=null; homeworkTitle=''; homeworkDue='';
-  homeworkSearch=''; homeworkFilter:number|null=null;
   annTitle=''; annBody=''; annAudience='all'; annSearch=''; annFilter='all-filter';
   compact=false; highContrast=false; showAlerts=true;
 
@@ -55,7 +53,6 @@ export class PrincipalComponent implements OnInit {
       {id:'grades',label:'عملکرد آموزشی',icon:'٪',badge:this.below10Count},
       {id:'students',label:'دانش‌آموزان',icon:'◉',badge:0},
       {id:'teachers',label:'معلم‌ها',icon:'✎',badge:0},
-      {id:'homework',label:'تکلیف نزدیک',icon:'▤',badge:this.dueSoon.length},
       {id:'news',label:'اطلاعیه',icon:'✉',badge:0},
       {id:'reports',label:'هشدارها',icon:'!',badge:this.atRisk.length},
       {id:'calendar',label:'تقویم',icon:'▦',badge:0},
@@ -171,11 +168,6 @@ export class PrincipalComponent implements OnInit {
     return (this.data?.students??[]).filter(s=>!term||`${s.name} ${s.className} ${s.studentCode}`.toLowerCase().includes(term));
   }
   get dueSoon(){const t=todayIso();return (this.data?.homework??[]).filter(h=>h.dueDate>=t&&this.dayDiff(h.dueDate)<=1)}
-  get overdueHomework(){return (this.data?.homework??[]).filter(h=>h.dueDate<todayIso())}
-  get homeworkClassCount(){return new Set((this.data?.homework??[]).map(h=>h.classId)).size}
-  get filteredHomework(){const term=this.homeworkSearch.trim();return (this.data?.homework??[])
-    .filter(h=>(this.homeworkFilter===null||h.classId===this.homeworkFilter)&&(!term||h.title.includes(term)||h.subjectName.includes(term)))
-    .sort((a,b)=>a.dueDate.localeCompare(b.dueDate))}
   get filteredAnnouncements(){const term=this.annSearch.trim();return (this.data?.announcements??[])
     .filter(a=>(this.annFilter==='all-filter'||a.audience===this.annFilter)&&(!term||a.title.includes(term)||a.body.includes(term)))}
   get topStudents(){return (this.data?.students??[]).map(student=>({student,average:this.studentStats(student.userId).average})).sort((a,b)=>b.average-a.average).slice(0,5)}
@@ -230,12 +222,6 @@ export class PrincipalComponent implements OnInit {
     this.api.addGrade(this.gradeStudentId,this.gradeSubjectId,this.gradeScore).subscribe({
       next:()=>{this.saving=false;this.gradeScore=null;this.toast.success('نمره ثبت شد.');this.load()},
       error:e=>{this.saving=false;this.toast.error(errorMessage(e,'ثبت نمره انجام نشد.'))}});
-  }
-  submitHomework(){
-    if(!this.homeworkClassId||!this.homeworkSubjectId||!this.homeworkDue)return;this.saving=true;
-    this.api.addHomework(this.homeworkClassId,this.homeworkSubjectId,this.homeworkTitle.trim(),this.homeworkDue).subscribe({
-      next:()=>{this.saving=false;this.homeworkTitle='';this.toast.success('تکلیف ثبت شد.');this.load()},
-      error:e=>{this.saving=false;this.toast.error(errorMessage(e,'ثبت تکلیف انجام نشد.'))}});
   }
   submitAnnouncement(){
     this.saving=true;

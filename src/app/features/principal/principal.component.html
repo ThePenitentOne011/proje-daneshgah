@@ -240,7 +240,7 @@
               <div class="attendance-history"><div *ngFor="let row of studentAttendance(selectedStudent.userId).slice(0,30)" class="rank-row"><span>{{jalali(row.date)}}</span><strong>{{attendanceLabel(row.status)}}</strong></div></div>
               <div *ngIf="!studentAttendance(selectedStudent.userId).length" class="empty">سابقه حضوری ثبت نشده است.</div>
             </article>
-            <article class="panel"><div class="panel-head"><div><h2>تکلیف‌های کلاس</h2><p>تکلیف‌های {{selectedStudent.className}}</p></div><button class="link-btn" (click)="go('homework')">همه تکلیف‌ها</button></div>
+            <article class="panel"><div class="panel-head"><div><h2>تکلیف‌های کلاس</h2><p>تکلیف‌های {{selectedStudent.className}}</p></div></div>
               <div *ngFor="let hw of studentHomework(selectedStudent)" class="event-row"><span class="date-badge">{{shortDate(hw.dueDate)}}</span><span><strong>{{hw.title}}</strong><small>{{hw.subjectName}} · تحویل {{jalali(hw.dueDate)}} · {{relative(hw.dueDate)}}</small></span></div>
               <div *ngIf="!studentHomework(selectedStudent).length" class="empty">تکلیفی برای کلاس ثبت نشده است.</div>
             </article>
@@ -248,30 +248,6 @@
         </ng-container>
       </section>
 
-      <!-- HOMEWORK -->
-      <section *ngIf="section==='homework'" class="stack">
-        <div class="section-head"><div><h2>تکلیف‌ها</h2><p>مهلت‌های نزدیک، بار تکلیف هر کلاس و ثبت تکلیف تازه.</p></div></div>
-        <div class="kpi-grid small">
-          <article class="kpi"><span>همه تکلیف‌ها</span><strong>{{fa(data.homework.length)}}</strong></article>
-          <article class="kpi"><span>مهلت امروز/فردا</span><strong>{{fa(dueSoon.length)}}</strong></article>
-          <article class="kpi"><span>گذشته از مهلت</span><strong>{{fa(overdueHomework.length)}}</strong></article>
-          <article class="kpi"><span>کلاس دارای تکلیف</span><strong>{{fa(homeworkClassCount)}}</strong></article>
-        </div>
-        <form class="panel form-grid" (ngSubmit)="submitHomework()">
-          <h2>ثبت تکلیف تازه</h2>
-          <div class="field"><label>کلاس</label><select name="hc" [(ngModel)]="homeworkClassId"><option [ngValue]="null">انتخاب کنید</option><option *ngFor="let c of data.classes" [ngValue]="c.id">{{c.name}}</option></select></div>
-          <div class="field"><label>درس</label><select name="hs" [(ngModel)]="homeworkSubjectId"><option [ngValue]="null">انتخاب کنید</option><option *ngFor="let s of data.subjects" [ngValue]="s.id">{{s.name}}</option></select></div>
-          <div class="field wide"><label>عنوان تکلیف</label><input name="ht" [(ngModel)]="homeworkTitle" maxlength="160"></div>
-          <div class="field"><label>تاریخ تحویل</label><input name="hd" type="date" [(ngModel)]="homeworkDue"></div>
-          <button class="btn btn-primary" [disabled]="saving||!homeworkClassId||!homeworkSubjectId||homeworkTitle.trim().length<3||!homeworkDue">ثبت تکلیف</button>
-        </form>
-        <div class="toolbar panel"><div class="field"><label>جستجو</label><input type="search" [(ngModel)]="homeworkSearch"></div>
-        <div class="field"><label>کلاس</label><select [(ngModel)]="homeworkFilter"><option [ngValue]="null">همه</option><option *ngFor="let c of data.classes" [ngValue]="c.id">{{c.name}}</option></select></div></div>
-        <div class="cards-grid"><article *ngFor="let hw of filteredHomework" class="panel homework-card">
-          <span class="tag">{{hw.className}} · {{hw.subjectName}}</span><h3>{{hw.title}}</h3>
-          <p class="muted">تحویل: {{jalali(hw.dueDate)}} · {{relative(hw.dueDate)}}</p>
-        </article></div>
-      </section>
 
       <!-- NEWS -->
       <section *ngIf="section==='news'" class="stack">
