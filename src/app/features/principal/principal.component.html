@@ -56,7 +56,7 @@
             </button>
           </article>
           <article class="panel">
-            <div class="panel-head"><div><h2>برنامه پیش‌رو</h2><p>تکلیف و اطلاعیه‌های نزدیک</p></div><button class="link-btn" (click)="go('calendar')">تقویم</button></div>
+            <div class="panel-head"><div><h2>برنامه پیش‌رو</h2><p>اطلاعیه‌های نزدیک</p></div><button class="link-btn" (click)="go('calendar')">تقویم</button></div>
             <div *ngFor="let item of upcoming.slice(0,5)" class="event-row">
               <span class="date-badge">{{ shortDate(item.date) }}</span>
               <span><strong>{{ item.title }}</strong><small>{{ item.detail }} · {{ relative(item.date) }}</small></span>
@@ -273,7 +273,7 @@
 
       <!-- CALENDAR -->
       <section *ngIf="section==='calendar'" class="stack">
-        <div class="section-head"><div><h2>تقویم و برنامه</h2><p>مهلت تکلیف‌ها، اطلاعیه‌ها و برنامه هفتگی کلاس‌ها.</p></div></div>
+        <div class="section-head"><div><h2>تقویم و برنامه</h2><p>اطلاعیه‌ها و برنامه هفتگی کلاس‌ها.</p></div></div>
         <article class="panel"><div class="panel-head"><div><h2>رویدادهای پیش‌رو</h2><p>بر اساس داده واقعی سامانه</p></div></div>
           <div *ngFor="let item of upcoming" class="event-row"><span class="date-badge">{{shortDate(item.date)}}</span><span><strong>{{item.title}}</strong><small>{{item.detail}} · {{jalali(item.date)}} · {{relative(item.date)}}</small></span></div>
           <div *ngIf="!upcoming.length" class="empty">رویدادی پیش‌رو نیست.</div>

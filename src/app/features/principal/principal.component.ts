@@ -86,9 +86,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   get upcoming(){
     if(!this.data)return[];
     const today=todayIso();
-    const hw=this.data.homework.filter(h=>h.dueDate>=today).map(h=>({date:h.dueDate,title:h.title,detail:`تکلیف ${h.className} · ${h.subjectName}`}));
     const ann=this.data.announcements.slice(0,3).map(a=>({date:today,title:a.title,detail:`اطلاعیه ${this.audienceLabel(a.audience)}`}));
-    return [...hw,...ann].sort((a,b)=>a.date.localeCompare(b.date));
+    return ann;
   }
   get attendanceStudents(){
     if(!this.data)return[];
