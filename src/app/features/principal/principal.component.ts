@@ -146,7 +146,6 @@ export class PrincipalComponent implements OnInit, OnDestroy {
           homeworkCount:this.data!.homework.filter(h=>u.classIds.includes(h.classId)).length};
       }).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
   }
-  get dueSoon(){const t=todayIso();return (this.data?.homework??[]).filter(h=>h.dueDate>=t&&this.dayDiff(h.dueDate)<=1)}
   get filteredAnnouncements(){const term=this.annSearch.trim();return (this.data?.announcements??[])
     .filter(a=>(this.annFilter==='all-filter'||a.audience===this.annFilter)&&(!term||a.title.includes(term)||a.body.includes(term)))}
   get topStudents(){return (this.data?.students??[]).map(student=>({student,average:this.studentStats(student.userId).average})).sort((a,b)=>b.average-a.average).slice(0,5)}
