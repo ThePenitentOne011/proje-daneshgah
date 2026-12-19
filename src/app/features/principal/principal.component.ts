@@ -150,6 +150,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   get filteredAnnouncements(){const term=this.annSearch.trim();return (this.data?.announcements??[])
     .filter(a=>(this.annFilter==='all-filter'||a.audience===this.annFilter)&&(!term||a.title.includes(term)||a.body.includes(term)))}
   get topStudents(){return (this.data?.students??[]).map(student=>({student,average:this.studentStats(student.userId).average})).sort((a,b)=>b.average-a.average).slice(0,5)}
+  get worstGrades(){return [...(this.data?.grades??[])].sort((a,b)=>a.score-b.score||b.recordedAt.localeCompare(a.recordedAt)).slice(0,10)}
   get mostAbsent(){return (this.data?.students??[]).map(student=>({student,absent:this.studentStats(student.userId).absent})).sort((a,b)=>b.absent-a.absent).slice(0,5)}
   get weekSchedule(){
     if(!this.data)return[]; const days=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه'];

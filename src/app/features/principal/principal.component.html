@@ -265,6 +265,14 @@
             <span><strong>{{row.student.name}} · {{row.student.className}}</strong><small>{{row.reasons.join(' · ')}}</small></span><b>پرونده ›</b>
           </button>
         </article>
+        <article class="panel"><div class="panel-head"><div><h2>بدترین نمره‌ها</h2><p>کمترین نمره‌های ثبت‌شده؛ برای دیدن پرونده روی هر ردیف بزنید</p></div></div>
+          <div *ngIf="!worstGrades.length" class="empty">نمره‌ای ثبت نشده است.</div>
+          <button *ngFor="let grade of worstGrades" class="alert-row" type="button" (click)="openStudent(grade.studentId)">
+            <span class="avatar small">{{initialsOf(studentName(grade.studentId))}}</span>
+            <span><strong>{{studentName(grade.studentId)}} · {{studentClass(grade.studentId)}}</strong><small>{{grade.subjectName}} · {{jalali(grade.recordedAt)}}</small></span>
+            <b class="danger-text">{{faScore(grade.score)}}</b>
+          </button>
+        </article>
         <div class="grid-2">
           <article class="panel"><h2>بهترین عملکرد</h2><div *ngFor="let row of topStudents" class="rank-row"><span><strong>{{row.student.name}}</strong><small>{{row.student.className}}</small></span><strong>{{faScore(row.average)}}</strong></div></article>
           <article class="panel"><h2>بیشترین غیبت</h2><div *ngFor="let row of mostAbsent" class="rank-row"><span><strong>{{row.student.name}}</strong><small>{{row.student.className}}</small></span><strong>{{fa(row.absent)}} روز</strong></div></article>
