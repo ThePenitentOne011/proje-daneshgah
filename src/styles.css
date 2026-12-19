@@ -1309,3 +1309,297 @@ html.js-reveal [reveal].is-in {
   font-size: .92rem; font-weight: 700; line-height: 1.8;
 }
 .turnstile-status.ready { color: #24704d; }
+
+/* ---------- Crextio-inspired direction (Farshad's reference, 2026-12-19) ----------
+   Warm cream ground, white bento cards with large radius, charcoal as the
+   primary, one mustard accent used sparingly. No sidebar: a floating pill
+   top bar (brand right, sections centre, user + logout left in RTL).
+   Greeting hero is un-carded; hierarchy from size/weight, not colour.
+   Status tints stay, only warmed. Functionality untouched. */
+
+:root {
+  --ink: #2a2c31;
+  --muted: #6e7178;
+  --bg: #f8f5ec;
+  --surface: #ffffff;
+  --line: #eae3d3;
+  --violet: #2a2c31;
+  --violet-dark: #1e2024;
+  --violet-soft: #f4edda;
+  --lavender: #fdd05b;
+  --mint: #dcead2;
+  --mint-ink: #2e6b3e;
+  --peach: #f7dfc4;
+  --peach-ink: #8a5a1d;
+  --sky: #dde4ec;
+  --sky-ink: #3d556e;
+  --pink: #f3d9d4;
+  --pink-ink: #8c463c;
+  --present: #2e7d4f;
+  --present-bg: #e2efdc;
+  --absent: #b23a48;
+  --absent-bg: #f8e3e0;
+  --late: #96600f;
+  --late-bg: #fbeecb;
+  --yellow: #fdd05b;
+  --coral: #f3d9d4;
+  --cobalt: #dde4ec;
+  --radius: 26px;
+  --shadow: 0 12px 32px rgba(84, 70, 38, 0.07);
+  --shadow-lift: 0 18px 42px rgba(84, 70, 38, 0.13);
+}
+
+body {
+  background: linear-gradient(180deg, #f9f6ee 0%, #f6f1e2 100%);
+  background-attachment: fixed;
+}
+
+:focus-visible { outline-color: #d9a91f; }
+
+/* floating pill top bar instead of the sidebar */
+.shell { grid-template-columns: 1fr; }
+
+.sidebar {
+  position: sticky;
+  top: 0.85rem;
+  z-index: 40;
+  height: auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.9rem;
+  width: min(1440px, calc(100% - 2rem));
+  margin: 0.85rem auto 0;
+  padding: 0.45rem 0.55rem 0.45rem 1.1rem;
+  background: rgba(253, 251, 246, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 14px 36px rgba(84, 70, 38, 0.12);
+  overflow: visible;
+}
+
+.brand { flex: 0 0 auto; padding-inline-start: 0.6rem; }
+.brand-text strong { font-size: 1.02rem; white-space: nowrap; }
+
+.side-nav {
+  flex: 1 1 auto;
+  flex-direction: row;
+  justify-content: center;
+  gap: 0.15rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0.15rem;
+}
+.side-nav::-webkit-scrollbar { display: none; }
+
+.side-link {
+  flex: 0 0 auto;
+  min-height: 42px;
+  text-align: center;
+  border-radius: 999px;
+  padding: 0.35rem 0.95rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.side-link:hover { background: #f1ead8; color: var(--ink); }
+.side-link.active {
+  background: var(--ink);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.side-user {
+  flex: 0 0 auto;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.15rem 0.3rem;
+  gap: 0.55rem;
+}
+.side-user strong { font-size: 0.92rem; white-space: nowrap; }
+.side-user span { font-size: 0.78rem; white-space: nowrap; }
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.side-logout {
+  flex: 0 0 auto;
+  margin-top: 0;
+  min-height: 42px;
+  padding: 0.3rem 1.05rem;
+}
+
+.page {
+  max-width: 1440px;
+  padding: 1.9rem clamp(1rem, 3vw, 2.2rem) 3.2rem;
+}
+
+@media (max-width: 1240px) {
+  .side-user div { display: none; }
+  .brand-text strong { font-size: 0.95rem; }
+}
+
+/* un-carded greeting hero, oversized numerals */
+.banner {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0.6rem 0.2rem 0.2rem;
+}
+.banner h1 { font-size: clamp(1.9rem, 4.2vw, 2.9rem); }
+.banner p { color: var(--muted); }
+.banner-date {
+  background: var(--ink);
+  color: #ffffff;
+  padding: 0.15rem 0.95rem;
+}
+.banner-chip {
+  background: #ffffff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  padding: 0.2rem 1rem;
+}
+.banner-chip:first-child { background: var(--yellow); border-color: var(--yellow); }
+.ring-track { fill: #ffffff; stroke: #efe8d6; }
+.ring-fill { stroke: #e9b93a; }
+
+/* white bento cards, no pastel top borders */
+.panel {
+  border-radius: var(--radius);
+  padding: 1.6rem;
+}
+.panel-yellow, .panel-mint, .panel-coral, .panel-cobalt, .panel-glass,
+.today-panel, .login-card {
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.class-cards .panel, .grade-row, .announcement {
+  border-top: 1px solid var(--line);
+  border-radius: 24px;
+}
+.class-cards { gap: 1.25rem; }
+.hero-grid, .stat-row { gap: 1.25rem; }
+.stat-block {
+  border-radius: 24px;
+  padding: 1.25rem 1.35rem;
+}
+.stat-block .value { font-size: 2.35rem; }
+.grade-score { color: var(--ink); }
+.bar-track { background: #f3ecda; height: 12px; }
+.bar-fill { background: var(--ink); }
+.bar-fill.good { background: #4c9a68; }
+.bar-fill.mid { background: #e9b93a; }
+.bar-fill.low { background: #cf6a5e; }
+
+/* dark pill primary, mustard only as a touch */
+.btn {
+  background: #f4edda;
+  color: var(--ink);
+}
+.btn-primary, .btn-coral, .btn-cobalt {
+  background: var(--ink);
+  color: #ffffff;
+}
+.btn-primary:hover, .btn-coral:hover, .btn-cobalt:hover {
+  background: #000000;
+}
+.btn-ghost {
+  background: #ffffff;
+  border-color: var(--line);
+  color: var(--ink);
+}
+.tag, .chip { background: #f4edda; color: var(--ink); }
+.tag-yellow { background: #fbeecb; color: #7a5a10; }
+.badge-float { background: var(--yellow); color: var(--ink); font-weight: 800; }
+
+/* forms on warm ground */
+.field input, .field select, .field textarea,
+.map-search input, .service-search input {
+  background: #fdfbf6;
+  border-color: var(--line);
+  border-radius: 16px;
+}
+.field input:focus, .field select:focus, .field textarea:focus,
+.map-search input:focus, .service-search input:focus {
+  border-color: #d9a91f;
+  box-shadow: 0 0 0 3px rgba(253, 208, 91, 0.35);
+}
+.segmented { background: #f1ead8; }
+.segmented button.active, .child-switch button.active,
+.category-chip.active, .zone-chip.active {
+  background: var(--ink);
+  color: #ffffff;
+}
+.child-switch button.active small { color: #d8d4c8; }
+.frequent-label { color: var(--ink); }
+.frequent-chip:hover { background: var(--yellow); }
+.service-card { border-radius: 24px; }
+.service-cat { color: var(--muted); }
+
+th { background: #f4edda; color: var(--ink); }
+tbody tr:hover { background: #fbf7ec; }
+.week-day { background: #fdfbf6; border-radius: 16px; }
+.week-day.today { border-color: #d9a91f; box-shadow: 0 0 0 3px rgba(253, 208, 91, 0.4); }
+.attendance-row { background: #fdfbf6; border-radius: 20px; }
+.skeleton {
+  background: linear-gradient(100deg, #efe8d6 40%, #f8f3e6 50%, #efe8d6 60%);
+  background-size: 200% 100%;
+}
+.toast { background: var(--ink); border-radius: 20px; }
+
+/* login keeps its school illustration, on the cream ground */
+.login-page { background: linear-gradient(180deg, #f9f6ee, #f3ecd9); }
+.login-card {
+  border-radius: 28px;
+  border-color: var(--line);
+  box-shadow: var(--shadow-lift);
+}
+.role-list button { border-color: var(--line); border-radius: 999px; background: #fdfbf6; }
+.role-list button:hover { border-color: #d9a91f; }
+.role-list button.active { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+.password-toggle { background: #f4edda; color: var(--ink); }
+.login-submit { background: var(--ink); color: #ffffff; }
+.login-submit:hover { background: #000000; }
+.school-viewport { border-radius: 24px; }
+
+/* mobile: floating pill bar + floating bottom nav */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .mobile-bar {
+    top: 0.7rem;
+    margin: 0.7rem 0.8rem 0;
+    background: rgba(253, 251, 246, 0.94);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.45rem 0.6rem 0.45rem 1.1rem;
+    box-shadow: 0 12px 30px rgba(84, 70, 38, 0.12);
+  }
+  .page { padding: 1.2rem 1rem 7.8rem; }
+  .bottom-nav {
+    bottom: 0.8rem;
+    inset-inline: 0.8rem;
+    background: rgba(253, 251, 246, 0.97);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.4rem;
+    box-shadow: 0 16px 38px rgba(84, 70, 38, 0.16);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bottom-nav::-webkit-scrollbar { display: none; }
+  .bottom-chip {
+    flex: 1 0 auto;
+    min-height: 50px;
+    border-radius: 999px;
+    padding: 0 1rem;
+    font-size: 0.95rem;
+  }
+  .bottom-chip.active { background: var(--ink); color: #ffffff; }
+  .banner { padding: 0.3rem 0.1rem; }
+}

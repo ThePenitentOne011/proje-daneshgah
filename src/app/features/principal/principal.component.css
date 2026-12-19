@@ -56,3 +56,44 @@
 .attendance-history{max-height:420px;overflow-y:auto;padding-inline-end:.3rem}
 @media(max-width:640px){.student-hero{align-items:flex-start;flex-wrap:wrap}.student-hero .btn{width:100%}.parent-row{align-items:flex-start;flex-wrap:wrap}.parent-row .btn{width:100%}}
 @media print{.student-file .toolbar,.student-file .section-head .btn{display:none!important}}
+
+/* Crextio-inspired: un-carded head, one dark KPI card, charcoal chart with one mustard bar */
+.principal{gap:1.4rem}
+.principal.high-contrast{--muted:#3c3e44;--line:#cfc4a8}
+.command-head{background:transparent;border:0;border-radius:0;padding:.4rem .2rem 0;align-items:center}
+.command-head h1{font-size:clamp(2rem,4.4vw,3rem)}
+.eyebrow{color:#8a6d1a}
+.quick-actions button{border-color:var(--line);background:#fdfbf6;padding:.6rem 1.1rem}
+.quick-actions button:hover{background:var(--yellow)}
+.quick-actions b{background:var(--ink);color:#fff}
+.kpi-grid{gap:1.1rem}
+.kpi{border-radius:24px;padding:1.35rem}
+.kpi strong{font-size:2.5rem}
+.hero-kpi{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hero-kpi span,.hero-kpi small{color:#d8d4c8}
+.hero-kpi .progress{background:rgba(255,255,255,.18)}
+.hero-kpi .progress i{background:var(--yellow)}
+.alert-kpi{background:#fdf3e3}
+.progress{background:#f3ecda;height:12px}
+.progress i{background:var(--ink)}
+.grid-2{gap:1.25rem}
+.link-btn{color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--yellow);text-decoration-thickness:3px}
+.column-chart{border-bottom-color:var(--line)}
+.column-wrap i{background:var(--ink);border-radius:999px 999px 4px 4px;width:min(26px,80%)}
+.column-wrap:nth-child(3) i{background:var(--yellow)}
+.mini-bar{background:#f3ecda}
+.mini-bar i{background:var(--ink)}
+.date-badge{background:var(--yellow);color:var(--ink);border-radius:999px;padding:.3rem .8rem}
+.subject-card{background:#fdfbf6;border-radius:22px;padding:1.15rem}
+.subject-card.selectable.active{outline-color:#d9a91f}
+.segmented button{border-color:var(--line);background:#fdfbf6}
+.segmented button.active{background:var(--ink);color:#fff}
+.sticky-save{border-radius:999px;padding:.7rem .8rem .7rem 1.3rem}
+.person-card{border-radius:24px;padding:1.3rem}
+.person-card.risk{border-top:1px solid var(--line);box-shadow:inset 0 6px 0 #e5a3ad,var(--shadow)}
+.person-metrics span{background:#f8f3e6;border-radius:16px}
+.report-grid span{background:#f8f3e6;border-radius:18px}
+.switch-row input{accent-color:var(--ink)}
+.teacher-card{border-top:1px solid var(--line)}
+.file-tags span{background:#f4edda}
+.alert-list span{background:#f8e3e0}
