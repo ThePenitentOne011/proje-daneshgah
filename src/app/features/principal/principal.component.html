@@ -147,8 +147,9 @@
 
       <!-- STUDENTS -->
       <section *ngIf="section==='students'" class="stack">
-        <div class="section-head"><div><h2>دانش‌آموزان</h2><p>جستجو، فیلتر کلاس و ورود به پرونده کامل هر دانش‌آموز.</p></div>
-        <button class="btn btn-ghost btn-small" (click)="exportPeople()">خروجی CSV</button></div>
+        <div class="section-head"><div><h2>دانش‌آموزان</h2><p>جستجو و فیلتر کلاس؛ پرونده کامل هر دانش‌آموز در همین بخش باز می‌شود.</p></div>
+        <button *ngIf="!selectedStudent" class="btn btn-ghost btn-small" (click)="exportPeople()">خروجی CSV</button><button *ngIf="selectedStudent" class="btn btn-ghost btn-small" (click)="closeStudent()">بازگشت به فهرست دانش‌آموزان</button></div>
+        <ng-container *ngIf="!selectedStudent">
         <div class="toolbar panel">
           <div class="field"><label>جستجو</label><input type="search" [(ngModel)]="peopleSearch" placeholder="نام یا کد دانش‌آموز"></div>
           <div class="field"><label>کلاس</label><select [(ngModel)]="peopleClass"><option [ngValue]="null">همه کلاس‌ها</option><option *ngFor="let c of data.classes" [ngValue]="c.id">{{c.name}}</option></select></div>
@@ -162,42 +163,7 @@
           </article>
         </div>
         <div *ngIf="!filteredStudents.length" class="panel empty">دانش‌آموزی با این فیلتر پیدا نشد.</div>
-      </section>
-
-      <!-- TEACHERS -->
-      <section *ngIf="section==='teachers'" class="stack">
-        <div class="section-head"><div><h2>معلم‌ها</h2><p>کلاس‌های هر معلم، وضعیت امروز کلاس، میانگین و تکلیف‌ها.</p></div></div>
-        <div class="kpi-grid small">
-          <article class="kpi"><span>همه معلم‌ها</span><strong>{{fa(data.counts.teachers)}}</strong></article>
-          <article class="kpi"><span>کلاس فعال</span><strong>{{fa(data.counts.classes)}}</strong></article>
-          <article class="kpi"><span>دانش‌آموز زیر پوشش</span><strong>{{fa(data.counts.students)}}</strong></article>
-          <article class="kpi"><span>تکلیف ثبت‌شده</span><strong>{{fa(data.homework.length)}}</strong></article>
-        </div>
-        <div class="toolbar panel">
-          <div class="field"><label>جستجو</label><input type="search" [(ngModel)]="teacherSearch" placeholder="نام معلم یا کلاس"></div>
-          <div class="field"><label>کلاس</label><select [(ngModel)]="teacherClass"><option [ngValue]="null">همه کلاس‌ها</option><option *ngFor="let c of data.classes" [ngValue]="c.id">{{c.name}}</option></select></div>
-        </div>
-        <div class="people-grid">
-          <article *ngFor="let teacher of teachers" class="person-card teacher-card">
-            <div class="person-top"><span class="avatar">{{initialsOf(teacher.name)}}</span><div><strong>{{teacher.name}}</strong><small>معلم · {{teacher.username || 'بدون نام کاربری'}}</small></div></div>
-            <p class="teacher-classes">کلاس‌ها: <b>{{teacher.classNames.join('، ') || 'ثبت نشده'}}</b></p>
-            <div class="person-metrics"><span>دانش‌آموز<b>{{fa(teacher.studentCount)}}</b></span><span>حاضر امروز<b>{{fa(teacher.presentToday)}}</b></span><span>میانگین کلاس<b>{{faScore(teacher.average)}}</b></span></div>
-            <div class="person-metrics"><span>غایب امروز<b>{{fa(teacher.absentToday)}}</b></span><span>تکلیف<b>{{fa(teacher.homeworkCount)}}</b></span><span>کلاس<b>{{fa(teacher.classIds.length)}}</b></span></div>
-            <button *ngIf="teacher.classIds.length" class="btn btn-ghost btn-small btn-block" (click)="openClass(teacher.classIds[0])">دیدن دانش‌آموزان کلاس</button>
-          </article>
-        </div>
-        <div *ngIf="!teachers.length" class="panel empty">معلمی با این فیلتر پیدا نشد.</div>
-      </section>
-
-      <!-- STUDENT FILE -->
-      <section *ngIf="section==='student-file'" class="stack student-file">
-        <div class="section-head"><div><h2>پرونده دانش‌آموز</h2><p>پرونده کامل و جدا؛ والدین فقط در همین بخش نمایش داده می‌شوند.</p></div>
-        <button *ngIf="selectedStudent" class="btn btn-ghost btn-small" (click)="closeStudent()">بازگشت به دانش‌آموزان</button></div>
-        <div class="toolbar panel">
-          <div class="field"><label>انتخاب دانش‌آموز</label><input type="search" [(ngModel)]="fileSearch" placeholder="جستجوی نام، کلاس یا کد"></div>
-          <div class="field"><label>پرونده</label><select [ngModel]="selectedStudent?.userId ?? null" (ngModelChange)="openStudent($event)"><option [ngValue]="null">انتخاب کنید</option><option *ngFor="let s of fileStudents" [ngValue]="s.userId">{{s.name}} · {{s.className}} · کد {{fa(s.studentCode)}}</option></select></div>
-        </div>
-        <div *ngIf="!selectedStudent" class="panel empty file-empty"><strong>یک دانش‌آموز انتخاب کنید</strong><span>حضور، نمره، تکلیف، هشدار و اطلاعات تماس والدین در پرونده کامل او دیده می‌شود.</span></div>
+        </ng-container>
         <ng-container *ngIf="selectedStudent">
           <article class="panel student-hero">
             <span class="avatar big">{{initialsOf(selectedStudent.name)}}</span>
@@ -241,6 +207,30 @@
         </ng-container>
       </section>
 
+      <!-- TEACHERS -->
+      <section *ngIf="section==='teachers'" class="stack">
+        <div class="section-head"><div><h2>معلم‌ها</h2><p>کلاس‌های هر معلم، وضعیت امروز کلاس، میانگین و تکلیف‌ها.</p></div></div>
+        <div class="kpi-grid small">
+          <article class="kpi"><span>همه معلم‌ها</span><strong>{{fa(data.counts.teachers)}}</strong></article>
+          <article class="kpi"><span>کلاس فعال</span><strong>{{fa(data.counts.classes)}}</strong></article>
+          <article class="kpi"><span>دانش‌آموز زیر پوشش</span><strong>{{fa(data.counts.students)}}</strong></article>
+          <article class="kpi"><span>تکلیف ثبت‌شده</span><strong>{{fa(data.homework.length)}}</strong></article>
+        </div>
+        <div class="toolbar panel">
+          <div class="field"><label>جستجو</label><input type="search" [(ngModel)]="teacherSearch" placeholder="نام معلم یا کلاس"></div>
+          <div class="field"><label>کلاس</label><select [(ngModel)]="teacherClass"><option [ngValue]="null">همه کلاس‌ها</option><option *ngFor="let c of data.classes" [ngValue]="c.id">{{c.name}}</option></select></div>
+        </div>
+        <div class="people-grid">
+          <article *ngFor="let teacher of teachers" class="person-card teacher-card">
+            <div class="person-top"><span class="avatar">{{initialsOf(teacher.name)}}</span><div><strong>{{teacher.name}}</strong><small>معلم · {{teacher.username || 'بدون نام کاربری'}}</small></div></div>
+            <p class="teacher-classes">کلاس‌ها: <b>{{teacher.classNames.join('، ') || 'ثبت نشده'}}</b></p>
+            <div class="person-metrics"><span>دانش‌آموز<b>{{fa(teacher.studentCount)}}</b></span><span>حاضر امروز<b>{{fa(teacher.presentToday)}}</b></span><span>میانگین کلاس<b>{{faScore(teacher.average)}}</b></span></div>
+            <div class="person-metrics"><span>غایب امروز<b>{{fa(teacher.absentToday)}}</b></span><span>تکلیف<b>{{fa(teacher.homeworkCount)}}</b></span><span>کلاس<b>{{fa(teacher.classIds.length)}}</b></span></div>
+            <button *ngIf="teacher.classIds.length" class="btn btn-ghost btn-small btn-block" (click)="openClass(teacher.classIds[0])">دیدن دانش‌آموزان کلاس</button>
+          </article>
+        </div>
+        <div *ngIf="!teachers.length" class="panel empty">معلمی با این فیلتر پیدا نشد.</div>
+      </section>
 
       <!-- NEWS -->
       <section *ngIf="section==='news'" class="stack">

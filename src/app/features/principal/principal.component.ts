@@ -24,7 +24,7 @@ export class PrincipalComponent implements OnInit {
   readonly sections:ShellSection[]=[
     {id:'overview',label:'نمای کلی'},{id:'attendance',label:'حضور و غیاب'},
     {id:'grades',label:'نمره‌ها'},{id:'students',label:'دانش‌آموزان'},
-    {id:'teachers',label:'معلم‌ها'},{id:'student-file',label:'پرونده دانش‌آموز'},
+    {id:'teachers',label:'معلم‌ها'},
 {id:'news',label:'اطلاعیه‌ها'},
     {id:'reports',label:'گزارش و هشدار'},{id:'calendar',label:'تقویم و برنامه'},
   ];
@@ -36,7 +36,7 @@ export class PrincipalComponent implements OnInit {
   private draft=new Map<number,AttendanceStatus>();
   gradeSubject:number|null=null; gradeStudentId:number|null=null; gradeSubjectId:number|null=null; gradeScore:number|null=null;
   peopleSearch=''; peopleClass:number|null=null; peopleSort='name';
-  teacherSearch=''; teacherClass:number|null=null; fileSearch='';
+  teacherSearch=''; teacherClass:number|null=null;
   annTitle=''; annBody=''; annAudience='all'; annSearch=''; annFilter='all-filter';
 
   get userName(){return this.auth.user()?.name??''}
@@ -147,10 +147,6 @@ export class PrincipalComponent implements OnInit {
           homeworkCount:this.data!.homework.filter(h=>u.classIds.includes(h.classId)).length};
       }).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
   }
-  get fileStudents(){
-    const term=this.fileSearch.trim().toLowerCase();
-    return (this.data?.students??[]).filter(s=>!term||`${s.name} ${s.className} ${s.studentCode}`.toLowerCase().includes(term));
-  }
   get dueSoon(){const t=todayIso();return (this.data?.homework??[]).filter(h=>h.dueDate>=t&&this.dayDiff(h.dueDate)<=1)}
   get filteredAnnouncements(){const term=this.annSearch.trim();return (this.data?.announcements??[])
     .filter(a=>(this.annFilter==='all-filter'||a.audience===this.annFilter)&&(!term||a.title.includes(term)||a.body.includes(term)))}
@@ -170,10 +166,10 @@ export class PrincipalComponent implements OnInit {
       next:data=>{this.data=data;this.loading=false;this.syncAttendanceDraft();if(announce)this.toast.success('اطلاعات پنل تازه شد.')},
       error:e=>{this.loading=false;this.error=errorMessage(e,'بارگذاری پنل مدیر انجام نشد.')}});
   }
-  go(section:string){this.section=section;window.scrollTo({top:0,behavior:'smooth'})}
+  go(section:string){if(section==='students')this.selectedStudent=null;this.section=section;window.scrollTo({top:0,behavior:'smooth'})}
   openClass(classId:number){this.peopleClass=classId;this.go('students')}
-  openStudent(id:number){this.selectedStudent=this.data?.students.find(s=>s.userId===id)??null;if(this.selectedStudent)this.go('student-file')}
-  closeStudent(){this.go('students')}
+  openStudent(id:number){this.selectedStudent=this.data?.students.find(s=>s.userId===id)??null;if(this.selectedStudent){this.section='students';window.scrollTo({top:0,behavior:'smooth'})}}
+  closeStudent(){this.selectedStudent=null;window.scrollTo({top:0,behavior:'smooth'})}
   studentStats(id:number):StudentStat{
     const attendance=(this.data?.attendance??[]).filter(a=>a.studentId===id);
     const grades=(this.data?.grades??[]).filter(g=>g.studentId===id);
