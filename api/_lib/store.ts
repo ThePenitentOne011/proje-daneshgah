@@ -12,6 +12,7 @@ import type {
   SchoolClass,
   StudentRow,
   SubjectRow,
+  TicketRow,
   User,
 } from './types';
 
@@ -50,6 +51,11 @@ export interface Store {
   allAnnouncements(): Promise<AnnouncementRow[]>;
   addHomework(classId: number, subjectId: number, title: string, dueDate: string): Promise<HomeworkRow>;
   deleteAnnouncement(id: number): Promise<boolean>;
+  ticketsFor(userId: number): Promise<TicketRow[]>;
+  createTicket(senderId: number, recipientId: number, subject: string, body: string): Promise<TicketRow>;
+  replyTicket(ticketId: number, senderId: number, body: string): Promise<TicketRow | null>;
+  setTicketStatus(ticketId: number, userId: number, status: 'open' | 'closed'): Promise<TicketRow | null>;
+  markTicketRead(ticketId: number, userId: number): Promise<void>;
   counts(): Promise<{
     students: number;
     classes: number;
@@ -238,6 +244,43 @@ class MemoryStore implements Store {
   }
   async deleteAnnouncement(id:number): Promise<boolean> {
     const before=this.db.announcements.length; this.db.announcements=this.db.announcements.filter(a=>a.id!==id); return this.db.announcements.length<before;
+  }
+async ticketsFor(userId: number): Promise<TicketRow[]> {
+    return this.db.tickets
+      .filter((t) => t.senderId === userId || t.recipientId === userId)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+  async createTicket(senderId: number, recipientId: number, subject: string, body: string): Promise<TicketRow> {
+    const now = new Date().toISOString();
+    const row: TicketRow = {
+      id: this.db.nextTicketId++, senderId, recipientId, subject, status: 'open',
+      createdAt: now, updatedAt: now, senderReadAt: now, recipientReadAt: null,
+      messages: [{ id: this.db.nextTicketMessageId++, senderId, body, createdAt: now }],
+    };
+    this.db.tickets.push(row);
+    return row;
+  }
+  async replyTicket(ticketId: number, senderId: number, body: string): Promise<TicketRow | null> {
+    const ticket = this.db.tickets.find((t) => t.id === ticketId && (t.senderId === senderId || t.recipientId === senderId));
+    if (!ticket) return null;
+    const now = new Date().toISOString();
+    ticket.messages.push({ id: this.db.nextTicketMessageId++, senderId, body, createdAt: now });
+    ticket.updatedAt = now; ticket.status = 'open';
+    if (ticket.senderId === senderId) ticket.senderReadAt = now; else ticket.recipientReadAt = now;
+    return ticket;
+  }
+  async setTicketStatus(ticketId: number, userId: number, status: 'open' | 'closed'): Promise<TicketRow | null> {
+    const ticket = this.db.tickets.find((t) => t.id === ticketId && (t.senderId === userId || t.recipientId === userId));
+    if (!ticket) return null;
+    ticket.status = status; ticket.updatedAt = new Date().toISOString();
+    return ticket;
+  }
+  async markTicketRead(ticketId: number, userId: number): Promise<void> {
+    const ticket = this.db.tickets.find((t) => t.id === ticketId);
+    if (!ticket) return;
+    const now = new Date().toISOString();
+    if (ticket.senderId === userId) ticket.senderReadAt = now;
+    if (ticket.recipientId === userId) ticket.recipientReadAt = now;
   }
   async counts(): Promise<{
     students: number;
@@ -543,6 +586,7 @@ class NeonStore implements Store {
     body: string,
     audience: string,
   ): Promise<AnnouncementRow> {
+    await this.ensureSchema();
     const rows = await this.sql`
       INSERT INTO announcements (title, body, audience)
       VALUES (${title}, ${body}, ${audience})
@@ -583,6 +627,89 @@ class NeonStore implements Store {
   }
   async deleteAnnouncement(id:number): Promise<boolean> {
     const rows=await this.sql`DELETE FROM announcements WHERE id=${id} RETURNING id`; return rows.length>0;
+  }
+private schemaReady: Promise<void> | null = null;
+  private ensureSchema(): Promise<void> {
+    if (!this.schemaReady) {
+      this.schemaReady = (async () => {
+        await this.sql`ALTER TABLE announcements DROP CONSTRAINT IF EXISTS announcements_audience_check`;
+        await this.sql`CREATE TABLE IF NOT EXISTS tickets (
+          id SERIAL PRIMARY KEY,
+          sender_id INT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+          recipient_id INT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+          subject TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          sender_read_at TIMESTAMPTZ,
+          recipient_read_at TIMESTAMPTZ
+        )`;
+        await this.sql`CREATE TABLE IF NOT EXISTS ticket_messages (
+          id SERIAL PRIMARY KEY,
+          ticket_id INT NOT NULL REFERENCES tickets (id) ON DELETE CASCADE,
+          sender_id INT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+          body TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )`;
+      })();
+    }
+    return this.schemaReady;
+  }
+  private async mapTickets(rows: Record<string, unknown>[]): Promise<TicketRow[]> {
+    if (!rows.length) return [];
+    const ids = rows.map((r) => Number(r.id));
+    const msgs = await this.sql`SELECT id, ticket_id, sender_id, body, created_at FROM ticket_messages WHERE ticket_id = ANY(${ids}) ORDER BY created_at, id`;
+    return rows.map((r) => ({
+      id: Number(r.id),
+      senderId: Number(r.sender_id),
+      recipientId: Number(r.recipient_id),
+      subject: String(r.subject),
+      status: (r.status === 'closed' ? 'closed' : 'open') as 'open' | 'closed',
+      createdAt: new Date(r.created_at as string).toISOString(),
+      updatedAt: new Date(r.updated_at as string).toISOString(),
+      senderReadAt: r.sender_read_at ? new Date(r.sender_read_at as string).toISOString() : null,
+      recipientReadAt: r.recipient_read_at ? new Date(r.recipient_read_at as string).toISOString() : null,
+      messages: msgs.filter((m) => Number(m.ticket_id) === Number(r.id)).map((m) => ({
+        id: Number(m.id), senderId: Number(m.sender_id), body: String(m.body),
+        createdAt: new Date(m.created_at as string).toISOString(),
+      })),
+    }));
+  }
+  async ticketsFor(userId: number): Promise<TicketRow[]> {
+    await this.ensureSchema();
+    const rows = await this.sql`SELECT * FROM tickets WHERE sender_id = ${userId} OR recipient_id = ${userId} ORDER BY updated_at DESC, id DESC`;
+    return this.mapTickets(rows as Record<string, unknown>[]);
+  }
+  async createTicket(senderId: number, recipientId: number, subject: string, body: string): Promise<TicketRow> {
+    await this.ensureSchema();
+    const rows = await this.sql`INSERT INTO tickets (sender_id, recipient_id, subject, sender_read_at) VALUES (${senderId}, ${recipientId}, ${subject}, now()) RETURNING *`;
+    const ticket = (await this.mapTickets(rows as Record<string, unknown>[]))[0];
+    await this.sql`INSERT INTO ticket_messages (ticket_id, sender_id, body) VALUES (${ticket.id}, ${senderId}, ${body})`;
+    return (await this.ticketsFor(senderId)).find((t) => t.id === ticket.id) ?? ticket;
+  }
+  async replyTicket(ticketId: number, senderId: number, body: string): Promise<TicketRow | null> {
+    await this.ensureSchema();
+    const rows = await this.sql`UPDATE tickets SET status = 'open', updated_at = now(),
+      sender_read_at = CASE WHEN sender_id = ${senderId} THEN now() ELSE sender_read_at END,
+      recipient_read_at = CASE WHEN recipient_id = ${senderId} THEN now() ELSE recipient_read_at END
+      WHERE id = ${ticketId} AND (sender_id = ${senderId} OR recipient_id = ${senderId}) RETURNING *`;
+    if (!rows.length) return null;
+    await this.sql`INSERT INTO ticket_messages (ticket_id, sender_id, body) VALUES (${ticketId}, ${senderId}, ${body})`;
+    return (await this.ticketsFor(senderId)).find((t) => t.id === ticketId) ?? null;
+  }
+  async setTicketStatus(ticketId: number, userId: number, status: 'open' | 'closed'): Promise<TicketRow | null> {
+    await this.ensureSchema();
+    const rows = await this.sql`UPDATE tickets SET status = ${status}, updated_at = now()
+      WHERE id = ${ticketId} AND (sender_id = ${userId} OR recipient_id = ${userId}) RETURNING *`;
+    if (!rows.length) return null;
+    return (await this.mapTickets(rows as Record<string, unknown>[]))[0];
+  }
+  async markTicketRead(ticketId: number, userId: number): Promise<void> {
+    await this.ensureSchema();
+    await this.sql`UPDATE tickets SET
+      sender_read_at = CASE WHEN sender_id = ${userId} THEN now() ELSE sender_read_at END,
+      recipient_read_at = CASE WHEN recipient_id = ${userId} THEN now() ELSE recipient_read_at END
+      WHERE id = ${ticketId} AND (sender_id = ${userId} OR recipient_id = ${userId})`;
   }
   async counts(): Promise<{
     students: number;

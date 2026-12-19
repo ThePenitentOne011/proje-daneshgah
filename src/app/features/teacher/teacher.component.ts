@@ -18,6 +18,7 @@ import {
   ServiceGridComponent,
 } from '../../shared/lms.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
+import { TicketsComponent } from '../../shared/tickets.component';
 import {
   STATUS_LABEL,
   faNum,
@@ -39,6 +40,7 @@ import {
     RevealDirective,
     GreetingBannerComponent,
     ServiceGridComponent,
+    TicketsComponent,
   ],
   template: `
     <app-shell
@@ -228,6 +230,8 @@ import {
             </article>
           </section>
 
+          <section *ngIf="section === 'tickets'" class="stack"><app-tickets></app-tickets></section>
+
           <section *ngIf="section === 'news'" class="stack">
             <form class="panel offset-end" reveal (ngSubmit)="submitAnnouncement()" novalidate>
               <span class="badge-float end">اطلاعیه تازه</span>
@@ -285,6 +289,7 @@ export class TeacherComponent implements OnInit {
     { id: 'attendance', label: 'حضور و غیاب' },
     { id: 'grades', label: 'نمره‌ها' },
     { id: 'news', label: 'اطلاعیه‌ها' },
+    { id: 'tickets', label: 'تیکت‌ها' },
   ];
   readonly statuses: AttendanceStatus[] = ['present', 'absent', 'late'];
 

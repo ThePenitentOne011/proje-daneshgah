@@ -88,3 +88,23 @@ export function toPublicUser(user: User): PublicUser {
     phone: user.phone,
   };
 }
+
+export interface TicketMessageRow {
+  id: number;
+  senderId: number;
+  body: string;
+  createdAt: string;
+}
+
+export interface TicketRow {
+  id: number;
+  senderId: number;
+  recipientId: number;
+  subject: string;
+  status: 'open' | 'closed';
+  createdAt: string;
+  updatedAt: string;
+  senderReadAt: string | null;
+  recipientReadAt: string | null;
+  messages: TicketMessageRow[];
+}

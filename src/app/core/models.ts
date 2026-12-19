@@ -103,3 +103,27 @@ export interface PrincipalDashboard extends StatsResponse {
   directory: DirectoryUser[]; attendance: AttendanceRow[]; grades: GradeRow[];
   homework: HomeworkRow[]; announcements: AnnouncementRow[];
 }
+
+export interface TicketMessage {
+  id: number;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+}
+
+export interface Ticket {
+  id: number;
+  subject: string;
+  status: 'open' | 'closed';
+  createdAt: string;
+  updatedAt: string;
+  unread: number;
+  other: { id: number; name: string; role: Role };
+  messages: TicketMessage[];
+}
+
+export interface TicketRecipient {
+  id: number;
+  name: string;
+  role: Role;
+}

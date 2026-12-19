@@ -15,6 +15,7 @@ import {
   ServiceGridComponent,
 } from '../../shared/lms.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
+import { TicketsComponent } from '../../shared/tickets.component';
 import {
   STATUS_LABEL,
   averageOf,
@@ -40,6 +41,7 @@ import {
     RevealDirective,
     GreetingBannerComponent,
     ServiceGridComponent,
+    TicketsComponent,
   ],
   template: `
     <app-shell
@@ -152,6 +154,8 @@ import {
             </article>
           </section>
 
+          <section *ngIf="section === 'tickets'" class="stack"><app-tickets></app-tickets></section>
+
           <section *ngIf="section === 'news'" class="stack">
             <h2 class="section-title">اطلاعیه‌ها</h2>
             <div *ngIf="announcements.length === 0" class="panel empty-state">
@@ -177,6 +181,7 @@ export class StudentComponent implements OnInit {
     { id: 'grades', label: 'نمره‌ها' },
     { id: 'homework', label: 'تکلیف‌ها' },
     { id: 'news', label: 'اطلاعیه‌ها' },
+    { id: 'tickets', label: 'تیکت‌ها' },
   ];
 
   section = 'home';

@@ -8,6 +8,7 @@ import type {
   SchoolClass,
   StudentRow,
   SubjectRow,
+  TicketRow,
   User,
 } from './types';
 
@@ -22,9 +23,12 @@ export interface DemoDb {
   grades: GradeRow[];
   homework: HomeworkRow[];
   announcements: AnnouncementRow[];
+  tickets: TicketRow[];
   nextGradeId: number;
   nextAnnouncementId: number;
   nextHomeworkId: number;
+  nextTicketId: number;
+  nextTicketMessageId: number;
 }
 
 const STUDENT_NAMES = [
@@ -236,6 +240,9 @@ function buildDemoDb(): DemoDb {
     ],
     nextGradeId: gradeId,
     nextAnnouncementId: 4,
+    tickets: [],
+    nextTicketId: 1,
+    nextTicketMessageId: 1,
     nextHomeworkId: 5,
   };
 }

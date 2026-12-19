@@ -70,7 +70,26 @@ CREATE TABLE IF NOT EXISTS announcements (
   id         SERIAL PRIMARY KEY,
   title      TEXT NOT NULL,
   body       TEXT NOT NULL,
-  audience   TEXT NOT NULL DEFAULT 'all'
-             CHECK (audience IN ('all', 'principal', 'teacher', 'student', 'parent')),
+  audience   TEXT NOT NULL DEFAULT 'all',  -- all/role or user:<id> for personal
   created_at DATE NOT NULL DEFAULT CURRENT_DATE
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+  id               SERIAL PRIMARY KEY,
+  sender_id        INT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  recipient_id     INT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  subject          TEXT NOT NULL,
+  status           TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  sender_read_at   TIMESTAMPTZ,
+  recipient_read_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS ticket_messages (
+  id         SERIAL PRIMARY KEY,
+  ticket_id  INT NOT NULL REFERENCES tickets (id) ON DELETE CASCADE,
+  sender_id  INT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  body       TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

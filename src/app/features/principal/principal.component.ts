@@ -11,6 +11,7 @@ import { ToastService } from '../../core/toast.service';
 import { DatePickerComponent } from '../../shared/date-picker.component';
 import { FancySearchComponent, FancySelectComponent, type FancyOption } from '../../shared/fancy-controls.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
+import { TicketsComponent } from '../../shared/tickets.component';
 import { STATUS_LABEL, faNum, faScore, initials, jalaliDate, jalaliShort, relativeDue, todayIso } from '../../shared/ui';
 
 interface StudentStat { absent:number; late:number; present:number; average:number; risk:number; reasons:string[] }
@@ -18,7 +19,7 @@ interface Person { id:number; name:string; role:Role; meta:string; detail:string
 
 @Component({
   selector:'app-principal', standalone:true,
-  imports:[CommonModule,FormsModule,ShellComponent,DatePickerComponent,FancySelectComponent,FancySearchComponent],
+  imports:[CommonModule,FormsModule,ShellComponent,DatePickerComponent,FancySelectComponent,FancySearchComponent,TicketsComponent],
   templateUrl:'./principal.component.html', styleUrls:['./principal.component.css'],
 })
 export class PrincipalComponent implements OnInit, OnDestroy {
@@ -27,7 +28,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     {id:'overview',label:'نمای کلی'},{id:'attendance',label:'حضور و نمره'},
 {id:'students',label:'دانش‌آموزان'},
     {id:'teachers',label:'معلم‌ها'},
-{id:'news',label:'اطلاعیه‌ها'},
+{id:'news',label:'اطلاعیه‌ها'},{id:'tickets',label:'تیکت‌ها'},
     {id:'reports',label:'گزارش و هشدار'},{id:'calendar',label:'تقویم و برنامه'},
   ];
   section='overview'; classTab='attendance'; loading=true; saving=false; error='';

@@ -13,6 +13,8 @@ import type {
   StatsResponse,
   StudentRow,
   SubjectRow,
+  Ticket,
+  TicketRecipient,
 } from './models';
 
 interface LoginResponse {
@@ -165,6 +167,21 @@ export class ApiService {
   }
   addHomework(classId:number,subjectId:number,title:string,dueDate:string): Observable<{homework:HomeworkRow}> {
     return this.http.post<{homework:HomeworkRow}>('/api/homework',{classId,subjectId,title,dueDate});
+  }
+  tickets(): Observable<{tickets:Ticket[];recipients:TicketRecipient[]}> {
+    return this.http.get<{tickets:Ticket[];recipients:TicketRecipient[]}>('/api/me',{params:new HttpParams().set('tickets','1')});
+  }
+  createTicket(recipientId:number,subject:string,body:string): Observable<{ticket:Ticket}> {
+    return this.http.post<{ticket:Ticket}>('/api/me?tickets=1',{action:'create',recipientId,subject,body});
+  }
+  replyTicket(ticketId:number,body:string): Observable<{ticket:Ticket}> {
+    return this.http.post<{ticket:Ticket}>('/api/me?tickets=1',{action:'reply',ticketId,body});
+  }
+  setTicketStatus(ticketId:number,status:'open'|'closed'): Observable<{ticket:Ticket}> {
+    return this.http.post<{ticket:Ticket}>('/api/me?tickets=1',{action:'status',ticketId,status});
+  }
+  markTicketRead(ticketId:number): Observable<{ok:boolean}> {
+    return this.http.post<{ok:boolean}>('/api/me?tickets=1',{action:'read',ticketId});
   }
   deleteAnnouncement(id:number): Observable<{deleted:number}> {
     return this.http.delete<{deleted:number}>('/api/announcements',{params:new HttpParams().set('id',String(id))});
