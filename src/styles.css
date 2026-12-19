@@ -1604,53 +1604,112 @@ tbody tr:hover { background: #fbf7ec; }
   .banner { padding: 0.3rem 0.1rem; }
 }
 
-/* Login plan: flat line drawing of the school, camera zooms per role.
-   Replaces the AI-looking illustration (Farshad, 2026-12-19). */
-.school-viewport {
-  background: #fbf7ec;
-  border: 1px solid var(--line);
-  box-shadow: none;
+
+/* Login: timetable board. No illustration; identity from big type,
+   the segmented strip and role cells like a weekly schedule.
+   (Farshad rejected the plan, 2026-12-19.) */
+.login-page {
+  display: grid;
+  place-items: center;
+  padding: clamp(1.2rem, 4vw, 3rem);
 }
-.plan-art {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transition: transform 1000ms cubic-bezier(.22,.8,.24,1);
-  will-change: transform;
+.login-board {
+  width: min(1180px, 100%);
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: clamp(1.6rem, 4.5vw, 3.6rem);
+  align-items: center;
 }
-.plan-ground { fill: #fbf7ec; }
-.plan-path { stroke: #efe6cf; stroke-width: 34; }
-.plan-court { fill: #f4edda; }
-.plan-court-ring { fill: none; stroke: #d9cfae; stroke-width: 3; stroke-dasharray: 7 8; }
-.plan-zone rect {
-  fill: #ffffff;
-  stroke: var(--ink);
-  stroke-width: 3.5;
-  transition: fill 500ms ease;
-}
-.plan-zone path, .plan-zone circle {
-  fill: none;
-  stroke: #b9b09a;
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.plan-zone text {
-  fill: var(--ink);
-  font-family: 'Vazirmatn', system-ui, sans-serif;
-  font-size: 27px;
+.login-hero h1 {
+  font-size: clamp(2.5rem, 5.2vw, 4.1rem);
   font-weight: 900;
-  text-anchor: middle;
+  line-height: 1.35;
+  margin-top: 1rem;
 }
-.plan-trees circle { fill: #cfe0bd; stroke: #8fae76; stroke-width: 3; }
+.login-date {
+  display: inline-block;
+  background: var(--ink);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 0.2rem 1.05rem;
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+.login-hero .login-subtitle {
+  text-align: right;
+  font-size: 1.08rem;
+  margin: 0.7rem 0 1.5rem;
+  max-width: 34ch;
+}
+.login-strip {
+  display: flex;
+  gap: 0.45rem;
+  margin-bottom: 1.4rem;
+}
+.login-strip span {
+  flex: 1;
+  height: 14px;
+  border-radius: 999px;
+  background: #e7ddc4;
+  transition: background 350ms ease;
+}
+.login-strip span.active { background: var(--yellow); }
 
-.scene-wrap[data-scene="principal"] .plan-art { transform: scale(1.62); transform-origin: 76% 25%; }
-.scene-wrap[data-scene="teacher"] .plan-art { transform: scale(1.62); transform-origin: 25% 25%; }
-.scene-wrap[data-scene="student"] .plan-art { transform: scale(1.62); transform-origin: 25% 74%; }
-.scene-wrap[data-scene="parent"] .plan-art { transform: scale(1.62); transform-origin: 76% 74%; }
+.login-hero .role-list {
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+  margin-bottom: 0;
+}
+.login-hero .role-list button {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  text-align: right;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #ffffff;
+  padding: 1rem 1.15rem;
+  box-shadow: var(--shadow);
+  transition: background 250ms ease, color 250ms ease, transform 150ms ease;
+}
+.login-hero .role-list button:hover { border-color: #d9a91f; transform: translateY(-2px); }
+.login-hero .role-list button small { color: var(--muted); font-weight: 800; font-size: 0.82rem; }
+.login-hero .role-list button strong { font-size: 1.35rem; font-weight: 900; line-height: 1.5; }
+.login-hero .role-list button span { color: var(--muted); font-weight: 700; font-size: 0.9rem; }
+.login-hero .role-list button.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+.login-hero .role-list button.active::before { content: none; }
+.login-hero .role-list button.active small { color: var(--yellow); }
+.login-hero .role-list button.active span { color: #d8d4c8; }
 
-.scene-wrap[data-scene="principal"] .zone-principal-art rect,
-.scene-wrap[data-scene="teacher"] .zone-teacher-art rect,
-.scene-wrap[data-scene="student"] .zone-student-art rect,
-.scene-wrap[data-scene="parent"] .zone-parent-art rect { fill: var(--yellow); }
+.login-board .login-card {
+  width: 100%;
+  padding: clamp(1.5rem, 3vw, 2.2rem);
+}
+.login-board .login-card h2 {
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1.5;
+}
+.login-card-sub { color: var(--muted); font-weight: 700; margin: 0.25rem 0 1.4rem; }
 
-@media (prefers-reduced-motion: reduce) { .plan-art { transition: none; } }
+@media (max-width: 900px) {
+  .login-page { padding: 1.1rem 1rem 1.6rem; place-items: start center; }
+  .login-board { grid-template-columns: 1fr; gap: 1.3rem; }
+  .login-hero h1 { font-size: 2.05rem; margin-top: 0.7rem; }
+  .login-hero .login-subtitle { margin-bottom: 1rem; font-size: 1rem; }
+  .login-strip { margin-bottom: 1rem; }
+  .login-hero .role-list button { padding: 0.8rem 0.95rem; }
+  .login-hero .role-list button strong { font-size: 1.15rem; }
+  .login-board .login-card {
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    box-shadow: var(--shadow);
+    padding: 1.3rem 1.15rem;
+  }
+}

@@ -47,54 +47,27 @@ declare global {
   imports: [CommonModule, FormsModule],
   template: `
     <main class="login-page">
-      <section class="login-card" aria-label="ورود به سامانه مدیریت مدرسه">
-        <div class="scene-wrap" [attr.data-scene]="selectedRole">
-          <div class="school-viewport" aria-hidden="true">
-            <svg class="plan-art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
-              <rect class="plan-ground" x="0" y="0" width="800" height="450" />
-              <path class="plan-path" d="M400 0 V450 M0 215 H800" />
-              <circle class="plan-court" cx="400" cy="215" r="52" />
-              <circle class="plan-court-ring" cx="400" cy="215" r="34" />
-              <g class="plan-zone zone-teacher-art">
-                <rect x="46" y="42" width="300" height="142" rx="22" />
-                <path d="M76 92 H316 M76 122 H316 M76 152 H240" />
-                <circle cx="292" cy="152" r="10" />
-                <text x="196" y="76">دفتر معلم‌ها</text>
-              </g>
-              <g class="plan-zone zone-principal-art">
-                <rect x="454" y="42" width="300" height="142" rx="22" />
-                <path d="M486 118 H722 M486 148 H640" />
-                <circle cx="694" cy="148" r="10" />
-                <text x="604" y="82">دفتر مدیر</text>
-              </g>
-              <g class="plan-zone zone-student-art">
-                <rect x="46" y="252" width="300" height="156" rx="22" />
-                <path d="M84 318 h54 v34 h-54 Z M164 318 h54 v34 h-54 Z M244 318 h54 v34 h-54 Z M84 366 h54 v26 h-54 Z M164 366 h54 v26 h-54 Z M244 366 h54 v26 h-54 Z" />
-                <text x="196" y="290">کلاس‌ها</text>
-              </g>
-              <g class="plan-zone zone-parent-art">
-                <rect x="454" y="252" width="300" height="156" rx="22" />
-                <path d="M520 408 V330 M688 408 V330 M520 330 H688" />
-                <circle cx="604" cy="366" r="13" />
-                <text x="604" y="290">ورودی و اولیا</text>
-              </g>
-              <g class="plan-trees">
-                <circle cx="34" cy="222" r="13" /><circle cx="766" cy="222" r="13" />
-                <circle cx="400" cy="26" r="11" /><circle cx="400" cy="426" r="11" />
-              </g>
-            </svg>
+      <div class="login-board">
+        <section class="login-hero">
+          <span class="login-date">{{ todayLabel }}</span>
+          <h1>سامانه مدیریت مدرسه</h1>
+          <p class="login-subtitle">نقش خود را از روی تخته برنامه انتخاب کنید و وارد شوید.</p>
+          <div class="login-strip" aria-hidden="true">
+            <span *ngFor="let role of roles" [class.active]="selectedRole === role.id"></span>
           </div>
-        </div>
+          <nav class="role-list" aria-label="انتخاب نقش">
+            <button *ngFor="let role of roles" type="button" [class.active]="selectedRole === role.id"
+              [attr.aria-pressed]="selectedRole === role.id" (click)="selectRole(role.id)">
+              <small>{{ role.bell }}</small>
+              <strong>{{ role.label }}</strong>
+              <span>{{ role.hint }}</span>
+            </button>
+          </nav>
+        </section>
 
-        <h1>سامانه مدیریت مدرسه</h1>
-        <p class="login-subtitle">نقش خود را انتخاب کنید و وارد شوید.</p>
-
-        <nav class="role-list" aria-label="انتخاب نقش">
-          <button *ngFor="let role of roles" type="button" [class.active]="selectedRole === role.id"
-            [attr.aria-pressed]="selectedRole === role.id" (click)="selectRole(role.id)">
-            {{ role.label }}
-          </button>
-        </nav>
+        <section class="login-card" aria-label="ورود به سامانه مدیریت مدرسه">
+          <h2>ورود {{ selectedLabel }}</h2>
+          <p class="login-card-sub">اطلاعات ورود را وارد کنید.</p>
 
         <div *ngIf="error" class="error-box" role="alert">{{ error }}</div>
 
@@ -166,7 +139,8 @@ declare global {
               (click)="retryTurnstile()">تلاش دوباره برای بارگذاری بررسی امنیتی</button>
           </div>
         </ng-template>
-      </section>
+        </section>
+      </div>
     </main>
   `,
 })
@@ -191,12 +165,22 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   private router = inject(Router);
   private toast = inject(ToastService);
 
-  readonly roles: { id: RoleId; label: string }[] = [
-    { id: 'principal', label: 'مدیر' },
-    { id: 'teacher', label: 'معلم' },
-    { id: 'student', label: 'دانش‌آموز' },
-    { id: 'parent', label: 'والدین' },
+  readonly roles: { id: RoleId; label: string; bell: string; hint: string }[] = [
+    { id: 'principal', label: 'مدیر', bell: 'زنگ اول', hint: 'نمای کلی مدرسه' },
+    { id: 'teacher', label: 'معلم', bell: 'زنگ دوم', hint: 'کلاس، حضور و نمره' },
+    { id: 'student', label: 'دانش‌آموز', bell: 'زنگ سوم', hint: 'برنامه، نمره و تکلیف' },
+    { id: 'parent', label: 'والدین', bell: 'زنگ چهارم', hint: 'وضعیت فرزند شما' },
   ];
+
+  get todayLabel(): string {
+    return new Intl.DateTimeFormat('fa-IR', {
+      timeZone: 'Asia/Tehran', weekday: 'long', day: 'numeric', month: 'long',
+    }).format(new Date());
+  }
+
+  get selectedLabel(): string {
+    return this.roles.find((role) => role.id === this.selectedRole)?.label ?? '';
+  }
   selectedRole: RoleId = 'principal';
   username = '';
   password = '';
