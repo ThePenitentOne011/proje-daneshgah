@@ -46,18 +46,6 @@ export class PrincipalComponent implements OnInit {
   get greetingText(){return greeting()}
   get todayLabel(){return jalaliDate()}
   get generatedLabel(){return this.data?new Intl.DateTimeFormat('fa-IR',{hour:'2-digit',minute:'2-digit'}).format(new Date(this.data.generatedAt)):''}
-  get quickActions(){
-    if(!this.data)return[];
-    return [
-      {id:'attendance',label:'حضور امروز',icon:'✓',badge:this.data.today.absent+this.data.today.unrecorded},
-      {id:'grades',label:'عملکرد آموزشی',icon:'٪',badge:this.below10Count},
-      {id:'students',label:'دانش‌آموزان',icon:'◉',badge:0},
-      {id:'teachers',label:'معلم‌ها',icon:'✎',badge:0},
-      {id:'news',label:'اطلاعیه',icon:'✉',badge:0},
-      {id:'reports',label:'هشدارها',icon:'!',badge:this.atRisk.length},
-      {id:'calendar',label:'تقویم',icon:'▦',badge:0},
-    ];
-  }
   get schoolAverage(){return this.average(this.data?.grades.map(g=>g.score)??[])}
   get below10Count(){return this.data?.grades.filter(g=>g.score<10).length??0}
   get excellentCount(){return this.data?.grades.filter(g=>g.score>=18).length??0}

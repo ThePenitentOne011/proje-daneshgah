@@ -17,13 +17,6 @@
     <div *ngIf="error" class="error-box" role="alert">{{ error }} <button class="btn btn-ghost btn-small" (click)="load()">تلاش دوباره</button></div>
 
     <ng-container *ngIf="data">
-      <nav class="quick-actions" aria-label="دسترسی سریع">
-        <button *ngFor="let action of quickActions" type="button" (click)="go(action.id)">
-          <span aria-hidden="true">{{ action.icon }}</span>{{ action.label }}
-          <b *ngIf="action.badge">{{ fa(action.badge) }}</b>
-        </button>
-      </nav>
-
       <!-- OVERVIEW -->
       <section *ngIf="section==='overview'" class="stack">
         <div class="kpi-grid">
