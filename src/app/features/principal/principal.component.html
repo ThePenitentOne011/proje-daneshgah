@@ -125,12 +125,44 @@
             <span>{{subject.name}}</span><strong>{{faScore(subject.average)}}</strong><div class="progress"><i [style.width.%]="subject.average*5"></i></div><small>کمینه {{faScore(subject.min)}} · بیشینه {{faScore(subject.max)}}</small>
           </button>
         </div>
-        <form class="panel form-grid" (ngSubmit)="submitGrade()">
-          <h2>ثبت نمره توسط مدیر</h2>
-          <div class="field"><label>دانش‌آموز</label><app-fancy-select [options]="studentOptions" [value]="gradeStudentId" (valueChange)="gradeStudentId=$any($event)" placeholder="انتخاب دانش‌آموز"></app-fancy-select></div>
-          <div class="field"><label>درس</label><app-fancy-select [options]="subjectOptions" [value]="gradeSubjectId" (valueChange)="gradeSubjectId=$any($event)" placeholder="انتخاب درس"></app-fancy-select></div>
-          <div class="field"><label>نمره از ۲۰</label><input name="gv" type="number" min="0" max="20" step="0.25" [(ngModel)]="gradeScore"></div>
-          <button class="btn btn-primary" [disabled]="saving||!gradeStudentId||!gradeSubjectId||gradeScore===null">ثبت نمره</button>
+        <form class="panel grade-entry" (ngSubmit)="submitGrade()">
+          <div class="panel-head"><div><h2>ثبت نمره توسط مدیر</h2><p>سه قدم: دانش‌آموز، درس، نمره</p></div>
+            <span class="grade-preview" [class.weak]="gradeScore!==null&&gradeScore<10" [class.strong]="gradeScore!==null&&gradeScore>=17">{{gradeScore===null?'—':faScore(gradeScore)}}<small>از ۲۰</small></span></div>
+          <div class="grade-steps">
+            <div class="grade-step">
+              <span class="step-num">۱</span>
+              <div class="field"><label>دانش‌آموز</label>
+                <app-fancy-select [options]="studentOptions" [value]="gradeStudentId" (valueChange)="gradeStudentId=$any($event)" placeholder="انتخاب دانش‌آموز"></app-fancy-select>
+                <small class="hint" *ngIf="gradeStudent">میانگین فعلی {{gradeStudent.name}}: {{faScore(studentStats(gradeStudent.userId).average)}}</small>
+              </div>
+            </div>
+            <div class="grade-step">
+              <span class="step-num">۲</span>
+              <div class="field"><label>درس</label>
+                <div class="subject-chips">
+                  <button *ngFor="let subject of data.subjects" type="button" [class.on]="gradeSubjectId===subject.id" (click)="gradeSubjectId=subject.id">{{subject.name}}</button>
+                </div>
+              </div>
+            </div>
+            <div class="grade-step">
+              <span class="step-num">۳</span>
+              <div class="field"><label>نمره</label>
+                <div class="score-row">
+                  <button type="button" class="score-btn" (click)="bumpScore(-0.25)" aria-label="کم کردن نمره">−</button>
+                  <input class="score-slider" type="range" min="0" max="20" step="0.25" name="gv" [ngModel]="gradeScore??0" (ngModelChange)="gradeScore=$event">
+                  <button type="button" class="score-btn" (click)="bumpScore(0.25)" aria-label="زیاد کردن نمره">+</button>
+                </div>
+                <div class="score-quick">
+                  <button *ngFor="let q of [10,12,15,17,19,20]" type="button" [class.on]="gradeScore===q" (click)="gradeScore=q">{{fa(q)}}</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="grade-foot">
+            <p *ngIf="gradeStudent&&gradeSubjectName&&gradeScore!==null">نمره <b>{{faScore(gradeScore)}}</b> درس <b>{{gradeSubjectName}}</b> برای <b>{{gradeStudent.name}}</b> ثبت می‌شود.</p>
+            <p *ngIf="!(gradeStudent&&gradeSubjectName&&gradeScore!==null)" class="muted">هر سه قدم را کامل کنید تا دکمه ثبت فعال شود.</p>
+            <button class="btn btn-primary" [disabled]="saving||!gradeStudentId||!gradeSubjectId||gradeScore===null">{{saving?'در حال ثبت…':'ثبت نمره'}}</button>
+          </div>
         </form>
         <div class="table-wrap panel"><table><thead><tr><th>دانش‌آموز</th><th>کلاس</th><th>درس</th><th>نمره</th><th>تاریخ</th></tr></thead>
         <tbody><tr *ngFor="let grade of filteredGrades.slice(0,80)"><td>{{studentName(grade.studentId)}}</td><td>{{studentClass(grade.studentId)}}</td><td>{{grade.subjectName}}</td><td><b [class.danger-text]="grade.score<10">{{faScore(grade.score)}}</b></td><td>{{shortDate(grade.recordedAt)}}</td></tr></tbody></table></div>

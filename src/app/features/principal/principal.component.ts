@@ -184,6 +184,9 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   statusText(id:number){const s=this.data?.attendance.find(a=>a.studentId===id&&a.date===todayIso())?.status;return s?STATUS_LABEL[s]:'ثبت نشده'}
   statusOnDate(id:number){return this.data?.attendance.find(a=>a.studentId===id&&a.date===this.attendanceDate)?.status??null}
   statusLabelOnDate(id:number){const s=this.statusOnDate(id);return s?STATUS_LABEL[s]:'ثبت نشده'}
+  get gradeStudent(){return (this.data?.students??[]).find(s=>s.userId===this.gradeStudentId)??null}
+  get gradeSubjectName(){return (this.data?.subjects??[]).find(s=>s.id===this.gradeSubjectId)?.name??null}
+  bumpScore(step:number){const next=Math.min(20,Math.max(0,(this.gradeScore??0)+step));this.gradeScore=Math.round(next*4)/4}
   submitGrade(){
     if(!this.gradeStudentId||!this.gradeSubjectId||this.gradeScore===null)return;this.saving=true;
     this.api.addGrade(this.gradeStudentId,this.gradeSubjectId,this.gradeScore).subscribe({
