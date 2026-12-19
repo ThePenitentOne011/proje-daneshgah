@@ -78,10 +78,10 @@
         <button type="button" [class.active]="classTab==='grades'" (click)="classTab='grades'">نمره‌ها</button>
       </div>
       <section *ngIf="section==='attendance' && classTab==='attendance'" class="stack">
-        <div class="section-head"><div><h2>حضور و غیاب</h2><p>تحلیل روزانه و کلاسی، اصلاح وضعیت امروز و خروجی.</p></div>
+        <div class="section-head"><div><h2>حضور و غیاب</h2><p>فقط مشاهده و تحلیل؛ ثبت حضور و غیاب کار معلم است.</p></div>
           </div>
         <div class="toolbar panel">
-          <div class="field"><label>تاریخ</label><app-date-picker [value]="attendanceDate" (valueChange)="attendanceDate=$event;syncAttendanceDraft()"></app-date-picker></div>
+          <div class="field"><label>تاریخ</label><app-date-picker [value]="attendanceDate" (valueChange)="attendanceDate=$event"></app-date-picker></div>
           <div class="field"><label>کلاس</label><app-fancy-select [options]="classOptions" [value]="attendanceClass" (valueChange)="attendanceClass=$any($event)"></app-fancy-select></div>
           <div class="field"><label>جستجو</label><app-fancy-search [value]="attendanceSearch" (valueChange)="attendanceSearch=$event" placeholder="نام دانش‌آموز"></app-fancy-search></div>
         </div>
@@ -100,10 +100,7 @@
           <tbody><tr *ngFor="let student of attendanceStudents">
             <td><button class="link-btn" (click)="openStudent(student.userId)">{{student.name}}</button><small class="block muted">کد {{fa(student.studentCode)}}</small></td>
             <td>{{student.className}}</td><td>{{fa(studentStats(student.userId).absent)}}</td><td>{{fa(studentStats(student.userId).late)}}</td>
-            <td><div class="segmented">
-              <button *ngFor="let st of statuses" type="button" [class.active]="draftStatus(student.userId)===st.id" (click)="setDraft(student.userId,st.id)">{{st.label}}</button>
-            </div></td></tr></tbody></table></div>
-        <div class="sticky-save"><span>{{fa(changedAttendance)}} تغییر ذخیره‌نشده</span><button class="btn btn-primary" [disabled]="!changedAttendance||saving" (click)="saveAttendanceDraft()">{{saving?'در حال ذخیره':'ذخیره حضور و غیاب'}}</button></div>
+            <td><span class="status-chip" [class.present]="statusOnDate(student.userId)==='present'" [class.absent]="statusOnDate(student.userId)==='absent'" [class.late]="statusOnDate(student.userId)==='late'">{{statusLabelOnDate(student.userId)}}</span></td></tr></tbody></table></div>
       </section>
 
       <!-- GRADES -->

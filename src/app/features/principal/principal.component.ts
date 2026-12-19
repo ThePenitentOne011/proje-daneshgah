@@ -30,12 +30,9 @@ export class PrincipalComponent implements OnInit, OnDestroy {
 {id:'news',label:'اطلاعیه‌ها'},
     {id:'reports',label:'گزارش و هشدار'},{id:'calendar',label:'تقویم و برنامه'},
   ];
-  readonly statuses:{id:AttendanceStatus;label:string}[]=[
-    {id:'present',label:'حاضر'},{id:'absent',label:'غایب'},{id:'late',label:'با تأخیر'}];
   section='overview'; classTab='attendance'; loading=true; saving=false; error='';
   data:PrincipalDashboard|null=null; selectedStudent:StudentRow|null=null;
   attendanceDate=todayIso(); attendanceClass:number|null=null; attendanceSearch='';
-  private draft=new Map<number,AttendanceStatus>();
   gradeSubject:number|null=null; gradeStudentId:number|null=null; gradeSubjectId:number|null=null; gradeScore:number|null=null;
   peopleSearch=''; peopleClass:number|null=null; peopleSort='name';
   teacherSearch=''; teacherClass:number|null=null;
@@ -95,16 +92,9 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     return this.data.students.filter(s=>(this.attendanceClass===null||s.classId===this.attendanceClass)&&(!term||s.name.includes(term)||s.studentCode.includes(term)));
   }
   get attendanceSummary(){
-    const rows=this.attendanceStudents.map(s=>this.draftStatus(s.userId));
+    const rows=this.attendanceStudents.map(s=>this.statusOnDate(s.userId));
     return {present:rows.filter(x=>x==='present').length,absent:rows.filter(x=>x==='absent').length,
       late:rows.filter(x=>x==='late').length,unrecorded:rows.filter(x=>!x).length};
-  }
-  get changedAttendance(){
-    if(!this.data)return 0; let count=0;
-    for(const [id,status] of this.draft){
-      const old=this.data.attendance.find(a=>a.studentId===id&&a.date===this.attendanceDate)?.status;
-      if(old!==status)count++;
-    } return count;
   }
   get gradeBands(){
     const grades=this.data?.grades??[]; const total=grades.length||1;
@@ -171,7 +161,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   load(announce=false){
     this.loading=true;this.error='';
     this.api.principalDashboard().subscribe({
-      next:data=>{this.data=data;this.loading=false;this.syncAttendanceDraft();if(announce)this.toast.success('اطلاعات پنل تازه شد.')},
+      next:data=>{this.data=data;this.loading=false;if(announce)this.toast.success('اطلاعات پنل تازه شد.')},
       error:e=>{this.loading=false;this.error=errorMessage(e,'بارگذاری پنل مدیر انجام نشد.')}});
   }
   go(section:string){if(section==='students')this.selectedStudent=null;if(section==='grades'){this.classTab='grades';section='attendance'}else if(section==='attendance'){this.classTab='attendance'}this.section=section;window.scrollTo({top:0,behavior:'smooth'})}
@@ -192,19 +182,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     return {absent,late,present,average,risk,reasons};
   }
   statusText(id:number){const s=this.data?.attendance.find(a=>a.studentId===id&&a.date===todayIso())?.status;return s?STATUS_LABEL[s]:'ثبت نشده'}
-  draftStatus(id:number){return this.draft.get(id)??null}
-  setDraft(id:number,status:AttendanceStatus){this.draft.set(id,status)}
-  syncAttendanceDraft(){
-    this.draft.clear(); if(!this.data)return;
-    for(const row of this.data.attendance.filter(a=>a.date===this.attendanceDate))this.draft.set(row.studentId,row.status);
-  }
-  saveAttendanceDraft(){
-    const records=[...this.draft.entries()].map(([studentId,status])=>({studentId,status}));
-    if(!records.length)return; this.saving=true;
-    this.api.saveAttendance(this.attendanceDate,records).subscribe({
-      next:()=>{this.saving=false;this.toast.success('حضور و غیاب ذخیره شد.');this.load()},
-      error:e=>{this.saving=false;this.toast.error(errorMessage(e,'ذخیره حضور و غیاب انجام نشد.'))}});
-  }
+  statusOnDate(id:number){return this.data?.attendance.find(a=>a.studentId===id&&a.date===this.attendanceDate)?.status??null}
+  statusLabelOnDate(id:number){const s=this.statusOnDate(id);return s?STATUS_LABEL[s]:'ثبت نشده'}
   submitGrade(){
     if(!this.gradeStudentId||!this.gradeSubjectId||this.gradeScore===null)return;this.saving=true;
     this.api.addGrade(this.gradeStudentId,this.gradeSubjectId,this.gradeScore).subscribe({

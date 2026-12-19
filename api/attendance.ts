@@ -75,8 +75,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  if (auth.role !== 'teacher' && auth.role !== 'principal') {
-    fail(res, 403, 'ثبت حضور و غیاب برای معلم و مدیر است.');
+  if (auth.role !== 'teacher') {
+    fail(res, 403, 'ثبت حضور و غیاب فقط کار معلم است.');
     return;
   }
   const body = bodyOf(req);

@@ -89,3 +89,5 @@
 .teacher-card{border-top:1px solid var(--line)}
 .file-tags span{background:#f4edda}
 .alert-list span{background:#f8e3e0}
+
+.status-chip{display:inline-block;padding:.28rem .8rem;border-radius:999px;background:#f3ecd7;color:#8a8574;font-weight:800;font-size:.85rem}.status-chip.present{background:var(--present-bg);color:var(--present)}.status-chip.absent{background:var(--absent-bg);color:var(--absent)}.status-chip.late{background:#f7ecc9;color:#7a5a10}
