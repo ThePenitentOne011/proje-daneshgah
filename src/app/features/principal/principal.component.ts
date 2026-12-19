@@ -106,6 +106,16 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       {label:'زیر ۱۰',count:grades.filter(g=>g.score<10).length}]
       .map(x=>({...x,percent:Math.round(x.count/total*100)}));
   }
+  get karnameRows(){
+    if(!this.data)return[];
+    return [...this.data.students]
+      .sort((a,b)=>a.classId-b.classId||a.studentCode.localeCompare(b.studentCode))
+      .map(student=>{
+        const scores:Record<number,number>={};
+        for(const g of this.data!.grades.filter(g=>g.studentId===student.userId))scores[g.subjectId]=g.score;
+        return {student,scores,average:this.average(Object.values(scores))};
+      });
+  }
   get filteredGrades(){return (this.data?.grades??[]).filter(g=>this.gradeSubject===null||g.subjectId===this.gradeSubject)}
   get filteredStudents():Person[]{
     if(!this.data)return[]; const term=this.peopleSearch.trim().toLowerCase();

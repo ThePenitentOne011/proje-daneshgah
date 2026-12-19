@@ -126,3 +126,5 @@
 .class-rate{display:block;height:7px;border-radius:999px;background:#f3ecd7;overflow:hidden}
 .class-rate i{display:block;height:100%;border-radius:999px;background:#fdd05b;transition:width .4s}
 .class-check{position:absolute;top:.7rem;left:.7rem;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#fdd05b;color:#2a2c31;font-weight:900;font-size:.85rem}
+
+.karname{max-height:560px;overflow:auto}.karname th.col-on,.karname td.col-on{background:#fdf3d0}

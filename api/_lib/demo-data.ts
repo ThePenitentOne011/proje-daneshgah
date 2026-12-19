@@ -31,27 +31,9 @@ export interface DemoDb {
   nextTicketMessageId: number;
 }
 
-const STUDENT_NAMES = [
-  'امیر حسینی',
-  'زهرا احمدی',
-  'محمد رضایی',
-  'فاطمه موسوی',
-  'علی نجفی',
-  'سارا حسینی',
-  'رضا کریمی',
-  'مریم صادقی',
-  'حسین عزیزی',
-  'نگار جلالی',
-];
-
-const PARENT_NAMES = [
-  'حسن حسینی',
-  'زهره احمدی',
-  'کریم رضایی',
-  'لیلا کریمی',
-  'مهدی صادقی',
-  'نسرین جلالی',
-];
+const faNum = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+const STUDENT_NAMES = Array.from({ length: 60 }, (_, i) => `دانش‌آموز ${faNum(i + 1)}`);
+const PARENT_NAMES = Array.from({ length: 60 }, (_, i) => `والدین دانش‌آموز ${faNum(i + 1)}`);
 
 const SUBJECT_NAMES = ['ریاضی', 'علوم', 'فارسی', 'زبان انگلیسی', 'مطالعات اجتماعی'];
 
@@ -96,12 +78,12 @@ function buildDemoDb(): DemoDb {
 
   PARENT_NAMES.forEach((name, index) => {
     users.push({
-      id: 14 + index,
+      id: 64 + index,
       role: 'parent',
       name,
       username: null,
       passwordHash: null,
-      phone: `0912000000${index + 1}`,
+      phone: `0912${String(index + 1).padStart(7, '0')}`,
     });
   });
 
@@ -111,13 +93,13 @@ function buildDemoDb(): DemoDb {
   ];
 
   const students: StudentRow[] = STUDENT_NAMES.map((name, index) => {
-    const classId = index < 5 ? 1 : 2;
+    const classId = index < 30 ? 1 : 2;
     return {
       userId: 4 + index,
       name,
       classId,
       className: classes[classId - 1].name,
-      studentCode: classId === 1 ? `100${index + 1}` : `200${index - 4}`,
+      studentCode: String(classId * 1000 + (index % 30) + 1),
     };
   });
 
@@ -161,15 +143,7 @@ function buildDemoDb(): DemoDb {
     users,
     classes,
     students,
-    parentStudents: [
-      { parentId: 14, studentId: 4 },
-      { parentId: 14, studentId: 9 },
-      { parentId: 15, studentId: 5 },
-      { parentId: 16, studentId: 6 },
-      { parentId: 17, studentId: 10 },
-      { parentId: 18, studentId: 11 },
-      { parentId: 19, studentId: 13 },
-    ],
+    parentStudents: STUDENT_NAMES.map((_, index) => ({ parentId: 64 + index, studentId: 4 + index })),
     teacherClasses: [
       { teacherId: 2, classId: 1 },
       { teacherId: 3, classId: 2 },

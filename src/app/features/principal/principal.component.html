@@ -164,8 +164,17 @@
             <button class="btn btn-primary" [disabled]="saving||!gradeStudentId||!gradeSubjectId||gradeScore===null">{{saving?'در حال ثبت…':'ثبت نمره'}}</button>
           </div>
         </form>
-        <div class="table-wrap panel"><table><thead><tr><th>دانش‌آموز</th><th>کلاس</th><th>درس</th><th>نمره</th><th>تاریخ</th></tr></thead>
-        <tbody><tr *ngFor="let grade of filteredGrades.slice(0,80)"><td>{{studentName(grade.studentId)}}</td><td>{{studentClass(grade.studentId)}}</td><td>{{grade.subjectName}}</td><td><b [class.danger-text]="grade.score<10">{{faScore(grade.score)}}</b></td><td>{{shortDate(grade.recordedAt)}}</td></tr></tbody></table></div>
+        <article class="panel"><div class="panel-head"><div><h2>کارنامه کلاس‌ها</h2><p>نمره هر درس برای هر دانش‌آموز؛ روی اسم بزنید تا پرونده باز شود</p></div></div>
+          <div class="table-wrap karname"><table>
+            <thead><tr><th>دانش‌آموز</th><th>کلاس</th><th *ngFor="let subject of data.subjects" [class.col-on]="gradeSubject===subject.id">{{subject.name}}</th><th>میانگین</th></tr></thead>
+            <tbody><tr *ngFor="let row of karnameRows">
+              <td><button class="link-btn" (click)="openStudent(row.student.userId)">{{row.student.name}}</button></td>
+              <td>{{row.student.className}}</td>
+              <td *ngFor="let subject of data.subjects" [class.col-on]="gradeSubject===subject.id"><b *ngIf="row.scores[subject.id]!==undefined" [class.danger-text]="row.scores[subject.id]<10">{{faScore(row.scores[subject.id])}}</b><span *ngIf="row.scores[subject.id]===undefined" class="muted">—</span></td>
+              <td><b>{{faScore(row.average)}}</b></td>
+            </tr></tbody>
+          </table></div>
+        </article>
       </section>
 
       <!-- STUDENTS -->

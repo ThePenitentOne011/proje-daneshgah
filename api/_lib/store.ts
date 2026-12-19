@@ -343,6 +343,7 @@ class NeonStore implements Store {
   }
 
   async classes(): Promise<SchoolClass[]> {
+    await this.ensureSchema();
     const rows = await this.sql`SELECT id, name, grade_level FROM classes ORDER BY id`;
     return rows.map((row) => ({
       id: Number(row.id),
@@ -651,6 +652,110 @@ private schemaReady: Promise<void> | null = null;
           body TEXT NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`;
+
+        // Roster v2: 30 students per class named «دانش‌آموز N» (class 1: 1-30,
+        // class 2: 31-60), one parent per student named «والدین دانش‌آموز N»,
+        // and a grade for every subject (report-card style). Runs once.
+        const rosterCheck = await this.sql`
+          SELECT (SELECT COUNT(*) FROM students) AS students,
+                 (SELECT COUNT(*) FROM users WHERE role = 'student' AND name NOT LIKE 'دانش‌آموز %') AS unnamed`;
+        if (Number(rosterCheck[0].students) < 60 || Number(rosterCheck[0].unnamed) > 0) {
+          await this.sql`UPDATE users SET username = NULL WHERE role = 'student'`;
+          await this.sql`
+            WITH class_rank AS (
+              SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS crank FROM classes
+            ), ordered AS (
+              SELECT s.user_id, s.class_id, cr.crank,
+                     ROW_NUMBER() OVER (PARTITION BY s.class_id ORDER BY s.user_id) AS rn
+              FROM students s JOIN class_rank cr ON cr.id = s.class_id
+            )
+            UPDATE users u SET
+              name = 'دانش‌آموز ' || translate((((o.crank - 1) * 30 + o.rn))::text, '0123456789', '۰۱۲۳۴۵۶۷۸۹'),
+              username = 'danesh' || ((o.crank - 1) * 30 + o.rn)
+            FROM ordered o WHERE u.id = o.user_id`;
+          await this.sql`
+            WITH class_rank AS (
+              SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS crank FROM classes
+            ), ordered AS (
+              SELECT s.user_id, cr.crank,
+                     ROW_NUMBER() OVER (PARTITION BY s.class_id ORDER BY s.user_id) AS rn
+              FROM students s JOIN class_rank cr ON cr.id = s.class_id
+            )
+            UPDATE students st SET student_code = (o.crank * 1000 + o.rn)::text
+            FROM ordered o WHERE st.user_id = o.user_id`;
+          await this.sql`
+            WITH class_rank AS (
+              SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS crank FROM classes
+            ), wanted AS (
+              SELECT cr.id AS class_id, cr.crank, n,
+                     (cr.crank - 1) * 30 + n AS num
+              FROM class_rank cr CROSS JOIN generate_series(1, 30) AS n
+            ), missing AS (
+              SELECT w.* FROM wanted w
+              WHERE NOT EXISTS (SELECT 1 FROM students s WHERE s.student_code = (w.crank * 1000 + w.n)::text)
+            ), inserted AS (
+              INSERT INTO users (role, name, username, password_hash)
+              SELECT 'student',
+                     'دانش‌آموز ' || translate(m.num::text, '0123456789', '۰۱۲۳۴۵۶۷۸۹'),
+                     'danesh' || m.num,
+                     (SELECT password_hash FROM users WHERE role = 'student' AND password_hash IS NOT NULL LIMIT 1)
+              FROM missing m
+              RETURNING id, username
+            )
+            INSERT INTO students (user_id, class_id, student_code)
+            SELECT i.id, m.class_id, (m.crank * 1000 + m.n)::text
+            FROM inserted i JOIN missing m ON i.username = 'danesh' || m.num`;
+          await this.sql`DELETE FROM parent_students`;
+          await this.sql`UPDATE users SET phone = NULL WHERE role = 'parent'`;
+          await this.sql`
+            WITH ordered AS (
+              SELECT id, ROW_NUMBER() OVER (ORDER BY id) AS rn FROM users WHERE role = 'parent'
+            )
+            UPDATE users u SET
+              name = 'والدین دانش‌آموز ' || translate(o.rn::text, '0123456789', '۰۱۲۳۴۵۶۷۸۹'),
+              phone = '0912' || lpad(o.rn::text, 7, '0')
+            FROM ordered o WHERE u.id = o.id`;
+          await this.sql`
+            INSERT INTO users (role, name, phone)
+            SELECT 'parent',
+                   'والدین دانش‌آموز ' || translate(n::text, '0123456789', '۰۱۲۳۴۵۶۷۸۹'),
+                   '0912' || lpad(n::text, 7, '0')
+            FROM generate_series(1, 60) AS n
+            WHERE NOT EXISTS (
+              SELECT 1 FROM users p WHERE p.role = 'parent'
+                AND p.name = 'والدین دانش‌آموز ' || translate(n::text, '0123456789', '۰۱۲۳۴۵۶۷۸۹')
+            )`;
+          await this.sql`
+            INSERT INTO parent_students (parent_id, student_id)
+            SELECT p.id, su.id
+            FROM users su
+            JOIN users p ON p.role = 'parent'
+              AND p.name = 'والدین دانش‌آموز ' || translate(substring(su.username FROM 7), '0123456789', '۰۱۲۳۴۵۶۷۸۹')
+            WHERE su.role = 'student' AND su.username LIKE 'danesh%'
+            ON CONFLICT DO NOTHING`;
+          await this.sql`
+            INSERT INTO grades (student_id, subject_id, score, term, recorded_by, recorded_at)
+            SELECT s.user_id, sub.id,
+                   LEAST(20, 10 + ((s.user_id * 3 + sub.id * 7) % 21) * 0.5),
+                   'نیمسال اول',
+                   (SELECT tc.teacher_id FROM teacher_classes tc WHERE tc.class_id = s.class_id LIMIT 1),
+                   CURRENT_DATE - sub.id
+            FROM students s CROSS JOIN subjects sub
+            WHERE NOT EXISTS (
+              SELECT 1 FROM grades g WHERE g.student_id = s.user_id AND g.subject_id = sub.id AND g.term = 'نیمسال اول'
+            )`;
+          await this.sql`
+            INSERT INTO attendance (student_id, date, status, excuse_reason)
+            SELECT s.user_id, CURRENT_DATE + d.offset_days,
+                   CASE
+                     WHEN (s.user_id * 2 + d.offset_days) % 13 = 5 THEN 'absent'
+                     WHEN (s.user_id - d.offset_days) % 7 = 0 THEN 'late'
+                     ELSE 'present'
+                   END,
+                   CASE WHEN (s.user_id * 2 + d.offset_days) % 13 = 5 AND d.offset_days < 0 THEN 'بیماری' END
+            FROM students s CROSS JOIN (SELECT generate_series(-6, 0) AS offset_days) d
+            ON CONFLICT (student_id, date) DO NOTHING`;
+        }
       })();
     }
     return this.schemaReady;
