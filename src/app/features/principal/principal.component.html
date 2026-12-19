@@ -7,8 +7,6 @@
         <p class="head-sub">حضور، عملکرد، افراد و کارهای امروز مدرسه در یک نگاه.</p>
       </div>
       <div class="head-actions">
-        <button class="btn btn-ghost btn-small" type="button" (click)="load(true)" [disabled]="loading">↻ تازه‌سازی</button>
-        <button class="btn btn-ghost btn-small" type="button" (click)="printReport()">چاپ گزارش</button>
         <button class="btn btn-primary btn-small" type="button" (click)="go('news')">+ اطلاعیه تازه</button>
       </div>
     </header>
@@ -88,7 +86,7 @@
       </div>
       <section *ngIf="section==='attendance' && classTab==='attendance'" class="stack">
         <div class="section-head"><div><h2>حضور و غیاب</h2><p>تحلیل روزانه و کلاسی، اصلاح وضعیت امروز و خروجی.</p></div>
-          <div><button class="btn btn-ghost btn-small" (click)="exportAttendance()">خروجی CSV</button></div></div>
+          </div>
         <div class="toolbar panel">
           <div class="field"><label>تاریخ</label><input type="date" [(ngModel)]="attendanceDate" (ngModelChange)="syncAttendanceDraft()"></div>
           <div class="field"><label>کلاس</label><select [(ngModel)]="attendanceClass"><option [ngValue]="null">همه کلاس‌ها</option><option *ngFor="let c of data.classes" [ngValue]="c.id">{{c.name}}</option></select></div>
@@ -117,8 +115,7 @@
 
       <!-- GRADES -->
       <section *ngIf="section==='attendance' && classTab==='grades'" class="stack">
-        <div class="section-head"><div><h2>نمره‌ها و عملکرد آموزشی</h2><p>میانگین درس و کلاس، توزیع نمره و دانش‌آموزان نیازمند حمایت.</p></div>
-        <button class="btn btn-ghost btn-small" (click)="exportGrades()">خروجی CSV</button></div>
+        <div class="section-head"><div><h2>نمره‌ها و عملکرد آموزشی</h2><p>میانگین درس و کلاس، توزیع نمره و دانش‌آموزان نیازمند حمایت.</p></div></div>
         <div class="kpi-grid small">
           <article class="kpi"><span>میانگین کل</span><strong>{{faScore(schoolAverage)}}</strong></article>
           <article class="kpi"><span>نمره زیر ۱۰</span><strong>{{fa(below10Count)}}</strong></article>
@@ -152,7 +149,7 @@
       <!-- STUDENTS -->
       <section *ngIf="section==='students'" class="stack">
         <div class="section-head"><div><h2>دانش‌آموزان</h2><p>جستجو و فیلتر کلاس؛ پرونده کامل هر دانش‌آموز در همین بخش باز می‌شود.</p></div>
-        <button *ngIf="!selectedStudent" class="btn btn-ghost btn-small" (click)="exportPeople()">خروجی CSV</button><button *ngIf="selectedStudent" class="btn btn-ghost btn-small" (click)="closeStudent()">بازگشت به فهرست دانش‌آموزان</button></div>
+        <button *ngIf="selectedStudent" class="btn btn-ghost btn-small" (click)="closeStudent()">بازگشت به فهرست دانش‌آموزان</button></div>
         <ng-container *ngIf="!selectedStudent">
         <div class="toolbar panel">
           <div class="field"><label>جستجو</label><input type="search" [(ngModel)]="peopleSearch" placeholder="نام یا کد دانش‌آموز"></div>
@@ -173,7 +170,6 @@
             <span class="avatar big">{{initialsOf(selectedStudent.name)}}</span>
             <div><h2>{{selectedStudent.name}}</h2><p class="muted">{{selectedStudent.className}} · کد دانش‌آموزی {{fa(selectedStudent.studentCode)}}</p>
             <div class="file-tags"><span>امروز: {{statusText(selectedStudent.userId)}}</span><span *ngIf="studentStats(selectedStudent.userId).risk" class="risk-badge">{{fa(studentStats(selectedStudent.userId).risk)}} هشدار فعال</span><span *ngIf="!studentStats(selectedStudent.userId).risk">بدون هشدار فعال</span></div></div>
-            <button class="btn btn-ghost btn-small" (click)="printReport()">چاپ پرونده</button>
           </article>
           <div class="kpi-grid small">
             <article class="kpi"><span>میانگین</span><strong>{{faScore(studentStats(selectedStudent.userId).average)}}</strong><small>{{fa(studentGrades(selectedStudent.userId).length)}} نمره ثبت‌شده</small></article>
@@ -256,8 +252,7 @@
 
       <!-- REPORTS -->
       <section *ngIf="section==='reports'" class="stack printable">
-        <div class="section-head"><div><h2>گزارش و هشدار</h2><p>گزارش آماده چاپ و خروجی داده‌های مدرسه.</p></div>
-          <div class="head-actions"><button class="btn btn-ghost btn-small" (click)="exportStudents()">دانش‌آموزان CSV</button><button class="btn btn-primary btn-small" (click)="printReport()">چاپ / PDF</button></div></div>
+        <div class="section-head"><div><h2>گزارش و هشدار</h2><p>هشدارها و وضعیت کلی مدرسه در یک نگاه.</p></div></div>
         <article class="panel report-summary">
           <h2>خلاصه وضعیت مدرسه</h2><p>{{todayLabel}} · حضور امروز {{fa(data.today.rate)}}٪ · میانگین نمره {{faScore(schoolAverage)}} · {{fa(atRisk.length)}} دانش‌آموز نیازمند پیگیری</p>
           <div class="report-grid">

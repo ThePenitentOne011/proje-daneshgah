@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
@@ -19,7 +19,7 @@ interface Person { id:number; name:string; role:Role; meta:string; detail:string
   imports:[CommonModule,FormsModule,ShellComponent],
   templateUrl:'./principal.component.html', styleUrls:['./principal.component.css'],
 })
-export class PrincipalComponent implements OnInit {
+export class PrincipalComponent implements OnInit, OnDestroy {
   private api=inject(ApiService); private auth=inject(AuthService); private toast=inject(ToastService);
   readonly sections:ShellSection[]=[
     {id:'overview',label:'نمای کلی'},{id:'attendance',label:'حضور و نمره'},
@@ -159,7 +159,9 @@ export class PrincipalComponent implements OnInit {
       [0,1,2].map(k=>subjects[(di+ci+k)%subjects.length]).join(' · '))}));
   }
 
-  ngOnInit(){this.load()}
+  private refreshTimer:number|null=null;
+  ngOnInit(){this.load();this.refreshTimer=window.setInterval(()=>this.load(),30*60*1000)}
+  ngOnDestroy(){if(this.refreshTimer)window.clearInterval(this.refreshTimer)}
   load(announce=false){
     this.loading=true;this.error='';
     this.api.principalDashboard().subscribe({
@@ -227,15 +229,6 @@ export class PrincipalComponent implements OnInit {
   fa(v:number|string){return faNum(v)} faScore(v:number){return faScore(v)}
   initialsOf(name:string){return initials(name)} shortDate(iso:string){return jalaliShort(iso)}
   jalali(iso:string){return jalaliDate(iso)} relative(iso:string){return relativeDue(iso)}
-  printReport(){window.print()}
-  exportAttendance(){this.download('attendance.csv',['دانش‌آموز','کلاس','تاریخ','وضعیت'],
-    (this.data?.attendance??[]).map(a=>[this.studentName(a.studentId),this.studentClass(a.studentId),a.date,STATUS_LABEL[a.status]]))}
-  exportGrades(){this.download('grades.csv',['دانش‌آموز','کلاس','درس','نمره','تاریخ'],
-    (this.data?.grades??[]).map(g=>[this.studentName(g.studentId),this.studentClass(g.studentId),g.subjectName,g.score,g.recordedAt]))}
-  exportPeople(){this.download('students.csv',['نام','کلاس و کد','میانگین','غیبت'],
-    this.filteredStudents.map(p=>[p.name,p.meta,p.average.toFixed(2),p.absent]))}
-  exportStudents(){this.download('students-report.csv',['دانش‌آموز','کلاس','کد','وضعیت امروز','میانگین','غیبت','تأخیر','هشدار'],
-    (this.data?.students??[]).map(s=>{const st=this.studentStats(s.userId);return[s.name,s.className,s.studentCode,this.statusText(s.userId),st.average.toFixed(2),st.absent,st.late,st.reasons.join(' - ')]}))}
   private trend(days:number){
     if(!this.data)return[];const total=this.data.students.length||1;const out=[];
     for(let offset=-(days-1);offset<=0;offset++){
@@ -248,10 +241,4 @@ export class PrincipalComponent implements OnInit {
   }
   private average(values:number[]){return values.length?values.reduce((a,b)=>a+b,0)/values.length:0}
   private dayDiff(iso:string){return Math.round((Date.parse(`${iso}T00:00:00Z`)-Date.parse(`${todayIso()}T00:00:00Z`))/86400000)}
-  private download(name:string,headers:string[],rows:(string|number)[][]){
-    const csv='\ufeff'+[headers,...rows].map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
-    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-    const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
-    this.toast.success('فایل گزارش ساخته شد.');
-  }
 }
