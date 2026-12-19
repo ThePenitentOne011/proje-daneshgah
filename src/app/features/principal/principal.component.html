@@ -164,16 +164,26 @@
             <button class="btn btn-primary" [disabled]="saving||!gradeStudentId||!gradeSubjectId||gradeScore===null">{{saving?'در حال ثبت…':'ثبت نمره'}}</button>
           </div>
         </form>
-        <article class="panel"><div class="panel-head"><div><h2>کارنامه کلاس‌ها</h2><p>نمره هر درس برای هر دانش‌آموز؛ روی اسم بزنید تا پرونده باز شود</p></div></div>
+        <article class="panel"><div class="panel-head"><div><h2>کارنامه کلاس‌ها</h2><p>نمره نهایی هر درس با دقت دو رقم اعشار؛ مستمر ۱ (۱۰٪) + امتحان نیمسال ۱ (۳۰٪) + تست‌ها (۱۰٪) + مستمر ۲ (۱۰٪) + امتحان نیمسال ۲ (۴۰٪). برای دیدن جزئیات، روی کارت یک درس بزنید</p></div></div>
           <div class="table-wrap karname"><table>
             <thead><tr><th>دانش‌آموز</th><th>کلاس</th><th *ngFor="let subject of data.subjects" [class.col-on]="gradeSubject===subject.id">{{subject.name}}</th><th>میانگین</th></tr></thead>
             <tbody><tr *ngFor="let row of karnameRows">
               <td><button class="link-btn" (click)="openStudent(row.student.userId)">{{row.student.name}}</button></td>
               <td>{{row.student.className}}</td>
-              <td *ngFor="let subject of data.subjects" [class.col-on]="gradeSubject===subject.id"><b *ngIf="row.scores[subject.id]!==undefined" [class.danger-text]="row.scores[subject.id]<10">{{faScore(row.scores[subject.id])}}</b><span *ngIf="row.scores[subject.id]===undefined" class="muted">—</span></td>
-              <td><b>{{faScore(row.average)}}</b></td>
+              <td *ngFor="let subject of data.subjects" [class.col-on]="gradeSubject===subject.id"><b *ngIf="row.scores[subject.id]!==undefined" [class.danger-text]="row.scores[subject.id]<10">{{faPrecise(row.scores[subject.id])}}</b><span *ngIf="row.scores[subject.id]===undefined" class="muted">—</span></td>
+              <td><b>{{faPrecise(row.average)}}</b></td>
             </tr></tbody>
           </table></div>
+          <div class="table-wrap karname" *ngIf="gradeSubject!==null">
+            <table>
+              <thead><tr><th>دانش‌آموز</th><th *ngFor="let kind of gradeKinds">{{kind.label}}</th><th>نهایی</th></tr></thead>
+              <tbody><tr *ngFor="let row of karnameRows">
+                <td><button class="link-btn" (click)="openStudent(row.student.userId)">{{row.student.name}}</button></td>
+                <td *ngFor="let kind of gradeKinds"><span *ngIf="row.components[gradeSubject][kind.term]!==undefined" [class.danger-text]="row.components[gradeSubject][kind.term]<10">{{faScore(row.components[gradeSubject][kind.term])}}</span><span *ngIf="row.components[gradeSubject][kind.term]===undefined" class="muted">—</span></td>
+                <td><b>{{row.scores[gradeSubject]!==undefined?faPrecise(row.scores[gradeSubject]):'—'}}</b></td>
+              </tr></tbody>
+            </table>
+          </div>
         </article>
       </section>
 

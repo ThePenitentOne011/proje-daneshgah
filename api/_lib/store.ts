@@ -756,6 +756,30 @@ private schemaReady: Promise<void> | null = null;
             FROM students s CROSS JOIN (SELECT generate_series(-6, 0) AS offset_days) d
             ON CONFLICT (student_id, date) DO NOTHING`;
         }
+
+        // Grade components: مستمر/امتحان نیمسال اول و دوم + تست‌ها per subject.
+        const compCheck = await this.sql`
+          SELECT COUNT(*) AS n FROM grades WHERE term = 'امتحان نیمسال دوم'`;
+        if (Number(compCheck[0].n) === 0) {
+          await this.sql`UPDATE grades SET term = 'امتحان نیمسال اول' WHERE term = 'نیمسال اول'`;
+          await this.sql`
+            INSERT INTO grades (student_id, subject_id, score, term, recorded_by, recorded_at)
+            SELECT base.student_id, base.subject_id,
+                   LEAST(20, GREATEST(0, base.score + kind.delta + ((base.student_id + base.subject_id + kind.seed) % 3 - 1) * 0.25)),
+                   kind.term, base.recorded_by, CURRENT_DATE - kind.days_ago
+            FROM grades base
+            CROSS JOIN (VALUES
+              ('مستمر نیمسال اول', 1.0, 1, 40),
+              ('تست‌ها', -0.5, 2, 25),
+              ('مستمر نیمسال دوم', 0.5, 3, 10),
+              ('امتحان نیمسال دوم', 0.0, 4, 2)
+            ) AS kind(term, delta, seed, days_ago)
+            WHERE base.term = 'امتحان نیمسال اول'
+              AND NOT EXISTS (
+                SELECT 1 FROM grades g
+                WHERE g.student_id = base.student_id AND g.subject_id = base.subject_id AND g.term = kind.term
+              )`;
+        }
       })();
     }
     return this.schemaReady;

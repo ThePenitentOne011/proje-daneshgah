@@ -40,9 +40,10 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   annTitle=''; annBody=''; annAudience='all'; annPersonId:number|null=null; annSearch=''; annFilter='all-filter';
 
   get todayLabel(){return jalaliDate()}
-  get schoolAverage(){return this.average(this.data?.grades.map(g=>g.score)??[])}
-  get below10Count(){return this.data?.grades.filter(g=>g.score<10).length??0}
-  get excellentCount(){return this.data?.grades.filter(g=>g.score>=18).length??0}
+  get schoolAverage(){return this.average((this.data?.students??[]).map(s=>this.studentFinalAverage(s.userId)))}
+  get below10Count(){return this.allFinals.filter(v=>v<10).length}
+  get excellentCount(){return this.allFinals.filter(v=>v>=18).length}
+  get allFinals(){return (this.data?.students??[]).flatMap(s=>(this.data?.subjects??[]).map(sub=>this.subjectFinal(s.userId,sub.id))).filter((v):v is number=>v!==null)}
   get attendanceRate30(){
     if(!this.data?.students.length)return 0;
     const present=this.data.attendance.filter(a=>a.status==='present').length;
@@ -54,9 +55,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   get subjectStats(){
     if(!this.data)return[];
     return this.data.subjects.map(subject=>{
-      const grades=this.data!.grades.filter(g=>g.subjectId===subject.id);
-      const scores=grades.map(g=>g.score);
-      return {id:subject.id,name:subject.name,average:this.average(scores),count:grades.length,
+      const scores=this.data!.students.map(st=>this.subjectFinal(st.userId,subject.id)).filter((v):v is number=>v!==null);
+      return {id:subject.id,name:subject.name,average:this.average(scores),count:scores.length,
         below10:scores.filter(s=>s<10).length,min:scores.length?Math.min(...scores):0,max:scores.length?Math.max(...scores):0};
     }).sort((a,b)=>a.average-b.average);
   }
@@ -98,7 +98,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       late:rows.filter(x=>x==='late').length,unrecorded:rows.filter(x=>!x).length};
   }
   get gradeBands(){
-    const grades=this.data?.grades??[]; const total=grades.length||1;
+    const grades=this.allFinals.map(score=>({score})); const total=grades.length||1;
     return [{label:'۱۸ تا ۲۰',count:grades.filter(g=>g.score>=18).length},
       {label:'۱۵ تا ۱۸',count:grades.filter(g=>g.score>=15&&g.score<18).length},
       {label:'۱۲ تا ۱۵',count:grades.filter(g=>g.score>=12&&g.score<15).length},
@@ -112,8 +112,16 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       .sort((a,b)=>a.classId-b.classId||a.studentCode.localeCompare(b.studentCode))
       .map(student=>{
         const scores:Record<number,number>={};
-        for(const g of this.data!.grades.filter(g=>g.studentId===student.userId))scores[g.subjectId]=g.score;
-        return {student,scores,average:this.average(Object.values(scores))};
+        const components:Record<number,Record<string,number>>={};
+        for(const sub of this.data!.subjects){
+          const final=this.subjectFinal(student.userId,sub.id);
+          if(final!==null)scores[sub.id]=final;
+          components[sub.id]={};
+          for(const g of this.data!.grades.filter(g=>g.studentId===student.userId&&g.subjectId===sub.id)){
+            components[sub.id][g.term==='نیمسال اول'?'امتحان نیمسال اول':g.term]=g.score;
+          }
+        }
+        return {student,scores,components,average:this.average(Object.values(scores))};
       });
   }
   get filteredGrades(){return (this.data?.grades??[]).filter(g=>this.gradeSubject===null||g.subjectId===this.gradeSubject)}
@@ -186,7 +194,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     const absent=attendance.filter(a=>a.status==='absent').length;
     const late=attendance.filter(a=>a.status==='late').length;
     const present=attendance.filter(a=>a.status==='present').length;
-    const average=this.average(grades.map(g=>g.score)); const reasons:string[]=[];let risk=0;
+    const average=this.studentFinalAverage(id); const reasons:string[]=[];let risk=0;
     if(absent>=2){risk+=absent>=4?3:2;reasons.push(`${this.fa(absent)} غیبت در ۳۰ روز`)}
     if(late>=3){risk+=1;reasons.push(`${this.fa(late)} تأخیر`)}
     if(grades.length&&average<12){risk+=average<10?3:2;reasons.push(`میانگین ${this.faScore(average)}`)}
@@ -230,6 +238,29 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     return {all:'همه',principal:'مدیر',teacher:'معلم‌ها',student:'دانش‌آموزان',parent:'والدین'}[a]??a;
   }
   fa(v:number|string){return faNum(v)} faScore(v:number){return faScore(v)}
+  faPrecise(v:number){return faNum(v.toFixed(2)).replace('.', '٫')}
+  readonly gradeKinds:{term:string;label:string;weight:number}[]=[
+    {term:'مستمر نیمسال اول',label:'مستمر ۱',weight:0.1},
+    {term:'امتحان نیمسال اول',label:'امتحان نیمسال ۱',weight:0.3},
+    {term:'تست‌ها',label:'تست‌ها',weight:0.1},
+    {term:'مستمر نیمسال دوم',label:'مستمر ۲',weight:0.1},
+    {term:'امتحان نیمسال دوم',label:'امتحان نیمسال ۲',weight:0.4},
+  ];
+  subjectFinal(studentId:number,subjectId:number):number|null{
+    const rows=(this.data?.grades??[]).filter(g=>g.studentId===studentId&&g.subjectId===subjectId);
+    if(!rows.length)return null;
+    let total=0,weight=0;
+    for(const kind of this.gradeKinds){
+      const row=rows.find(g=>g.term===kind.term)??(kind.term==='امتحان نیمسال اول'?rows.find(g=>g.term==='نیمسال اول'):undefined);
+      if(row){total+=row.score*kind.weight;weight+=kind.weight;}
+    }
+    if(!weight)return this.average(rows.map(g=>g.score));
+    return total/weight;
+  }
+  studentFinalAverage(id:number){
+    const finals=(this.data?.subjects??[]).map(sub=>this.subjectFinal(id,sub.id)).filter((v):v is number=>v!==null);
+    return this.average(finals);
+  }
   initialsOf(name:string){return initials(name)} shortDate(iso:string){return jalaliShort(iso)}
   jalali(iso:string){return jalaliDate(iso)} relative(iso:string){return relativeDue(iso)}
   private trend(days:number){

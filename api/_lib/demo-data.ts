@@ -124,18 +124,28 @@ function buildDemoDb(): DemoDb {
 
   const grades: GradeRow[] = [];
   let gradeId = 1;
+  const kinds: [string, number, number][] = [
+    ['مستمر نیمسال اول', 1, 40],
+    ['امتحان نیمسال اول', 0, 20],
+    ['تست‌ها', -0.5, 25],
+    ['مستمر نیمسال دوم', 0.5, 10],
+    ['امتحان نیمسال دوم', 0, 2],
+  ];
   for (const student of students) {
     for (const subject of subjects) {
-      grades.push({
-        id: gradeId,
-        studentId: student.userId,
-        subjectId: subject.id,
-        subjectName: subject.name,
-        score: Math.min(20, 12 + ((student.userId * 3 + subject.id * 7) % 17) * 0.5),
-        term: 'نیمسال اول',
-        recordedAt: isoDaysFromToday(-subject.id),
+      const base = Math.min(20, 10 + ((student.userId * 3 + subject.id * 7) % 21) * 0.5);
+      kinds.forEach(([term, delta, daysAgo], kindIndex) => {
+        grades.push({
+          id: gradeId,
+          studentId: student.userId,
+          subjectId: subject.id,
+          subjectName: subject.name,
+          score: Math.min(20, Math.max(0, base + delta + ((student.userId + subject.id + kindIndex) % 3 - 1) * 0.25)),
+          term,
+          recordedAt: isoDaysFromToday(-daysAgo),
+        });
+        gradeId += 1;
       });
-      gradeId += 1;
     }
   }
 
