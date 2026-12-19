@@ -231,12 +231,12 @@
         <form class="panel form-grid" (ngSubmit)="submitAnnouncement()">
           <h2>اطلاعیه تازه</h2>
           <div class="field wide"><label>عنوان</label><input name="at" [(ngModel)]="annTitle" maxlength="120"></div>
-          <div class="field"><label>مخاطب</label><select name="aa" [(ngModel)]="annAudience"><option value="all">همه</option><option value="parent">والدین</option><option value="student">دانش‌آموزان</option><option value="teacher">معلم‌ها</option><option value="principal">فقط مدیر</option></select></div>
+          <div class="field"><label>مخاطب</label><select name="aa" [(ngModel)]="annAudience"><option value="all">همه</option><option value="parent">والدین</option><option value="student">دانش‌آموزان</option><option value="teacher">معلم‌ها</option></select></div>
           <div class="field wide"><label>متن</label><textarea name="ab" [(ngModel)]="annBody" maxlength="800"></textarea><span class="hint">{{fa(annBody.length)}} از {{fa(800)}}</span></div>
           <button class="btn btn-primary" [disabled]="saving||annTitle.trim().length<3||annBody.trim().length<5">فرستادن اطلاعیه</button>
         </form>
         <div class="toolbar panel"><div class="field"><label>جستجو</label><input type="search" [(ngModel)]="annSearch"></div>
-        <div class="field"><label>مخاطب</label><select [(ngModel)]="annFilter"><option value="all-filter">همه اطلاعیه‌ها</option><option value="all">همه</option><option value="parent">والدین</option><option value="student">دانش‌آموزان</option><option value="teacher">معلم‌ها</option><option value="principal">مدیر</option></select></div></div>
+        <div class="field"><label>مخاطب</label><select [(ngModel)]="annFilter"><option value="all-filter">همه اطلاعیه‌ها</option><option value="all">همه</option><option value="parent">والدین</option><option value="student">دانش‌آموزان</option><option value="teacher">معلم‌ها</option></select></div></div>
         <article *ngFor="let item of filteredAnnouncements" class="panel announcement-card">
           <div><span class="tag">{{audienceLabel(item.audience)}}</span><span class="muted"> {{jalali(item.createdAt)}}</span><h3>{{item.title}}</h3><p>{{item.body}}</p></div>
           <button class="btn btn-ghost btn-small danger-btn" (click)="removeAnnouncement(item.id)">حذف</button>
