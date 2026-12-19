@@ -34,7 +34,7 @@ export interface ShellSection {
         </div>
 
         <div class="side-user" *ngIf="user">
-          <span class="avatar" aria-hidden="true">{{ initial }}</span>
+          <span class="avatar" *ngIf="user.role!=='principal'" aria-hidden="true">{{ initial }}</span>
           <div>
             <strong>{{ user.name }}</strong>
             <span>{{ roleLabel }}</span>

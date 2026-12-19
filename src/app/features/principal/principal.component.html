@@ -180,7 +180,7 @@
         </div>
         <div class="people-grid">
           <article *ngFor="let person of filteredStudents" class="person-card" [class.risk]="person.risk>0">
-            <div class="person-top"><span class="avatar">{{initialsOf(person.name)}}</span><div><strong>{{person.name}}</strong><small>{{person.meta}}</small></div><span *ngIf="person.risk" class="risk-badge">{{fa(person.risk)}} هشدار</span></div>
+            <div class="person-top"><div><strong>{{person.name}}</strong><small>{{person.meta}}</small></div><span *ngIf="person.risk" class="risk-badge">{{fa(person.risk)}} هشدار</span></div>
             <div class="person-metrics"><span>امروز<b>{{statusText(person.id)}}</b></span><span>میانگین<b>{{faScore(person.average)}}</b></span><span>غیبت<b>{{fa(person.absent)}}</b></span></div>
             <button class="btn btn-primary btn-small btn-block" (click)="openStudent(person.id)">پرونده کامل دانش‌آموز</button>
           </article>
@@ -189,7 +189,6 @@
         </ng-container>
         <ng-container *ngIf="selectedStudent">
           <article class="panel student-hero">
-            <span class="avatar big">{{initialsOf(selectedStudent.name)}}</span>
             <div><h2>{{selectedStudent.name}}</h2><p class="muted">{{selectedStudent.className}} · کد دانش‌آموزی {{fa(selectedStudent.studentCode)}}</p>
             <div class="file-tags"><span>امروز: {{statusText(selectedStudent.userId)}}</span><span *ngIf="studentStats(selectedStudent.userId).risk" class="risk-badge">{{fa(studentStats(selectedStudent.userId).risk)}} هشدار فعال</span><span *ngIf="!studentStats(selectedStudent.userId).risk">بدون هشدار فعال</span></div></div>
           </article>
@@ -298,14 +297,12 @@
         <article class="panel"><div class="panel-head"><div><h2>دانش‌آموزان در معرض خطر</h2><p>غیبت زیاد، تأخیر یا میانگین پایین</p></div></div>
           <div *ngIf="!atRisk.length" class="empty">دانش‌آموزی در فهرست خطر نیست.</div>
           <button *ngFor="let row of atRisk" class="alert-row" (click)="openStudent(row.student.userId)">
-            <span class="avatar small">{{initialsOf(row.student.name)}}</span>
             <span><strong>{{row.student.name}} · {{row.student.className}}</strong><small>{{row.reasons.join(' · ')}}</small></span><b>پرونده ›</b>
           </button>
         </article>
         <article class="panel"><div class="panel-head"><div><h2>بدترین نمره‌ها</h2><p>کمترین نمره‌های ثبت‌شده؛ برای دیدن پرونده روی هر ردیف بزنید</p></div></div>
           <div *ngIf="!worstGrades.length" class="empty">نمره‌ای ثبت نشده است.</div>
           <button *ngFor="let grade of worstGrades" class="alert-row" type="button" (click)="openStudent(grade.studentId)">
-            <span class="avatar small">{{initialsOf(studentName(grade.studentId))}}</span>
             <span><strong>{{studentName(grade.studentId)}} · {{studentClass(grade.studentId)}}</strong><small>{{grade.subjectName}} · {{jalali(grade.recordedAt)}}</small></span>
             <b class="danger-text">{{faScore(grade.score)}}</b>
           </button>
