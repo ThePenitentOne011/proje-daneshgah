@@ -1,6 +1,6 @@
 <app-shell [sections]="sections" [active]="section" (sectionChange)="go($event)">
   <div class="principal">
-    <header class="command-head">
+    <header class="command-head" *ngIf="section==='overview' || section==='news'">
       <div class="head-actions">
         <button class="btn btn-primary btn-small" type="button" (click)="go('news')">+ اطلاعیه تازه</button>
       </div>
