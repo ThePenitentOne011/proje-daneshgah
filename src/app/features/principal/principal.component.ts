@@ -27,7 +27,6 @@ export class PrincipalComponent implements OnInit {
     {id:'teachers',label:'معلم‌ها'},{id:'student-file',label:'پرونده دانش‌آموز'},
 {id:'news',label:'اطلاعیه‌ها'},
     {id:'reports',label:'گزارش و هشدار'},{id:'calendar',label:'تقویم و برنامه'},
-    {id:'settings',label:'تنظیمات'},
   ];
   readonly statuses:{id:AttendanceStatus;label:string}[]=[
     {id:'present',label:'حاضر'},{id:'absent',label:'غایب'},{id:'late',label:'با تأخیر'}];
@@ -39,13 +38,10 @@ export class PrincipalComponent implements OnInit {
   peopleSearch=''; peopleClass:number|null=null; peopleSort='name';
   teacherSearch=''; teacherClass:number|null=null; fileSearch='';
   annTitle=''; annBody=''; annAudience='all'; annSearch=''; annFilter='all-filter';
-  compact=false; highContrast=false; showAlerts=true;
 
   get userName(){return this.auth.user()?.name??''}
-  get username(){return this.auth.user()?.username??'—'}
   get greetingText(){return greeting()}
   get todayLabel(){return jalaliDate()}
-  get generatedLabel(){return this.data?new Intl.DateTimeFormat('fa-IR',{hour:'2-digit',minute:'2-digit'}).format(new Date(this.data.generatedAt)):''}
   get schoolAverage(){return this.average(this.data?.grades.map(g=>g.score)??[])}
   get below10Count(){return this.data?.grades.filter(g=>g.score<10).length??0}
   get excellentCount(){return this.data?.grades.filter(g=>g.score>=18).length??0}
@@ -79,7 +75,7 @@ export class PrincipalComponent implements OnInit {
       .filter(row=>row.risk>0).sort((a,b)=>b.risk-a.risk||a.average-b.average);
   }
   get alerts(){
-    if(!this.showAlerts||!this.data)return[];
+    if(!this.data)return[];
     const rows:{title:string;detail:string;studentId:number;level:string}[]=[];
     for(const row of this.atRisk.slice(0,8))rows.push({
       title:row.student.name,detail:row.reasons.join(' · '),studentId:row.student.userId,
@@ -167,7 +163,7 @@ export class PrincipalComponent implements OnInit {
       [0,1,2].map(k=>subjects[(di+ci+k)%subjects.length]).join(' · '))}));
   }
 
-  ngOnInit(){this.restoreSettings();this.load()}
+  ngOnInit(){this.load()}
   load(announce=false){
     this.loading=true;this.error='';
     this.api.principalDashboard().subscribe({
@@ -244,10 +240,6 @@ export class PrincipalComponent implements OnInit {
     this.filteredStudents.map(p=>[p.name,p.meta,p.average.toFixed(2),p.absent]))}
   exportStudents(){this.download('students-report.csv',['دانش‌آموز','کلاس','کد','وضعیت امروز','میانگین','غیبت','تأخیر','هشدار'],
     (this.data?.students??[]).map(s=>{const st=this.studentStats(s.userId);return[s.name,s.className,s.studentCode,this.statusText(s.userId),st.average.toFixed(2),st.absent,st.late,st.reasons.join(' - ')]}))}
-  saveSettings(){localStorage.setItem('principal-settings',JSON.stringify({compact:this.compact,highContrast:this.highContrast,showAlerts:this.showAlerts}))}
-  resetSettings(){this.compact=false;this.highContrast=false;this.showAlerts=true;this.saveSettings();this.toast.success('تنظیمات نمایش بازنشانی شد.')}
-  private restoreSettings(){try{const s=JSON.parse(localStorage.getItem('principal-settings')??'{}');
-    this.compact=!!s.compact;this.highContrast=!!s.highContrast;this.showAlerts=s.showAlerts!==false}catch{}}
   private trend(days:number){
     if(!this.data)return[];const total=this.data.students.length||1;const out=[];
     for(let offset=-(days-1);offset<=0;offset++){

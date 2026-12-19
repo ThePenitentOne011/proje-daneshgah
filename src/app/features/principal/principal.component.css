@@ -1,5 +1,4 @@
 .principal{display:flex;flex-direction:column;gap:1.25rem}
-.principal.high-contrast{--muted:#35315c;--line:#b9b2dc}
 .command-head{display:flex;justify-content:space-between;gap:1rem;align-items:flex-end;background:linear-gradient(120deg,#e9e2fb,#dff2e8);border:1px solid var(--line);border-radius:26px;padding:1.5rem}
 .command-head h1{font-size:clamp(1.7rem,4vw,2.6rem);font-weight:900;line-height:1.45}
 .eyebrow{font-weight:800;color:var(--violet-dark)}.head-sub{color:var(--muted)}
@@ -40,7 +39,7 @@
 .homework-card h3,.announcement-card h3{margin:.7rem 0 .3rem}.announcement-card{display:flex;justify-content:space-between;gap:1rem}.danger-btn{color:var(--absent);height:fit-content}.danger-text{color:var(--absent)}
 .report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.7rem;margin-top:1rem}.report-grid span{background:#f7f5fd;border-radius:14px;padding:.7rem;color:var(--muted)}.report-grid b{display:block;color:var(--ink);font-size:1.25rem}
 .avatar.small{width:38px;height:38px}.avatar.big{width:72px;height:72px;font-size:1.6rem}
-.profile-card{text-align:center}.switch-row{display:flex;justify-content:space-between;gap:1rem;align-items:center;border-top:1px solid var(--line);padding:1rem 0}.switch-row small{display:block;color:var(--muted)}.switch-row input{width:26px;height:26px;accent-color:var(--violet)}
+
 .empty{color:var(--muted);padding:1rem;text-align:center}.block{display:block}
 @media(max-width:1000px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.hero-kpi{grid-column:span 2}.grid-2{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.command-head{flex-direction:column;align-items:stretch;padding:1.1rem}.kpi-grid,.kpi-grid.small{grid-template-columns:1fr 1fr}.hero-kpi{grid-column:span 2}.kpi strong{font-size:1.55rem}.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.class-row{flex-wrap:wrap}.mini-bar{order:3;width:100%}.column-chart{height:150px;gap:.22rem}.column-wrap span{display:none}.sticky-save{bottom:5rem}.announcement-card{flex-direction:column}}
@@ -56,7 +55,6 @@
 
 /* Crextio-inspired: un-carded head, one dark KPI card, charcoal chart with one mustard bar */
 .principal{gap:1.4rem}
-.principal.high-contrast{--muted:#3c3e44;--line:#cfc4a8}
 .command-head{background:transparent;border:0;border-radius:0;padding:.4rem .2rem 0;align-items:center}
 .command-head h1{font-size:clamp(2rem,4.4vw,3rem)}
 .eyebrow{color:#8a6d1a}
@@ -87,7 +85,7 @@
 .person-card.risk{border-top:1px solid var(--line);box-shadow:inset 0 6px 0 #e5a3ad,var(--shadow)}
 .person-metrics span{background:#f8f3e6;border-radius:16px}
 .report-grid span{background:#f8f3e6;border-radius:18px}
-.switch-row input{accent-color:var(--ink)}
+
 .teacher-card{border-top:1px solid var(--line)}
 .file-tags span{background:#f4edda}
 .alert-list span{background:#f8e3e0}

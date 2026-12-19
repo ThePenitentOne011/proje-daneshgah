@@ -1,5 +1,5 @@
 <app-shell [sections]="sections" [active]="section" (sectionChange)="go($event)">
-  <div class="principal" [class.compact]="compact" [class.high-contrast]="highContrast">
+  <div class="principal">
     <header class="command-head">
       <div>
         <p class="eyebrow">مرکز فرماندهی مدرسه · {{ todayLabel }}</p>
@@ -297,23 +297,6 @@
         </article>
       </section>
 
-      <!-- SETTINGS -->
-      <section *ngIf="section==='settings'" class="stack">
-        <div class="section-head"><div><h2>تنظیمات و پروفایل مدیر</h2><p>ترجیحات نمایش این دستگاه و اطلاعات حساب.</p></div></div>
-        <div class="grid-2">
-          <article class="panel profile-card"><span class="avatar big">{{initialsOf(userName)}}</span><h2>{{userName}}</h2><p class="muted">مدیر مدرسه · نام کاربری {{username}}</p>
-            <div class="report-grid"><span>دانش‌آموز<b>{{fa(data.counts.students)}}</b></span><span>کلاس<b>{{fa(data.counts.classes)}}</b></span><span>معلم<b>{{fa(data.counts.teachers)}}</b></span><span>درس<b>{{fa(data.subjects.length)}}</b></span></div>
-          </article>
-          <article class="panel settings-card"><h2>نمایش پنل</h2>
-            <label class="switch-row"><span><strong>حالت فشرده</strong><small>فاصله کمتر برای دیدن اطلاعات بیشتر</small></span><input type="checkbox" [(ngModel)]="compact" (ngModelChange)="saveSettings()"></label>
-            <label class="switch-row"><span><strong>کنتراست بیشتر</strong><small>خوانایی بالاتر متن و کارت‌ها</small></span><input type="checkbox" [(ngModel)]="highContrast" (ngModelChange)="saveSettings()"></label>
-            <label class="switch-row"><span><strong>هشدار در نمای کلی</strong><small>نمایش اولویت‌های پیگیری</small></span><input type="checkbox" [(ngModel)]="showAlerts" (ngModelChange)="saveSettings()"></label>
-            <button class="btn btn-ghost" (click)="resetSettings()">بازنشانی تنظیمات نمایش</button>
-          </article>
-        </div>
-        <article class="panel"><h2>وضعیت داده</h2><p class="muted">آخرین بارگذاری: {{generatedLabel}} · بازه تحلیل: {{jalali(data.range.from)}} تا {{jalali(data.range.to)}}</p>
-        <button class="btn btn-primary" (click)="load(true)">بارگذاری دوباره داده‌ها</button></article>
-      </section>
     </ng-container>
   </div>
 
