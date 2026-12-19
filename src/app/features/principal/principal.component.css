@@ -3,7 +3,7 @@
 .command-head h1{font-size:clamp(1.7rem,4vw,2.6rem);font-weight:900;line-height:1.45}
 .eyebrow{font-weight:800;color:var(--violet-dark)}.head-sub{color:var(--muted)}
 .head-actions{display:flex;gap:.55rem;flex-wrap:wrap}
-.kpi-grid{display:grid;grid-template-columns:1.5fr repeat(4,1fr);gap:.9rem}.kpi-grid.small{grid-template-columns:repeat(4,1fr)}
+.kpi-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:.9rem}.kpi-grid.small{grid-template-columns:repeat(4,1fr)}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:20px;padding:1.1rem;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:.15rem}
 .kpi span{color:var(--muted);font-weight:800}.kpi strong{font-size:2rem;line-height:1.35;font-weight:900}.kpi small{color:var(--muted)}
 .hero-kpi{background:linear-gradient(135deg,var(--violet),#3d7f73);color:#fff}.hero-kpi span,.hero-kpi small{color:#f2efff}

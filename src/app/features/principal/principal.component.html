@@ -24,8 +24,6 @@
             <div class="progress"><i [style.width.%]="data.today.rate"></i></div>
           </article>
           <article class="kpi"><span>دانش‌آموز</span><strong>{{ fa(data.counts.students) }}</strong><small>{{ fa(data.counts.classes) }} کلاس فعال</small></article>
-          <article class="kpi"><span>میانگین مدرسه</span><strong>{{ faScore(schoolAverage) }}</strong><small>از {{ fa(data.grades.length) }} نمره ثبت‌شده</small></article>
-          <article class="kpi"><span>معلم</span><strong>{{ fa(data.counts.teachers) }}</strong><small>معلم ثبت‌شده در سامانه</small></article>
           <article class="kpi alert-kpi"><span>نیازمند پیگیری</span><strong>{{ fa(atRisk.length) }}</strong><small>دانش‌آموز در فهرست هشدار</small></article>
         </div>
 
