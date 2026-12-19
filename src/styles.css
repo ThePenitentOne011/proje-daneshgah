@@ -1603,3 +1603,54 @@ tbody tr:hover { background: #fbf7ec; }
   .bottom-chip.active { background: var(--ink); color: #ffffff; }
   .banner { padding: 0.3rem 0.1rem; }
 }
+
+/* Login plan: flat line drawing of the school, camera zooms per role.
+   Replaces the AI-looking illustration (Farshad, 2026-12-19). */
+.school-viewport {
+  background: #fbf7ec;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.plan-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: transform 1000ms cubic-bezier(.22,.8,.24,1);
+  will-change: transform;
+}
+.plan-ground { fill: #fbf7ec; }
+.plan-path { stroke: #efe6cf; stroke-width: 34; }
+.plan-court { fill: #f4edda; }
+.plan-court-ring { fill: none; stroke: #d9cfae; stroke-width: 3; stroke-dasharray: 7 8; }
+.plan-zone rect {
+  fill: #ffffff;
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  transition: fill 500ms ease;
+}
+.plan-zone path, .plan-zone circle {
+  fill: none;
+  stroke: #b9b09a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.plan-zone text {
+  fill: var(--ink);
+  font-family: 'Vazirmatn', system-ui, sans-serif;
+  font-size: 27px;
+  font-weight: 900;
+  text-anchor: middle;
+}
+.plan-trees circle { fill: #cfe0bd; stroke: #8fae76; stroke-width: 3; }
+
+.scene-wrap[data-scene="principal"] .plan-art { transform: scale(1.62); transform-origin: 76% 25%; }
+.scene-wrap[data-scene="teacher"] .plan-art { transform: scale(1.62); transform-origin: 25% 25%; }
+.scene-wrap[data-scene="student"] .plan-art { transform: scale(1.62); transform-origin: 25% 74%; }
+.scene-wrap[data-scene="parent"] .plan-art { transform: scale(1.62); transform-origin: 76% 74%; }
+
+.scene-wrap[data-scene="principal"] .zone-principal-art rect,
+.scene-wrap[data-scene="teacher"] .zone-teacher-art rect,
+.scene-wrap[data-scene="student"] .zone-student-art rect,
+.scene-wrap[data-scene="parent"] .zone-parent-art rect { fill: var(--yellow); }
+
+@media (prefers-reduced-motion: reduce) { .plan-art { transition: none; } }

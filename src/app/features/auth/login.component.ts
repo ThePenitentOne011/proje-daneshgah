@@ -49,9 +49,40 @@ declare global {
     <main class="login-page">
       <section class="login-card" aria-label="ورود به سامانه مدیریت مدرسه">
         <div class="scene-wrap" [attr.data-scene]="selectedRole">
-          <div class="school-viewport">
-            <img class="school-photo" src="assets/school-iran.svg" alt="" width="1920" height="720" decoding="async" fetchpriority="high" aria-hidden="true" />
-            <div class="scene-shade" aria-hidden="true"></div>
+          <div class="school-viewport" aria-hidden="true">
+            <svg class="plan-art" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice">
+              <rect class="plan-ground" x="0" y="0" width="800" height="450" />
+              <path class="plan-path" d="M400 0 V450 M0 215 H800" />
+              <circle class="plan-court" cx="400" cy="215" r="52" />
+              <circle class="plan-court-ring" cx="400" cy="215" r="34" />
+              <g class="plan-zone zone-teacher-art">
+                <rect x="46" y="42" width="300" height="142" rx="22" />
+                <path d="M76 92 H316 M76 122 H316 M76 152 H240" />
+                <circle cx="292" cy="152" r="10" />
+                <text x="196" y="76">دفتر معلم‌ها</text>
+              </g>
+              <g class="plan-zone zone-principal-art">
+                <rect x="454" y="42" width="300" height="142" rx="22" />
+                <path d="M486 118 H722 M486 148 H640" />
+                <circle cx="694" cy="148" r="10" />
+                <text x="604" y="82">دفتر مدیر</text>
+              </g>
+              <g class="plan-zone zone-student-art">
+                <rect x="46" y="252" width="300" height="156" rx="22" />
+                <path d="M84 318 h54 v34 h-54 Z M164 318 h54 v34 h-54 Z M244 318 h54 v34 h-54 Z M84 366 h54 v26 h-54 Z M164 366 h54 v26 h-54 Z M244 366 h54 v26 h-54 Z" />
+                <text x="196" y="290">کلاس‌ها</text>
+              </g>
+              <g class="plan-zone zone-parent-art">
+                <rect x="454" y="252" width="300" height="156" rx="22" />
+                <path d="M520 408 V330 M688 408 V330 M520 330 H688" />
+                <circle cx="604" cy="366" r="13" />
+                <text x="604" y="290">ورودی و اولیا</text>
+              </g>
+              <g class="plan-trees">
+                <circle cx="34" cy="222" r="13" /><circle cx="766" cy="222" r="13" />
+                <circle cx="400" cy="26" r="11" /><circle cx="400" cy="426" r="11" />
+              </g>
+            </svg>
           </div>
         </div>
 
