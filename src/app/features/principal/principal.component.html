@@ -240,7 +240,19 @@
         </div>
         <div class="toolbar panel">
           <div class="field"><label>جستجو</label><app-fancy-search [value]="teacherSearch" (valueChange)="teacherSearch=$event" placeholder="نام معلم یا کلاس"></app-fancy-search></div>
-          <div class="field"><label>کلاس</label><app-fancy-select [options]="classOptions" [value]="teacherClass" (valueChange)="teacherClass=$any($event)"></app-fancy-select></div>
+        </div>
+        <div class="class-picker" role="tablist" aria-label="انتخاب کلاس">
+          <button type="button" class="class-card all" [class.on]="teacherClass===null" (click)="teacherClass=null">
+            <strong>همه کلاس‌ها</strong><small>{{fa(data.counts.teachers)}} معلم · {{fa(data.counts.classes)}} کلاس</small>
+            <span class="class-check" *ngIf="teacherClass===null">✓</span>
+          </button>
+          <button *ngFor="let row of classPerformance" type="button" class="class-card" [class.on]="teacherClass===row.classId" (click)="teacherClass=teacherClass===row.classId?null:row.classId">
+            <strong>{{row.className}}</strong>
+            <small>پایه {{fa(row.gradeLevel)}} · {{fa(row.students)}} دانش‌آموز · {{fa(classTeacherCount(row.classId))}} معلم</small>
+            <span class="class-rate"><i [style.width.%]="row.rate"></i></span>
+            <small>{{fa(row.rate)}}٪ حضور امروز · میانگین کلی {{faScore(row.average)}}</small>
+            <span class="class-check" *ngIf="teacherClass===row.classId">✓</span>
+          </button>
         </div>
         <div class="people-grid">
           <article *ngFor="let teacher of teachers" class="person-card teacher-card">

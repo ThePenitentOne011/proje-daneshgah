@@ -114,3 +114,15 @@
 .score-quick button.on{background:#2a2c31;color:#fff;border-color:#2a2c31}
 .grade-foot{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-top:.9rem;border-top:1px dashed #eee5cf}
 .grade-foot p{margin:0}
+
+.class-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.8rem}
+.class-card{position:relative;display:grid;gap:.35rem;padding:1rem 1.1rem;border:1.5px solid #eee5cf;border-radius:22px;background:#fffdf7;font:inherit;text-align:right;cursor:pointer;transition:all .18s}
+.class-card:hover{border-color:#2a2c31;transform:translateY(-3px);box-shadow:0 14px 30px rgba(42,44,49,.14)}
+.class-card strong{font-family:Lalezar,Estedad,sans-serif;font-weight:400;font-size:1.3rem;color:#2a2c31}
+.class-card small{color:#8a8574;font-size:.78rem}
+.class-card.on{background:#2a2c31;border-color:#2a2c31;box-shadow:0 16px 34px rgba(42,44,49,.3)}
+.class-card.on strong{color:#fdd05b}
+.class-card.on small{color:#d8d2bd}
+.class-rate{display:block;height:7px;border-radius:999px;background:#f3ecd7;overflow:hidden}
+.class-rate i{display:block;height:100%;border-radius:999px;background:#fdd05b;transition:width .4s}
+.class-check{position:absolute;top:.7rem;left:.7rem;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#fdd05b;color:#2a2c31;font-weight:900;font-size:.85rem}

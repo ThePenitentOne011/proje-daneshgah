@@ -120,6 +120,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     else rows.sort((a,b)=>a.name.localeCompare(b.name,'fa'));
     return rows;
   }
+  classTeacherCount(classId:number){return (this.data?.directory??[]).filter(u=>u.role==='teacher'&&u.classIds.includes(classId)).length}
   get teachers(){
     if(!this.data)return[]; const term=this.teacherSearch.trim().toLowerCase();
     return this.data.directory.filter(u=>u.role==='teacher')
