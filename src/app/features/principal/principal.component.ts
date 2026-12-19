@@ -9,6 +9,7 @@ import type {
 } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { DatePickerComponent } from '../../shared/date-picker.component';
+import { FancySearchComponent, FancySelectComponent, type FancyOption } from '../../shared/fancy-controls.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
 import { STATUS_LABEL, faNum, faScore, initials, jalaliDate, jalaliShort, relativeDue, todayIso } from '../../shared/ui';
 
@@ -17,7 +18,7 @@ interface Person { id:number; name:string; role:Role; meta:string; detail:string
 
 @Component({
   selector:'app-principal', standalone:true,
-  imports:[CommonModule,FormsModule,ShellComponent,DatePickerComponent],
+  imports:[CommonModule,FormsModule,ShellComponent,DatePickerComponent,FancySelectComponent,FancySearchComponent],
   templateUrl:'./principal.component.html', styleUrls:['./principal.component.css'],
 })
 export class PrincipalComponent implements OnInit, OnDestroy {
@@ -38,7 +39,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   gradeSubject:number|null=null; gradeStudentId:number|null=null; gradeSubjectId:number|null=null; gradeScore:number|null=null;
   peopleSearch=''; peopleClass:number|null=null; peopleSort='name';
   teacherSearch=''; teacherClass:number|null=null;
-  annTitle=''; annBody=''; annAudience='all'; annSearch=''; annFilter='all-filter';
+  annTitle=''; annBody=''; annAudience='all'; annPersonId:number|null=null; annSearch=''; annFilter='all-filter';
 
   get todayLabel(){return jalaliDate()}
   get schoolAverage(){return this.average(this.data?.grades.map(g=>g.score)??[])}
@@ -145,8 +146,15 @@ export class PrincipalComponent implements OnInit, OnDestroy {
           homeworkCount:this.data!.homework.filter(h=>u.classIds.includes(h.classId)).length};
       }).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
   }
+  get classOptions():FancyOption[]{return [{value:null,label:'همه کلاس‌ها'},...(this.data?.classes??[]).map(c=>({value:c.id,label:c.name}))]}
+  get studentOptions():FancyOption[]{return (this.data?.students??[]).map(s=>({value:s.userId,label:s.name,sub:s.className}))}
+  get subjectOptions():FancyOption[]{return (this.data?.subjects??[]).map(s=>({value:s.id,label:s.name}))}
+  get sortOptions():FancyOption[]{return [{value:'name',label:'نام'},{value:'risk',label:'بیشترین هشدار'},{value:'average',label:'کمترین میانگین'},{value:'absent',label:'بیشترین غیبت'}]}
+  get audienceOptions():FancyOption[]{return [{value:'all',label:'همه'},{value:'parent',label:'والدین'},{value:'student',label:'دانش‌آموزان'},{value:'teacher',label:'معلم‌ها'},{value:'personal',label:'شخصی',sub:'فقط یک نفر'}]}
+  get annFilterOptions():FancyOption[]{return [{value:'all-filter',label:'همه اطلاعیه‌ها'},{value:'all',label:'همه'},{value:'parent',label:'والدین'},{value:'student',label:'دانش‌آموزان'},{value:'teacher',label:'معلم‌ها'},{value:'personal',label:'شخصی'}]}
+  get personOptions():FancyOption[]{return (this.data?.directory??[]).filter(u=>u.role!=='principal').map(u=>({value:u.id,label:u.name,sub:this.roleLabel(u.role)}))}
   get filteredAnnouncements(){const term=this.annSearch.trim();return (this.data?.announcements??[])
-    .filter(a=>(this.annFilter==='all-filter'||a.audience===this.annFilter)&&(!term||a.title.includes(term)||a.body.includes(term)))}
+    .filter(a=>(this.annFilter==='all-filter'||(this.annFilter==='personal'?a.audience.startsWith('user:'):a.audience===this.annFilter))&&(!term||a.title.includes(term)||a.body.includes(term)))}
   get topStudents(){return (this.data?.students??[]).map(student=>({student,average:this.studentStats(student.userId).average})).sort((a,b)=>b.average-a.average).slice(0,5)}
   get worstGrades(){return [...(this.data?.grades??[])].sort((a,b)=>a.score-b.score||b.recordedAt.localeCompare(a.recordedAt)).slice(0,10)}
   get mostAbsent(){return (this.data?.students??[]).map(student=>({student,absent:this.studentStats(student.userId).absent})).sort((a,b)=>b.absent-a.absent).slice(0,5)}
@@ -205,8 +213,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
   submitAnnouncement(){
     this.saving=true;
-    this.api.addAnnouncement(this.annTitle.trim(),this.annBody.trim(),this.annAudience).subscribe({
-      next:()=>{this.saving=false;this.annTitle='';this.annBody='';this.toast.success('اطلاعیه فرستاده شد.');this.load()},
+    this.api.addAnnouncement(this.annTitle.trim(),this.annBody.trim(),this.annAudience==='personal'?`user:${this.annPersonId}`:this.annAudience).subscribe({
+      next:()=>{this.saving=false;this.annTitle='';this.annBody='';this.annPersonId=null;this.toast.success('اطلاعیه فرستاده شد.');this.load()},
       error:e=>{this.saving=false;this.toast.error(errorMessage(e,'فرستادن اطلاعیه انجام نشد.'))}});
   }
   removeAnnouncement(id:number){
@@ -223,7 +231,10 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   attendanceLabel(status:AttendanceStatus){return STATUS_LABEL[status]}
   studentHomework(student:StudentRow):HomeworkRow[]{return (this.data?.homework??[]).filter(h=>h.classId===student.classId)}
   roleLabel(role:Role){return {principal:'مدیر',teacher:'معلم',student:'دانش‌آموز',parent:'والدین'}[role]}
-  audienceLabel(a:string){return {all:'همه',principal:'مدیر',teacher:'معلم‌ها',student:'دانش‌آموزان',parent:'والدین'}[a]??a}
+  audienceLabel(a:string){
+    if(a.startsWith('user:')){const person=(this.data?.directory??[]).find(u=>u.id===Number(a.slice(5)));return person?`شخصی · ${person.name}`:'شخصی';}
+    return {all:'همه',principal:'مدیر',teacher:'معلم‌ها',student:'دانش‌آموزان',parent:'والدین'}[a]??a;
+  }
   fa(v:number|string){return faNum(v)} faScore(v:number){return faScore(v)}
   initialsOf(name:string){return initials(name)} shortDate(iso:string){return jalaliShort(iso)}
   jalali(iso:string){return jalaliDate(iso)} relative(iso:string){return relativeDue(iso)}

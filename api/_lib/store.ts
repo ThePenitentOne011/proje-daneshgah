@@ -39,7 +39,7 @@ export interface Store {
     recordedBy: number,
   ): Promise<GradeRow>;
   homework(classIds: number[]): Promise<HomeworkRow[]>;
-  announcements(role: Role): Promise<AnnouncementRow[]>;
+  announcements(role: Role, userId?: number): Promise<AnnouncementRow[]>;
   addAnnouncement(
     title: string,
     body: string,
@@ -194,9 +194,9 @@ class MemoryStore implements Store {
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   }
 
-  async announcements(role: Role): Promise<AnnouncementRow[]> {
+  async announcements(role: Role, userId?: number): Promise<AnnouncementRow[]> {
     return this.db.announcements
-      .filter((row) => row.audience === 'all' || row.audience === role)
+      .filter((row) => row.audience === 'all' || row.audience === role || row.audience === `user:${userId}`)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
@@ -522,11 +522,12 @@ class NeonStore implements Store {
     return mapped;
   }
 
-  async announcements(role: Role): Promise<AnnouncementRow[]> {
+  async announcements(role: Role, userId?: number): Promise<AnnouncementRow[]> {
+    const personal = `user:${userId ?? -1}`;
     const rows = await this.sql`
       SELECT id, title, body, audience, created_at
       FROM announcements
-      WHERE audience = 'all' OR audience = ${role}
+      WHERE audience = 'all' OR audience = ${role} OR audience = ${personal}
       ORDER BY created_at DESC, id DESC`;
     return rows.map((row) => ({
       id: Number(row.id),

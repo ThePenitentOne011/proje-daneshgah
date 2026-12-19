@@ -82,8 +82,8 @@
           </div>
         <div class="toolbar panel">
           <div class="field"><label>تاریخ</label><app-date-picker [value]="attendanceDate" (valueChange)="attendanceDate=$event;syncAttendanceDraft()"></app-date-picker></div>
-          <div class="field"><label>کلاس</label><select [(ngModel)]="attendanceClass"><option [ngValue]="null">همه کلاس‌ها</option><option *ngFor="let c of data.classes" [ngValue]="c.id">{{c.name}}</option></select></div>
-          <div class="field"><label>جستجو</label><input type="search" [(ngModel)]="attendanceSearch" placeholder="نام دانش‌آموز"></div>
+          <div class="field"><label>کلاس</label><app-fancy-select [options]="classOptions" [value]="attendanceClass" (valueChange)="attendanceClass=$any($event)"></app-fancy-select></div>
+          <div class="field"><label>جستجو</label><app-fancy-search [value]="attendanceSearch" (valueChange)="attendanceSearch=$event" placeholder="نام دانش‌آموز"></app-fancy-search></div>
         </div>
         <div class="kpi-grid small">
           <article class="kpi"><span>حاضر</span><strong>{{fa(attendanceSummary.present)}}</strong></article>
@@ -130,8 +130,8 @@
         </div>
         <form class="panel form-grid" (ngSubmit)="submitGrade()">
           <h2>ثبت نمره توسط مدیر</h2>
-          <div class="field"><label>دانش‌آموز</label><select name="gs" [(ngModel)]="gradeStudentId"><option [ngValue]="null">انتخاب کنید</option><option *ngFor="let s of data.students" [ngValue]="s.userId">{{s.name}} · {{s.className}}</option></select></div>
-          <div class="field"><label>درس</label><select name="gj" [(ngModel)]="gradeSubjectId"><option [ngValue]="null">انتخاب کنید</option><option *ngFor="let s of data.subjects" [ngValue]="s.id">{{s.name}}</option></select></div>
+          <div class="field"><label>دانش‌آموز</label><app-fancy-select [options]="studentOptions" [value]="gradeStudentId" (valueChange)="gradeStudentId=$any($event)" placeholder="انتخاب دانش‌آموز"></app-fancy-select></div>
+          <div class="field"><label>درس</label><app-fancy-select [options]="subjectOptions" [value]="gradeSubjectId" (valueChange)="gradeSubjectId=$any($event)" placeholder="انتخاب درس"></app-fancy-select></div>
           <div class="field"><label>نمره از ۲۰</label><input name="gv" type="number" min="0" max="20" step="0.25" [(ngModel)]="gradeScore"></div>
           <button class="btn btn-primary" [disabled]="saving||!gradeStudentId||!gradeSubjectId||gradeScore===null">ثبت نمره</button>
         </form>
@@ -145,9 +145,9 @@
         <button *ngIf="selectedStudent" class="btn btn-ghost btn-small" (click)="closeStudent()">بازگشت به فهرست دانش‌آموزان</button></div>
         <ng-container *ngIf="!selectedStudent">
         <div class="toolbar panel">
-          <div class="field"><label>جستجو</label><input type="search" [(ngModel)]="peopleSearch" placeholder="نام یا کد دانش‌آموز"></div>
-          <div class="field"><label>کلاس</label><select [(ngModel)]="peopleClass"><option [ngValue]="null">همه کلاس‌ها</option><option *ngFor="let c of data.classes" [ngValue]="c.id">{{c.name}}</option></select></div>
-          <div class="field"><label>مرتب‌سازی</label><select [(ngModel)]="peopleSort"><option value="name">نام</option><option value="risk">بیشترین هشدار</option><option value="average">کمترین میانگین</option><option value="absent">بیشترین غیبت</option></select></div>
+          <div class="field"><label>جستجو</label><app-fancy-search [value]="peopleSearch" (valueChange)="peopleSearch=$event" placeholder="نام یا کد دانش‌آموز"></app-fancy-search></div>
+          <div class="field"><label>کلاس</label><app-fancy-select [options]="classOptions" [value]="peopleClass" (valueChange)="peopleClass=$any($event)"></app-fancy-select></div>
+          <div class="field"><label>مرتب‌سازی</label><app-fancy-select [options]="sortOptions" [value]="peopleSort" (valueChange)="peopleSort=$any($event)"></app-fancy-select></div>
         </div>
         <div class="people-grid">
           <article *ngFor="let person of filteredStudents" class="person-card" [class.risk]="person.risk>0">
@@ -210,8 +210,8 @@
           <article class="kpi"><span>تکلیف ثبت‌شده</span><strong>{{fa(data.homework.length)}}</strong></article>
         </div>
         <div class="toolbar panel">
-          <div class="field"><label>جستجو</label><input type="search" [(ngModel)]="teacherSearch" placeholder="نام معلم یا کلاس"></div>
-          <div class="field"><label>کلاس</label><select [(ngModel)]="teacherClass"><option [ngValue]="null">همه کلاس‌ها</option><option *ngFor="let c of data.classes" [ngValue]="c.id">{{c.name}}</option></select></div>
+          <div class="field"><label>جستجو</label><app-fancy-search [value]="teacherSearch" (valueChange)="teacherSearch=$event" placeholder="نام معلم یا کلاس"></app-fancy-search></div>
+          <div class="field"><label>کلاس</label><app-fancy-select [options]="classOptions" [value]="teacherClass" (valueChange)="teacherClass=$any($event)"></app-fancy-select></div>
         </div>
         <div class="people-grid">
           <article *ngFor="let teacher of teachers" class="person-card teacher-card">
@@ -231,12 +231,13 @@
         <form class="panel form-grid" (ngSubmit)="submitAnnouncement()">
           <h2>اطلاعیه تازه</h2>
           <div class="field wide"><label>عنوان</label><input name="at" [(ngModel)]="annTitle" maxlength="120"></div>
-          <div class="field"><label>مخاطب</label><select name="aa" [(ngModel)]="annAudience"><option value="all">همه</option><option value="parent">والدین</option><option value="student">دانش‌آموزان</option><option value="teacher">معلم‌ها</option></select></div>
+          <div class="field"><label>مخاطب</label><app-fancy-select [options]="audienceOptions" [value]="annAudience" (valueChange)="annAudience=$any($event)"></app-fancy-select></div>
+          <div class="field" *ngIf="annAudience==='personal'"><label>شخص</label><app-fancy-select [options]="personOptions" [value]="annPersonId" (valueChange)="annPersonId=$any($event)" placeholder="انتخاب شخص"></app-fancy-select></div>
           <div class="field wide"><label>متن</label><textarea name="ab" [(ngModel)]="annBody" maxlength="800"></textarea><span class="hint">{{fa(annBody.length)}} از {{fa(800)}}</span></div>
-          <button class="btn btn-primary" [disabled]="saving||annTitle.trim().length<3||annBody.trim().length<5">فرستادن اطلاعیه</button>
+          <button class="btn btn-primary" [disabled]="saving||annTitle.trim().length<3||annBody.trim().length<5||(annAudience==='personal'&&!annPersonId)">فرستادن اطلاعیه</button>
         </form>
-        <div class="toolbar panel"><div class="field"><label>جستجو</label><input type="search" [(ngModel)]="annSearch"></div>
-        <div class="field"><label>مخاطب</label><select [(ngModel)]="annFilter"><option value="all-filter">همه اطلاعیه‌ها</option><option value="all">همه</option><option value="parent">والدین</option><option value="student">دانش‌آموزان</option><option value="teacher">معلم‌ها</option></select></div></div>
+        <div class="toolbar panel"><div class="field"><label>جستجو</label><app-fancy-search [value]="annSearch" (valueChange)="annSearch=$event" placeholder="عنوان یا متن اطلاعیه"></app-fancy-search></div>
+        <div class="field"><label>مخاطب</label><app-fancy-select [options]="annFilterOptions" [value]="annFilter" (valueChange)="annFilter=$any($event)"></app-fancy-select></div></div>
         <article *ngFor="let item of filteredAnnouncements" class="panel announcement-card">
           <div><span class="tag">{{audienceLabel(item.audience)}}</span><span class="muted"> {{jalali(item.createdAt)}}</span><h3>{{item.title}}</h3><p>{{item.body}}</p></div>
           <button class="btn btn-ghost btn-small danger-btn" (click)="removeAnnouncement(item.id)">حذف</button>

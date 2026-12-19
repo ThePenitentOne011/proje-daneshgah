@@ -18,7 +18,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     send(res, 200, { deleted: id }); return;
   }
   if (req.method === 'GET') {
-    send(res, 200, { announcements: await store.announcements(auth.role) });
+    send(res, 200, { announcements: await store.announcements(auth.role, auth.sub) });
     return;
   }
 
@@ -34,9 +34,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     fail(res, 400, 'عنوان و متن اطلاعیه را کامل وارد کنید.');
     return;
   }
-  if (!AUDIENCES.includes(audience)) {
+  const personalMatch = /^user:(\d+)$/.exec(audience);
+  if (!AUDIENCES.includes(audience) && !personalMatch) {
     fail(res, 400, 'گروه مخاطب معتبر نیست.');
     return;
+  }
+  if (personalMatch) {
+    if (auth.role !== 'principal') {
+      fail(res, 403, 'اطلاعیه شخصی فقط برای مدیر است.');
+      return;
+    }
+    const targetId = Number(personalMatch[1]);
+    const target = (await store.directory()).find((u) => u.id === targetId && u.role !== 'principal');
+    if (!target) {
+      fail(res, 400, 'شخص انتخاب‌شده پیدا نشد.');
+      return;
+    }
   }
   const announcement = await store.addAnnouncement(title, text, audience);
   send(res, 201, { announcement });
