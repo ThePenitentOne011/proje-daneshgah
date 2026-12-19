@@ -8,6 +8,7 @@ import type {
   Role, StudentRow,
 } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
+import { DatePickerComponent } from '../../shared/date-picker.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
 import { STATUS_LABEL, faNum, faScore, initials, jalaliDate, jalaliShort, relativeDue, todayIso } from '../../shared/ui';
 
@@ -16,7 +17,7 @@ interface Person { id:number; name:string; role:Role; meta:string; detail:string
 
 @Component({
   selector:'app-principal', standalone:true,
-  imports:[CommonModule,FormsModule,ShellComponent],
+  imports:[CommonModule,FormsModule,ShellComponent,DatePickerComponent],
   templateUrl:'./principal.component.html', styleUrls:['./principal.component.css'],
 })
 export class PrincipalComponent implements OnInit, OnDestroy {

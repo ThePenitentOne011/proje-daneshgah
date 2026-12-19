@@ -81,7 +81,7 @@
         <div class="section-head"><div><h2>حضور و غیاب</h2><p>تحلیل روزانه و کلاسی، اصلاح وضعیت امروز و خروجی.</p></div>
           </div>
         <div class="toolbar panel">
-          <div class="field"><label>تاریخ</label><input type="date" [(ngModel)]="attendanceDate" (ngModelChange)="syncAttendanceDraft()"></div>
+          <div class="field"><label>تاریخ</label><app-date-picker [value]="attendanceDate" (valueChange)="attendanceDate=$event;syncAttendanceDraft()"></app-date-picker></div>
           <div class="field"><label>کلاس</label><select [(ngModel)]="attendanceClass"><option [ngValue]="null">همه کلاس‌ها</option><option *ngFor="let c of data.classes" [ngValue]="c.id">{{c.name}}</option></select></div>
           <div class="field"><label>جستجو</label><input type="search" [(ngModel)]="attendanceSearch" placeholder="نام دانش‌آموز"></div>
         </div>
