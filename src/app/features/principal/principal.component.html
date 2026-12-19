@@ -82,7 +82,11 @@
       </section>
 
       <!-- ATTENDANCE -->
-      <section *ngIf="section==='attendance'" class="stack">
+      <div *ngIf="section==='attendance'" class="segmented" role="tablist" aria-label="حضور و نمره">
+        <button type="button" [class.active]="classTab==='attendance'" (click)="classTab='attendance'">حضور و غیاب</button>
+        <button type="button" [class.active]="classTab==='grades'" (click)="classTab='grades'">نمره‌ها</button>
+      </div>
+      <section *ngIf="section==='attendance' && classTab==='attendance'" class="stack">
         <div class="section-head"><div><h2>حضور و غیاب</h2><p>تحلیل روزانه و کلاسی، اصلاح وضعیت امروز و خروجی.</p></div>
           <div><button class="btn btn-ghost btn-small" (click)="exportAttendance()">خروجی CSV</button></div></div>
         <div class="toolbar panel">
@@ -112,7 +116,7 @@
       </section>
 
       <!-- GRADES -->
-      <section *ngIf="section==='grades'" class="stack">
+      <section *ngIf="section==='attendance' && classTab==='grades'" class="stack">
         <div class="section-head"><div><h2>نمره‌ها و عملکرد آموزشی</h2><p>میانگین درس و کلاس، توزیع نمره و دانش‌آموزان نیازمند حمایت.</p></div>
         <button class="btn btn-ghost btn-small" (click)="exportGrades()">خروجی CSV</button></div>
         <div class="kpi-grid small">

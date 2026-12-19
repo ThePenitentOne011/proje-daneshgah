@@ -22,15 +22,15 @@ interface Person { id:number; name:string; role:Role; meta:string; detail:string
 export class PrincipalComponent implements OnInit {
   private api=inject(ApiService); private auth=inject(AuthService); private toast=inject(ToastService);
   readonly sections:ShellSection[]=[
-    {id:'overview',label:'نمای کلی'},{id:'attendance',label:'حضور و غیاب'},
-    {id:'grades',label:'نمره‌ها'},{id:'students',label:'دانش‌آموزان'},
+    {id:'overview',label:'نمای کلی'},{id:'attendance',label:'حضور و نمره'},
+{id:'students',label:'دانش‌آموزان'},
     {id:'teachers',label:'معلم‌ها'},
 {id:'news',label:'اطلاعیه‌ها'},
     {id:'reports',label:'گزارش و هشدار'},{id:'calendar',label:'تقویم و برنامه'},
   ];
   readonly statuses:{id:AttendanceStatus;label:string}[]=[
     {id:'present',label:'حاضر'},{id:'absent',label:'غایب'},{id:'late',label:'با تأخیر'}];
-  section='overview'; loading=true; saving=false; error='';
+  section='overview'; classTab='attendance'; loading=true; saving=false; error='';
   data:PrincipalDashboard|null=null; selectedStudent:StudentRow|null=null;
   attendanceDate=todayIso(); attendanceClass:number|null=null; attendanceSearch='';
   private draft=new Map<number,AttendanceStatus>();
@@ -166,7 +166,7 @@ export class PrincipalComponent implements OnInit {
       next:data=>{this.data=data;this.loading=false;this.syncAttendanceDraft();if(announce)this.toast.success('اطلاعات پنل تازه شد.')},
       error:e=>{this.loading=false;this.error=errorMessage(e,'بارگذاری پنل مدیر انجام نشد.')}});
   }
-  go(section:string){if(section==='students')this.selectedStudent=null;this.section=section;window.scrollTo({top:0,behavior:'smooth'})}
+  go(section:string){if(section==='students')this.selectedStudent=null;if(section==='grades'){this.classTab='grades';section='attendance'}else if(section==='attendance'){this.classTab='attendance'}this.section=section;window.scrollTo({top:0,behavior:'smooth'})}
   openClass(classId:number){this.peopleClass=classId;this.go('students')}
   openStudent(id:number){this.selectedStudent=this.data?.students.find(s=>s.userId===id)??null;if(this.selectedStudent){this.section='students';window.scrollTo({top:0,behavior:'smooth'})}}
   closeStudent(){this.selectedStudent=null;window.scrollTo({top:0,behavior:'smooth'})}
