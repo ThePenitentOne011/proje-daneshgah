@@ -12,6 +12,7 @@ const isText=(v:unknown,max=2000)=>typeof v==='string'&&v.length<=max;
 function validateBackup(value:unknown): BackupData | null {
   if(!isObj(value)||value.version!==1||typeof value.exportedAt!=='string') return null;
   const keys=['users','classes','subjects','students','teacherClasses','parentStudents','attendance','grades','homework','announcements','calendarEvents','tickets','auditLog'];
+  if(value.teacherSubjects!==undefined&&!Array.isArray(value.teacherSubjects)) return null;
   if(keys.some(k=>!Array.isArray(value[k]))) return null;
   const b=value as unknown as BackupData;
   if(b.users.length>5000||b.attendance.length>100000||b.grades.length>50000||b.tickets.length>10000) return null;
@@ -22,6 +23,8 @@ function validateBackup(value:unknown): BackupData | null {
   if(!b.subjects.every(x=>isId(x.id)&&isText(x.name,120))) return null;
   if(!b.students.every(x=>isId(x.userId)&&isId(x.classId)&&isText(x.studentCode,40))) return null;
   if(!b.teacherClasses.every(x=>isId(x.teacherId)&&isId(x.classId))) return null;
+  if(b.teacherSubjects&&!b.teacherSubjects.every(x=>isId(x.teacherId)&&isId(x.subjectId))) return null;
+  if(b.teacherSubjects&&(new Set(b.teacherSubjects.map(x=>x.teacherId)).size!==b.teacherSubjects.length||new Set(b.teacherSubjects.map(x=>x.subjectId)).size!==b.teacherSubjects.length)) return null;
   if(!b.parentStudents.every(x=>isId(x.parentId)&&isId(x.studentId))) return null;
   if(!b.attendance.every(x=>isId(x.studentId)&&isIsoDate(x.date)&&['present','absent','late'].includes(x.status)&&(x.excuseReason===null||isText(x.excuseReason,300)))) return null;
   if(!b.grades.every(x=>isId(x.id)&&isId(x.studentId)&&isId(x.subjectId)&&Number.isFinite(x.score)&&x.score>=0&&x.score<=20&&isText(x.term,80)&&(x.recordedBy===null||isId(x.recordedBy))&&isIsoDate(x.recordedAt))) return null;
@@ -34,6 +37,7 @@ function validateBackup(value:unknown): BackupData | null {
   if(b.students.some(x=>!userIds.has(x.userId)||!classIds.has(x.classId))) return null;
   if(b.grades.some(x=>!userIds.has(x.studentId)||!subjectIds.has(x.subjectId))) return null;
   if(b.attendance.some(x=>!userIds.has(x.studentId))) return null;
+  if(b.teacherSubjects?.some(x=>!userIds.has(x.teacherId)||!subjectIds.has(x.subjectId))) return null;
   return b;
 }
 

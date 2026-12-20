@@ -22,6 +22,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (auth.role === 'teacher' && !(await store.teacherClassIds(auth.sub)).includes(classId)) {
       fail(res, 403, 'این کلاس برای شما ثبت نشده است.'); return;
     }
+    if (auth.role === 'teacher' && !(await store.teacherSubjectIds(auth.sub)).includes(subjectId)) {
+      fail(res, 403, 'فقط برای درس خودتان می‌توانید تکلیف ثبت کنید.'); return;
+    }
     const [classes, subjects] = await Promise.all([store.classes(), store.subjects()]);
     if (!classes.some((c) => c.id === classId) || !subjects.some((x) => x.id === subjectId)) {
       fail(res, 400, 'کلاس یا درس انتخاب‌شده معتبر نیست.'); return;
@@ -55,7 +58,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return;
       }
     }
-    send(res, 200, { homework: await store.homework([classId]) });
+    const rows = await store.homework([classId]);
+    const ownSubjects = auth.role === 'teacher' ? await store.teacherSubjectIds(auth.sub) : null;
+    send(res, 200, { homework: ownSubjects ? rows.filter((row) => ownSubjects.includes(row.subjectId)) : rows });
     return;
   }
 
@@ -74,7 +79,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   if (auth.role === 'teacher') {
     const own = await store.teacherClassIds(auth.sub);
-    send(res, 200, { homework: await store.homework(own) });
+    const ownSubjects = await store.teacherSubjectIds(auth.sub);
+    send(res, 200, { homework: (await store.homework(own)).filter((row) => ownSubjects.includes(row.subjectId)) });
     return;
   }
   const classes = await store.classes();

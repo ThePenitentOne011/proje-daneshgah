@@ -1,5 +1,5 @@
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
-import { getDemoDb } from './demo-data';
+import { getDemoDb, SUBJECT_TEACHERS } from './demo-data';
 import { isoDaysFromToday, shiftIso, todayIso } from './http';
 import type {
   AnnouncementRow,
@@ -27,6 +27,7 @@ export interface Store {
   classes(): Promise<SchoolClass[]>;
   subjects(): Promise<SubjectRow[]>;
   teacherClassIds(teacherId: number): Promise<number[]>;
+  teacherSubjectIds(teacherId: number): Promise<number[]>;
   students(classId?: number): Promise<StudentRow[]>;
   studentById(studentId: number): Promise<StudentRow | null>;
   parentChildren(parentId: number): Promise<StudentRow[]>;
@@ -110,6 +111,12 @@ class MemoryStore implements Store {
     return this.db.teacherClasses
       .filter((row) => row.teacherId === teacherId)
       .map((row) => row.classId);
+  }
+
+  async teacherSubjectIds(teacherId: number): Promise<number[]> {
+    return this.db.teacherSubjects
+      .filter((row) => row.teacherId === teacherId)
+      .map((row) => row.subjectId);
   }
 
   async students(classId?: number): Promise<StudentRow[]> {
@@ -246,11 +253,14 @@ class MemoryStore implements Store {
   async directory(): Promise<DirectoryUser[]> {
     return this.db.users.map((user) => {
       const classIds = this.db.teacherClasses.filter((r) => r.teacherId === user.id).map((r) => r.classId);
+      const subjectIds = this.db.teacherSubjects.filter((r) => r.teacherId === user.id).map((r) => r.subjectId);
       const childIds = this.db.parentStudents.filter((r) => r.parentId === user.id).map((r) => r.studentId);
       return {
         id: user.id, role: user.role, name: user.name, username: user.username, phone: user.phone,
         classIds,
         classNames: classIds.map((id) => this.db.classes.find((c) => c.id === id)?.name ?? ''),
+        subjectIds,
+        subjectNames: subjectIds.map((id) => this.db.subjects.find((x) => x.id === id)?.name ?? ''),
         childIds,
         childNames: childIds.map((id) => this.db.students.find((st) => st.userId === id)?.name ?? ''),
       };
@@ -290,7 +300,7 @@ class MemoryStore implements Store {
     return {version:1,exportedAt:new Date().toISOString(),
       users:this.db.users.map(({passwordHash:_ignored,...u})=>u),classes:[...this.db.classes],subjects:[...this.db.subjects],
       students:this.db.students.map(s=>({userId:s.userId,classId:s.classId,studentCode:s.studentCode})),
-      teacherClasses:[...this.db.teacherClasses],parentStudents:[...this.db.parentStudents],attendance:[...this.db.attendance],
+      teacherClasses:[...this.db.teacherClasses],teacherSubjects:[...this.db.teacherSubjects],parentStudents:[...this.db.parentStudents],attendance:[...this.db.attendance],
       grades:this.db.grades.map(g=>({id:g.id,studentId:g.studentId,subjectId:g.subjectId,score:g.score,term:g.term,recordedBy:null,recordedAt:g.recordedAt})),
       homework:this.db.homework.map(h=>({id:h.id,classId:h.classId,subjectId:h.subjectId,title:h.title,dueDate:h.dueDate})),
       announcements:[...this.db.announcements],calendarEvents:[...this.db.calendarEvents],
@@ -306,6 +316,8 @@ class MemoryStore implements Store {
     const className=(id:number)=>this.db.classes.find(c=>c.id===id)?.name??''; const userName=(id:number)=>this.db.users.find(u=>u.id===id)?.name??'';
     this.db.students=upsert(this.db.students,data.students.map(s=>({...s,name:userName(s.userId),className:className(s.classId)})),s=>String(s.userId)); counts.students=data.students.length;
     this.db.teacherClasses=upsert(this.db.teacherClasses,data.teacherClasses,r=>`${r.teacherId}:${r.classId}`); counts.teacherClasses=data.teacherClasses.length;
+    if(data.teacherSubjects?.length){this.db.teacherSubjects=data.teacherSubjects.map(r=>({...r}));counts.teacherSubjects=data.teacherSubjects.length;}
+    for(const subject of this.db.subjects){const link=this.db.teacherSubjects.find(r=>r.subjectId===subject.id);const teacher=link?this.db.users.find(u=>u.id===link.teacherId):null;subject.teacherId=teacher?.id??null;subject.teacherName=teacher?.name??null;subject.teacherUsername=teacher?.username??null;}
     this.db.parentStudents=upsert(this.db.parentStudents,data.parentStudents,r=>`${r.parentId}:${r.studentId}`); counts.parentStudents=data.parentStudents.length;
     this.db.attendance=upsert(this.db.attendance,data.attendance,r=>`${r.studentId}:${r.date}`); counts.attendance=data.attendance.length;
     this.db.grades=upsert(this.db.grades,data.grades.map(g=>({...g,subjectName:this.db.subjects.find(s=>s.id===g.subjectId)?.name??''})),g=>String(g.id)); counts.grades=data.grades.length;
@@ -430,14 +442,32 @@ class NeonStore implements Store {
   }
 
   async subjects(): Promise<SubjectRow[]> {
-    const rows = await this.sql`SELECT id, name FROM subjects ORDER BY id`;
-    return rows.map((row) => ({ id: Number(row.id), name: String(row.name) }));
+    await this.ensureSchema();
+    const rows = await this.sql`
+      SELECT s.id, s.name, ts.teacher_id, u.name AS teacher_name, u.username AS teacher_username
+      FROM subjects s
+      LEFT JOIN teacher_subjects ts ON ts.subject_id = s.id
+      LEFT JOIN users u ON u.id = ts.teacher_id
+      ORDER BY s.id`;
+    return rows.map((row) => ({
+      id: Number(row.id), name: String(row.name),
+      teacherId: row.teacher_id === null ? null : Number(row.teacher_id),
+      teacherName: (row.teacher_name as string | null) ?? null,
+      teacherUsername: (row.teacher_username as string | null) ?? null,
+    }));
   }
 
   async teacherClassIds(teacherId: number): Promise<number[]> {
+    await this.ensureSchema();
     const rows =
-      await this.sql`SELECT class_id FROM teacher_classes WHERE teacher_id = ${teacherId}`;
+      await this.sql`SELECT class_id FROM teacher_classes WHERE teacher_id = ${teacherId} ORDER BY class_id`;
     return rows.map((row) => Number(row.class_id));
+  }
+
+  async teacherSubjectIds(teacherId: number): Promise<number[]> {
+    await this.ensureSchema();
+    const rows = await this.sql`SELECT subject_id FROM teacher_subjects WHERE teacher_id = ${teacherId} ORDER BY subject_id`;
+    return rows.map((row) => Number(row.subject_id));
   }
 
   async students(classId?: number): Promise<StudentRow[]> {
@@ -708,13 +738,17 @@ class NeonStore implements Store {
 
   async directory(): Promise<DirectoryUser[]> {
     const users = await this.sql`SELECT id, role, name, username, phone FROM users ORDER BY role, id`;
+    await this.ensureSchema();
     const tc = await this.sql`SELECT tc.teacher_id, tc.class_id, c.name AS class_name FROM teacher_classes tc JOIN classes c ON c.id=tc.class_id`;
+    const ts = await this.sql`SELECT ts.teacher_id, ts.subject_id, s.name AS subject_name FROM teacher_subjects ts JOIN subjects s ON s.id=ts.subject_id`;
     const ps = await this.sql`SELECT ps.parent_id, ps.student_id, u.name AS child_name FROM parent_students ps JOIN users u ON u.id=ps.student_id`;
     return users.map((u) => {
       const t = tc.filter((r) => Number(r.teacher_id) === Number(u.id));
+      const sub = ts.filter((r) => Number(r.teacher_id) === Number(u.id));
       const ch = ps.filter((r) => Number(r.parent_id) === Number(u.id));
       return { id:Number(u.id), role:u.role as Role, name:String(u.name), username:(u.username as string|null)??null, phone:(u.phone as string|null)??null,
         classIds:t.map(r=>Number(r.class_id)), classNames:t.map(r=>String(r.class_name)),
+        subjectIds:sub.map(r=>Number(r.subject_id)), subjectNames:sub.map(r=>String(r.subject_name)),
         childIds:ch.map(r=>Number(r.student_id)), childNames:ch.map(r=>String(r.child_name)) };
     });
   }
@@ -770,6 +804,42 @@ private schemaReady: Promise<void> | null = null;
           id SERIAL PRIMARY KEY, actor_id INT REFERENCES users(id) ON DELETE SET NULL,
           action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, details TEXT NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+        await this.sql`CREATE TABLE IF NOT EXISTS teacher_subjects (
+          teacher_id INT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+          subject_id INT NOT NULL UNIQUE REFERENCES subjects(id) ON DELETE CASCADE,
+          PRIMARY KEY (teacher_id, subject_id))`;
+        // One distinct teacher per subject, teaching that subject in both
+        // classes. Existing moallem1/moallem2 accounts are preserved; the
+        // three added demo teachers copy the existing demo password hash.
+        for (const teacher of SUBJECT_TEACHERS) {
+          await this.sql`
+            INSERT INTO users (role, name, username, password_hash)
+            SELECT 'teacher', ${teacher.name}, ${teacher.username},
+                   (SELECT password_hash FROM users WHERE username = 'moallem1')
+            WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = ${teacher.username})`;
+        }
+        const currentMapping = await this.sql`
+          SELECT u.username, s.name AS subject FROM teacher_subjects ts
+          JOIN users u ON u.id = ts.teacher_id JOIN subjects s ON s.id = ts.subject_id`;
+        const mappingOk = currentMapping.length === SUBJECT_TEACHERS.length && SUBJECT_TEACHERS.every((teacher) =>
+          currentMapping.some((row) => row.username === teacher.username && row.subject === teacher.subject));
+        if (!mappingOk) {
+          await this.sql`DELETE FROM teacher_subjects`;
+          for (const teacher of SUBJECT_TEACHERS) {
+            await this.sql`
+              INSERT INTO teacher_subjects (teacher_id, subject_id)
+              SELECT u.id, s.id FROM users u, subjects s
+              WHERE u.username = ${teacher.username} AND s.name = ${teacher.subject}
+              ON CONFLICT DO NOTHING`;
+          }
+        }
+        for (const teacher of SUBJECT_TEACHERS) {
+          await this.sql`
+            INSERT INTO teacher_classes (teacher_id, class_id)
+            SELECT u.id, c.id FROM users u CROSS JOIN classes c
+            WHERE u.username = ${teacher.username}
+            ON CONFLICT DO NOTHING`;
+        }
 
         // Roster v2: 30 students per class named «دانش‌آموز N» (class 1: 1-30,
         // class 2: 31-60), one parent per student named «والدین دانش‌آموز N»,
@@ -856,7 +926,7 @@ private schemaReady: Promise<void> | null = null;
             SELECT s.user_id, sub.id,
                    LEAST(20, 10 + ((s.user_id * 3 + sub.id * 7) % 21) * 0.5),
                    'نیمسال اول',
-                   (SELECT tc.teacher_id FROM teacher_classes tc WHERE tc.class_id = s.class_id LIMIT 1),
+                   (SELECT ts.teacher_id FROM teacher_subjects ts WHERE ts.subject_id = sub.id LIMIT 1),
                    CURRENT_DATE - sub.id
             FROM students s CROSS JOIN subjects sub
             WHERE NOT EXISTS (
@@ -1010,12 +1080,13 @@ private schemaReady: Promise<void> | null = null;
   }
   async exportBackup(): Promise<BackupData> {
     await this.ensureSchema();
-    const [users,classes,subjects,students,teacherClasses,parentStudents,attendance,grades,homework,announcements,calendarEvents,tickets,auditLog]=await Promise.all([
+    const [users,classes,subjects,students,teacherClasses,teacherSubjects,parentStudents,attendance,grades,homework,announcements,calendarEvents,tickets,auditLog]=await Promise.all([
       this.sql`SELECT id,role,name,username,phone FROM users ORDER BY id`,
       this.sql`SELECT id,name,grade_level FROM classes ORDER BY id`,
       this.sql`SELECT id,name FROM subjects ORDER BY id`,
       this.sql`SELECT user_id,class_id,student_code FROM students ORDER BY user_id`,
       this.sql`SELECT teacher_id,class_id FROM teacher_classes ORDER BY teacher_id,class_id`,
+      this.sql`SELECT teacher_id,subject_id FROM teacher_subjects ORDER BY subject_id`,
       this.sql`SELECT parent_id,student_id FROM parent_students ORDER BY parent_id,student_id`,
       this.sql`SELECT student_id,date,status,excuse_reason FROM attendance ORDER BY date,student_id`,
       this.sql`SELECT id,student_id,subject_id,score,term,recorded_by,recorded_at FROM grades ORDER BY id`,
@@ -1026,9 +1097,10 @@ private schemaReady: Promise<void> | null = null;
     return {version:1,exportedAt:new Date().toISOString(),
       users:users.map(r=>({id:Number(r.id),role:r.role as Role,name:String(r.name),username:(r.username as string|null)??null,phone:(r.phone as string|null)??null})),
       classes:classes.map(r=>({id:Number(r.id),name:String(r.name),gradeLevel:Number(r.grade_level)})),
-      subjects:subjects.map(r=>({id:Number(r.id),name:String(r.name)})),
+      subjects:await this.subjects(),
       students:students.map(r=>({userId:Number(r.user_id),classId:Number(r.class_id),studentCode:String(r.student_code)})),
       teacherClasses:teacherClasses.map(r=>({teacherId:Number(r.teacher_id),classId:Number(r.class_id)})),
+      teacherSubjects:teacherSubjects.map(r=>({teacherId:Number(r.teacher_id),subjectId:Number(r.subject_id)})),
       parentStudents:parentStudents.map(r=>({parentId:Number(r.parent_id),studentId:Number(r.student_id)})),
       attendance:attendance.map(r=>({studentId:Number(r.student_id),date:dateOnly(r.date),status:r.status as AttendanceStatus,excuseReason:(r.excuse_reason as string|null)??null})),
       grades:grades.map(r=>({id:Number(r.id),studentId:Number(r.student_id),subjectId:Number(r.subject_id),score:Number(r.score),term:String(r.term),recordedBy:r.recorded_by===null?null:Number(r.recorded_by),recordedAt:dateOnly(r.recorded_at)})),
@@ -1049,6 +1121,10 @@ private schemaReady: Promise<void> | null = null;
     await this.sql`INSERT INTO students(user_id,class_id,student_code) SELECT "userId","classId","studentCode" FROM jsonb_to_recordset(${j(data.students)}::jsonb) AS x("userId" int,"classId" int,"studentCode" text)
       ON CONFLICT(user_id) DO UPDATE SET class_id=EXCLUDED.class_id,student_code=EXCLUDED.student_code`;
     await this.sql`INSERT INTO teacher_classes(teacher_id,class_id) SELECT "teacherId","classId" FROM jsonb_to_recordset(${j(data.teacherClasses)}::jsonb) AS x("teacherId" int,"classId" int) ON CONFLICT DO NOTHING`;
+    if(data.teacherSubjects?.length){
+      await this.sql`DELETE FROM teacher_subjects`;
+      await this.sql`INSERT INTO teacher_subjects(teacher_id,subject_id) SELECT "teacherId","subjectId" FROM jsonb_to_recordset(${j(data.teacherSubjects)}::jsonb) AS x("teacherId" int,"subjectId" int) ON CONFLICT DO NOTHING`;
+    }
     await this.sql`INSERT INTO parent_students(parent_id,student_id) SELECT "parentId","studentId" FROM jsonb_to_recordset(${j(data.parentStudents)}::jsonb) AS x("parentId" int,"studentId" int) ON CONFLICT DO NOTHING`;
     await this.sql`INSERT INTO attendance(student_id,date,status,excuse_reason) SELECT "studentId",date,status,"excuseReason" FROM jsonb_to_recordset(${j(data.attendance)}::jsonb) AS x("studentId" int,date date,status text,"excuseReason" text)
       ON CONFLICT(student_id,date) DO UPDATE SET status=EXCLUDED.status,excuse_reason=EXCLUDED.excuse_reason`;
@@ -1078,7 +1154,7 @@ private schemaReady: Promise<void> | null = null;
     await this.sql`SELECT setval(pg_get_serial_sequence('ticket_messages','id'),COALESCE((SELECT MAX(id) FROM ticket_messages),1),true)`;
     await this.sql`SELECT setval(pg_get_serial_sequence('audit_log','id'),COALESCE((SELECT MAX(id) FROM audit_log),1),true)`;
     await this.recordAudit(actorId,'backup.restore','backup',null,`پشتیبان ${data.exportedAt} بازیابی شد؛ رکوردهای موجود حذف نشدند و رمزها تغییر نکردند`);
-    return {users:data.users.length,classes:data.classes.length,subjects:data.subjects.length,students:data.students.length,teacherClasses:data.teacherClasses.length,parentStudents:data.parentStudents.length,attendance:data.attendance.length,grades:data.grades.length,homework:data.homework.length,announcements:data.announcements.length,calendarEvents:data.calendarEvents.length,tickets:data.tickets.length,auditLog:data.auditLog.length};
+    return {users:data.users.length,classes:data.classes.length,subjects:data.subjects.length,students:data.students.length,teacherClasses:data.teacherClasses.length,teacherSubjects:data.teacherSubjects?.length??0,parentStudents:data.parentStudents.length,attendance:data.attendance.length,grades:data.grades.length,homework:data.homework.length,announcements:data.announcements.length,calendarEvents:data.calendarEvents.length,tickets:data.tickets.length,auditLog:data.auditLog.length};
   }
 
   async counts(): Promise<{
@@ -1087,6 +1163,7 @@ private schemaReady: Promise<void> | null = null;
     teachers: number;
     parents: number;
   }> {
+    await this.ensureSchema();
     const rows = await this.sql`
       SELECT
         (SELECT count(*) FROM students) AS students,

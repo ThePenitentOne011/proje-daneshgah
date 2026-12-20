@@ -20,6 +20,7 @@ export interface DemoDb {
   students: StudentRow[];
   parentStudents: { parentId: number; studentId: number }[];
   teacherClasses: { teacherId: number; classId: number }[];
+  teacherSubjects: { teacherId: number; subjectId: number }[];
   subjects: SubjectRow[];
   attendance: AttendanceRow[];
   grades: GradeRow[];
@@ -42,6 +43,13 @@ const STUDENT_NAMES = Array.from({ length: 60 }, (_, i) => `دانش‌آموز 
 const PARENT_NAMES = Array.from({ length: 60 }, (_, i) => `والدین دانش‌آموز ${faNum(i + 1)}`);
 
 const SUBJECT_NAMES = ['ریاضی', 'علوم', 'فارسی', 'زبان انگلیسی', 'مطالعات اجتماعی'];
+export const SUBJECT_TEACHERS = [
+  { subject: 'ریاضی', name: 'علی محمدی', username: 'moallem1' },
+  { subject: 'علوم', name: 'سارا کریمی', username: 'moallem2' },
+  { subject: 'فارسی', name: 'مریم احمدی', username: 'moallem3' },
+  { subject: 'زبان انگلیسی', name: 'رضا حسینی', username: 'moallem4' },
+  { subject: 'مطالعات اجتماعی', name: 'زهرا موسوی', username: 'moallem5' },
+];
 
 function buildDemoDb(): DemoDb {
   const users: User[] = [
@@ -53,27 +61,19 @@ function buildDemoDb(): DemoDb {
       passwordHash: hashPassword('modir123'),
       phone: null,
     },
-    {
-      id: 2,
-      role: 'teacher',
-      name: 'علی محمدی',
-      username: 'moallem1',
+    ...SUBJECT_TEACHERS.map((teacher, index) => ({
+      id: 2 + index,
+      role: 'teacher' as const,
+      name: teacher.name,
+      username: teacher.username,
       passwordHash: hashPassword('moallem123'),
       phone: null,
-    },
-    {
-      id: 3,
-      role: 'teacher',
-      name: 'سارا کریمی',
-      username: 'moallem2',
-      passwordHash: hashPassword('moallem123'),
-      phone: null,
-    },
+    })),
   ];
 
   STUDENT_NAMES.forEach((name, index) => {
     users.push({
-      id: 4 + index,
+      id: 7 + index,
       role: 'student',
       name,
       username: `danesh${index + 1}`,
@@ -84,7 +84,7 @@ function buildDemoDb(): DemoDb {
 
   PARENT_NAMES.forEach((name, index) => {
     users.push({
-      id: 64 + index,
+      id: 67 + index,
       role: 'parent',
       name,
       username: null,
@@ -101,7 +101,7 @@ function buildDemoDb(): DemoDb {
   const students: StudentRow[] = STUDENT_NAMES.map((name, index) => {
     const classId = index < 30 ? 1 : 2;
     return {
-      userId: 4 + index,
+      userId: 7 + index,
       name,
       classId,
       className: classes[classId - 1].name,
@@ -112,6 +112,9 @@ function buildDemoDb(): DemoDb {
   const subjects: SubjectRow[] = SUBJECT_NAMES.map((name, index) => ({
     id: index + 1,
     name,
+    teacherId: index + 2,
+    teacherName: SUBJECT_TEACHERS[index].name,
+    teacherUsername: SUBJECT_TEACHERS[index].username,
   }));
 
   const attendance: AttendanceRow[] = [];
@@ -163,11 +166,15 @@ function buildDemoDb(): DemoDb {
     users,
     classes,
     students,
-    parentStudents: STUDENT_NAMES.map((_, index) => ({ parentId: 64 + index, studentId: 4 + index })),
-    teacherClasses: [
-      { teacherId: 2, classId: 1 },
-      { teacherId: 3, classId: 2 },
-    ],
+    parentStudents: STUDENT_NAMES.map((_, index) => ({ parentId: 67 + index, studentId: 7 + index })),
+    teacherClasses: SUBJECT_TEACHERS.flatMap((_, index) => [
+      { teacherId: index + 2, classId: 1 },
+      { teacherId: index + 2, classId: 2 },
+    ]),
+    teacherSubjects: SUBJECT_TEACHERS.map((_, index) => ({
+      teacherId: index + 2,
+      subjectId: index + 1,
+    })),
     subjects,
     attendance,
     grades,

@@ -115,3 +115,9 @@ CREATE TABLE IF NOT EXISTS audit_log (
   details TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS teacher_subjects (
+  teacher_id INT NOT NULL UNIQUE REFERENCES users (id) ON DELETE CASCADE,
+  subject_id INT NOT NULL UNIQUE REFERENCES subjects (id) ON DELETE CASCADE,
+  PRIMARY KEY (teacher_id, subject_id)
+);

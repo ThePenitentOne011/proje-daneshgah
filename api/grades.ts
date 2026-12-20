@@ -54,6 +54,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
   const subjects = await store.subjects();
+  if (auth.role === 'teacher' && !(await store.teacherSubjectIds(auth.sub)).includes(subjectId)) {
+    fail(res, 403, 'فقط برای درس خودتان می‌توانید نمره ثبت کنید.');
+    return;
+  }
   if (!subjects.some((subject) => subject.id === subjectId)) {
     fail(res, 400, 'درس انتخاب‌شده معتبر نیست.');
     return;

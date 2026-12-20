@@ -51,9 +51,9 @@ import {
       <div class="stack">
         <app-greeting-banner
           [title]="greetingText + '، ' + userName"
-          subtitle="حضور و غیاب را ثبت کنید، نمره بدهید و اطلاعیه بفرستید."
+          subtitle="حضور و غیاب را ثبت کنید، برای درس خودتان نمره بدهید و اطلاعیه بفرستید."
           [dateLabel]="todayLabel"
-          [chips]="[className]"
+          [chips]="subjectChips"
           [ringPercent]="presentPercent"
           [ringText]="presentPercentText"
           ringLabel="حاضرهای امروز"
@@ -223,7 +223,7 @@ import {
             <article class="panel panel-yellow tilt-right" reveal>
               <h2 class="section-title">کلاس شما</h2>
               <p class="big-number" style="margin-top: 1rem">{{ fa(students.length) }}</p>
-              <p>دانش‌آموز در {{ className }}</p>
+              <p>دانش‌آموز در {{ className }} · درس شما: {{ subjects[0]?.name || 'ثبت‌نشده' }}</p>
               <p class="muted">
                 نمره تازه همان لحظه در صفحه دانش‌آموز و والدین دیده می‌شود.
               </p>
@@ -334,6 +334,10 @@ export class TeacherComponent implements OnInit {
     return this.classes.find((row) => row.id === this.classId)?.name ?? '';
   }
 
+  get subjectChips(): string[] {
+    return [...this.subjects.map((subject) => `درس من: ${subject.name}`), this.className].filter(Boolean);
+  }
+
   get filteredStudents(): StudentRow[] {
     const term = this.search.trim();
     if (!term) return this.students;
@@ -381,6 +385,7 @@ export class TeacherComponent implements OnInit {
         this.subjects = subjects.subjects;
         this.announcements = announcements.announcements;
         this.classId = this.classes[0]?.id ?? null;
+        this.gradeSubjectId = this.subjects[0]?.id ?? null;
         if (this.classId) {
           this.loadClass(this.classId);
         } else {

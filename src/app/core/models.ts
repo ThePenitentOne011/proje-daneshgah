@@ -61,6 +61,9 @@ export interface AnnouncementRow {
 export interface SubjectRow {
   id: number;
   name: string;
+  teacherId: number | null;
+  teacherName: string | null;
+  teacherUsername: string | null;
 }
 
 export interface StatsResponse {
@@ -92,7 +95,7 @@ export const ROLE_HOME: Record<Role, string> = {
 };
 
 export interface DirectoryUser extends PublicUser {
-  classIds: number[]; classNames: string[]; childIds: number[]; childNames: string[];
+  classIds: number[]; classNames: string[]; subjectIds: number[]; subjectNames: string[]; childIds: number[]; childNames: string[];
 }
 export interface PrincipalDashboard extends StatsResponse {
   generatedAt: string;
@@ -145,6 +148,7 @@ export interface BackupData {
   classes:SchoolClass[]; subjects:SubjectRow[];
   students:{userId:number;classId:number;studentCode:string}[];
   teacherClasses:{teacherId:number;classId:number}[];
+  teacherSubjects:{teacherId:number;subjectId:number}[];
   parentStudents:{parentId:number;studentId:number}[];
   attendance:AttendanceRow[];
   grades:{id:number;studentId:number;subjectId:number;score:number;term:string;recordedBy:number|null;recordedAt:string}[];

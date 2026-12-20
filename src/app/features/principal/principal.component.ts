@@ -229,17 +229,18 @@ return rows;
     if(!this.data)return[]; const term=this.norm(this.teacherSearch);
     return this.data.directory.filter(u=>u.role==='teacher')
       .filter(u=>(this.teacherClass===null||u.classIds.includes(this.teacherClass))
-        &&(!term||this.norm(`${u.name} ${u.username??''} ${u.classNames.join(' ')}`).includes(term)))
+        &&(!term||this.norm(`${u.name} ${u.username??''} ${u.subjectNames.join(' ')} ${u.classNames.join(' ')}`).includes(term)))
       .map(u=>{
         const classStudents=this.data!.students.filter(s=>u.classIds.includes(s.classId));
         const ids=new Set(classStudents.map(s=>s.userId));
+        const subjectId=u.subjectIds[0]??null;
         const todayRows=this.data!.attendance.filter(a=>a.date===todayIso()&&ids.has(a.studentId));
         return {...u,studentCount:classStudents.length,
-          average:this.average([...ids].map(id=>this.studentFinalAverage(id))),
+          average:subjectId===null?0:this.average([...ids].map(id=>this.subjectFinal(id,subjectId)).filter((v):v is number=>v!==null)),
           presentToday:todayRows.filter(a=>a.status==='present').length,
           absentToday:todayRows.filter(a=>a.status==='absent').length,
-          homeworkCount:this.data!.homework.filter(h=>u.classIds.includes(h.classId)).length};
-      }).sort((a,b)=>naturalCompare(a.name,b.name));
+          homeworkCount:this.data!.homework.filter(h=>u.classIds.includes(h.classId)&&u.subjectIds.includes(h.subjectId)).length};
+      }).sort((a,b)=>(a.subjectIds[0]??99)-(b.subjectIds[0]??99)||naturalCompare(a.name,b.name));
   }
   get classOptions():FancyOption[]{return [{value:null,label:'همه کلاس‌ها'},...[...(this.data?.classes??[])].sort((a,b)=>naturalCompare(a.name,b.name)).map(c=>({value:c.id,label:c.name}))]}
   get studentOptions():FancyOption[]{return [...(this.data?.students??[])].filter(s=>this.gradeClass===null||s.classId===this.gradeClass).sort((a,b)=>naturalCompare(a.name,b.name)).map(s=>({value:s.userId,label:s.name,sub:`${s.className} · کد ${this.fa(s.studentCode)}`}))}

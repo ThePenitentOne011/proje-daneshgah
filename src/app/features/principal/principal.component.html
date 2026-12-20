@@ -293,7 +293,7 @@
       </section>
 
       <section *ngIf="section==='people' && peopleTab==='teachers'" class="stack">
-        <div class="section-head"><div><h2>معلم‌ها</h2><p>کلاس‌های هر معلم، وضعیت امروز کلاس، میانگین و تکلیف‌ها.</p></div></div>
+        <div class="section-head"><div><h2>معلم‌ها</h2><p>برای هر درس یک معلم؛ درس، کلاس‌ها، دانش‌آموزان، حضور و میانگین همان درس.</p></div></div>
         <div class="kpi-grid small">
           <article class="kpi"><span>همه معلم‌ها</span><strong>{{fa(data.counts.teachers)}}</strong></article>
           <article class="kpi"><span>کلاس فعال</span><strong>{{fa(data.counts.classes)}}</strong></article>
@@ -301,7 +301,7 @@
           <article class="kpi"><span>تکلیف ثبت‌شده</span><strong>{{fa(data.homework.length)}}</strong></article>
         </div>
         <div class="toolbar panel">
-          <div class="field"><label>جستجو</label><app-fancy-search [value]="teacherSearch" (valueChange)="teacherSearch=$event" placeholder="نام معلم یا کلاس"></app-fancy-search></div>
+          <div class="field"><label>جستجو</label><app-fancy-search [value]="teacherSearch" (valueChange)="teacherSearch=$event" placeholder="نام معلم، درس یا کلاس"></app-fancy-search></div>
         </div>
         <div class="class-picker" role="tablist" aria-label="انتخاب کلاس">
           <button type="button" class="class-card all" [class.on]="teacherClass===null" (click)="teacherClass=null">
@@ -318,9 +318,9 @@
         </div>
         <div class="people-grid">
           <article *ngFor="let teacher of teachers" class="person-card teacher-card">
-            <div class="person-top"><span class="avatar" aria-hidden="true">{{initialsOf(teacher.name)}}</span><div><strong>{{teacher.name}}</strong><small>معلم</small></div></div>
-            <p class="teacher-classes">کلاس‌ها: <b>{{teacher.classNames.join('، ') || 'ثبت‌نشده'}}</b></p>
-            <div class="person-metrics"><span>دانش‌آموز<b>{{fa(teacher.studentCount)}}</b></span><span>حاضر آخرین روز<b>{{fa(teacher.presentToday)}}</b></span><span>میانگین کلاس<b>{{faScore(teacher.average)}}</b></span></div>
+            <div class="person-top"><span class="avatar" aria-hidden="true">{{initialsOf(teacher.name)}}</span><div><strong>{{teacher.name}}</strong><small>معلم {{teacher.subjectNames.join('، ') || 'درس ثبت‌نشده'}}</small></div></div>
+            <p class="teacher-classes">درس: <b>{{teacher.subjectNames.join('، ') || 'ثبت‌نشده'}}</b> · کلاس‌ها: <b>{{teacher.classNames.join('، ') || 'ثبت‌نشده'}}</b></p>
+            <div class="person-metrics"><span>دانش‌آموز<b>{{fa(teacher.studentCount)}}</b></span><span>حاضر آخرین روز<b>{{fa(teacher.presentToday)}}</b></span><span>میانگین درس<b>{{faScore(teacher.average)}}</b></span></div>
             <div class="person-metrics"><span>غایب آخرین روز<b>{{fa(teacher.absentToday)}}</b></span><span>تکلیف<b>{{fa(teacher.homeworkCount)}}</b></span><span>کلاس<b>{{fa(teacher.classIds.length)}}</b></span></div>
             <button *ngIf="teacher.classIds.length" class="btn btn-ghost btn-small btn-block" (click)="openClass(teacher.classIds[0])">دیدن دانش‌آموزان کلاس</button>
           </article>
