@@ -206,9 +206,11 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   statusLabelOnDate(id:number){const s=this.statusOnDate(id);return s?STATUS_LABEL[s]:'ثبت نشده'}
   get gradeStudent(){return (this.data?.students??[]).find(s=>s.userId===this.gradeStudentId)??null}
   get gradeSubjectName(){return (this.data?.subjects??[]).find(s=>s.id===this.gradeSubjectId)?.name??null}
-  bumpScore(step:number){const next=Math.min(20,Math.max(0,(this.gradeScore??0)+step));this.gradeScore=Math.round(next*4)/4}
+  get gradeScoreValid(){return this.gradeScore!==null&&Number.isFinite(this.gradeScore)&&this.gradeScore>=0&&this.gradeScore<=20&&Math.abs(this.gradeScore*4-Math.round(this.gradeScore*4))<1e-9}
+  setGradeScore(value:number|string|null){this.gradeScore=value===null||value==='' ? null : Number(value)}
+  bumpScore(step:number){const base=this.gradeScore!==null&&Number.isFinite(this.gradeScore)?this.gradeScore:0;const next=Math.min(20,Math.max(0,base+step));this.gradeScore=Math.round(next*4)/4}
   submitGrade(){
-    if(!this.gradeStudentId||!this.gradeSubjectId||this.gradeScore===null)return;this.saving=true;
+    if(!this.gradeStudentId||!this.gradeSubjectId||!this.gradeScoreValid||this.gradeScore===null)return;this.saving=true;
     this.api.addGrade(this.gradeStudentId,this.gradeSubjectId,this.gradeScore).subscribe({
       next:()=>{this.saving=false;this.gradeScore=null;this.toast.success('نمره ثبت شد.');this.load()},
       error:e=>{this.saving=false;this.toast.error(errorMessage(e,'ثبت نمره انجام نشد.'))}});

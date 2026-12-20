@@ -105,9 +105,13 @@
 .subject-chips button:hover{border-color:#2a2c31;transform:translateY(-1px)}
 .subject-chips button.on{background:#2a2c31;color:#fdd05b;border-color:#2a2c31;font-weight:800}
 .score-row{display:flex;align-items:center;gap:.7rem}
-.score-btn{flex:none;width:40px;height:40px;border:1.5px solid #e7e0cd;border-radius:50%;background:#fffdf7;font-size:1.3rem;cursor:pointer;transition:all .15s}
+.score-btn{flex:none;min-width:48px;height:48px;padding:0 .45rem;border:1.5px solid #e7e0cd;border-radius:50%;background:#fffdf7;font-size:1.3rem;cursor:pointer;transition:all .15s}
 .score-btn:hover{background:#2a2c31;color:#fdd05b;transform:scale(1.08)}
-.score-slider{flex:1;accent-color:#2a2c31;height:8px;cursor:pointer}
+.score-input-wrap{flex:1;min-width:7.5rem;display:flex;align-items:center;justify-content:center;gap:.45rem;background:#fffdf7;border:2px solid #2a2c31;border-radius:16px;padding:.35rem .7rem}
+.score-input{width:5.2rem;border:0;outline:0;background:transparent;text-align:center;font:inherit;font-size:1.65rem;font-weight:800;color:#2a2c31}
+.score-input-wrap span{color:#77705f;font-size:.85rem;white-space:nowrap}
+.score-error{color:#b42318!important;font-weight:700}
+@media(max-width:560px){.score-row{flex-wrap:wrap}.score-input-wrap{order:-1;flex-basis:100%}.score-btn{flex:1}}
 .score-quick{display:flex;gap:.4rem;margin-top:.55rem}
 .score-quick button{flex:1;padding:.4rem 0;border:1px solid #eee5cf;border-radius:999px;background:#f8f5ec;font:inherit;font-size:.85rem;cursor:pointer;transition:all .15s}
 .score-quick button:hover{background:#fdd05b;border-color:#fdd05b}

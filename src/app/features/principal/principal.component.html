@@ -106,25 +106,6 @@
       <!-- GRADES -->
       <section *ngIf="section==='attendance' && classTab==='grades'" class="stack">
         <div class="section-head"><div><h2>نمره‌ها و عملکرد آموزشی</h2><p>میانگین درس و کلاس، توزیع نمره و دانش‌آموزان نیازمند حمایت.</p></div></div>
-        <div class="kpi-grid small">
-          <article class="kpi"><span>میانگین کل</span><strong>{{faScore(schoolAverage)}}</strong></article>
-          <article class="kpi"><span>نمره زیر ۱۰</span><strong>{{fa(below10Count)}}</strong></article>
-          <article class="kpi"><span>نمره ۱۸ تا ۲۰</span><strong>{{fa(excellentCount)}}</strong></article>
-          <article class="kpi"><span>درس ثبت‌شده</span><strong>{{fa(data.subjects.length)}}</strong></article>
-        </div>
-        <div class="grid-2">
-          <article class="panel"><div class="panel-head"><div><h2>توزیع نمره‌ها</h2><p>بازه‌های عملکرد</p></div></div>
-            <div *ngFor="let band of gradeBands" class="band-row"><span>{{band.label}}</span><div class="progress"><i [style.width.%]="band.percent"></i></div><b>{{fa(band.count)}}</b></div>
-          </article>
-          <article class="panel"><div class="panel-head"><div><h2>رتبه کلاس‌ها</h2><p>بر اساس میانگین نمره</p></div></div>
-            <div *ngFor="let row of classPerformance; let i=index" class="rank-row"><b>{{fa(i+1)}}</b><span><strong>{{row.className}}</strong><small>{{fa(row.students)}} دانش‌آموز</small></span><strong>{{faScore(row.average)}}</strong></div>
-          </article>
-        </div>
-        <div class="subject-grid">
-          <button *ngFor="let subject of subjectStats" class="subject-card selectable" [class.active]="gradeSubject===subject.id" (click)="gradeSubject=gradeSubject===subject.id?null:subject.id">
-            <span>{{subject.name}}</span><strong>{{faScore(subject.average)}}</strong><div class="progress"><i [style.width.%]="subject.average*5"></i></div><small>کمینه {{faScore(subject.min)}} · بیشینه {{faScore(subject.max)}}</small>
-          </button>
-        </div>
         <form class="panel grade-entry" (ngSubmit)="submitGrade()">
           <div class="panel-head"><div><h2>ثبت نمره توسط مدیر</h2><p>سه قدم: دانش‌آموز، درس، نمره</p></div>
             <span class="grade-preview" [class.weak]="gradeScore!==null&&gradeScore<10" [class.strong]="gradeScore!==null&&gradeScore>=17">{{gradeScore===null?'—':faScore(gradeScore)}}<small>از ۲۰</small></span></div>
@@ -148,10 +129,13 @@
               <span class="step-num">۳</span>
               <div class="field"><label>نمره</label>
                 <div class="score-row">
-                  <button type="button" class="score-btn" (click)="bumpScore(-0.25)" aria-label="کم کردن نمره">−</button>
-                  <input class="score-slider" type="range" min="0" max="20" step="0.25" name="gv" [ngModel]="gradeScore??0" (ngModelChange)="gradeScore=$event">
-                  <button type="button" class="score-btn" (click)="bumpScore(0.25)" aria-label="زیاد کردن نمره">+</button>
+                  <button type="button" class="score-btn" (click)="bumpScore(-1)" aria-label="یک نمره کم">−۱</button>
+                  <button type="button" class="score-btn" (click)="bumpScore(-0.25)" aria-label="یک چهارم نمره کم">−¼</button>
+                  <label class="score-input-wrap"><input class="score-input" type="number" inputmode="decimal" min="0" max="20" step="0.25" name="gv" [ngModel]="gradeScore" (ngModelChange)="setGradeScore($event)" placeholder="۰ تا ۲۰" aria-label="نمره از ۲۰"><span>از ۲۰</span></label>
+                  <button type="button" class="score-btn" (click)="bumpScore(0.25)" aria-label="یک چهارم نمره زیاد">+¼</button>
+                  <button type="button" class="score-btn" (click)="bumpScore(1)" aria-label="یک نمره زیاد">+۱</button>
                 </div>
+                <small class="hint score-error" *ngIf="gradeScore!==null&&!gradeScoreValid">نمره باید بین ۰ تا ۲۰ و با گام ۰٫۲۵ باشد.</small>
                 <div class="score-quick">
                   <button *ngFor="let q of [10,12,15,17,19,20]" type="button" [class.on]="gradeScore===q" (click)="gradeScore=q">{{fa(q)}}</button>
                 </div>
@@ -159,11 +143,30 @@
             </div>
           </div>
           <div class="grade-foot">
-            <p *ngIf="gradeStudent&&gradeSubjectName&&gradeScore!==null">نمره <b>{{faScore(gradeScore)}}</b> درس <b>{{gradeSubjectName}}</b> برای <b>{{gradeStudent.name}}</b> ثبت می‌شود.</p>
-            <p *ngIf="!(gradeStudent&&gradeSubjectName&&gradeScore!==null)" class="muted">هر سه قدم را کامل کنید تا دکمه ثبت فعال شود.</p>
-            <button class="btn btn-primary" [disabled]="saving||!gradeStudentId||!gradeSubjectId||gradeScore===null">{{saving?'در حال ثبت…':'ثبت نمره'}}</button>
+            <p *ngIf="gradeStudent&&gradeSubjectName&&gradeScore!==null&&gradeScoreValid">نمره <b>{{faScore(gradeScore)}}</b> درس <b>{{gradeSubjectName}}</b> برای <b>{{gradeStudent.name}}</b> ثبت می‌شود.</p>
+            <p *ngIf="!(gradeStudent&&gradeSubjectName&&gradeScore!==null&&gradeScoreValid)" class="muted">هر سه قدم را کامل کنید تا دکمه ثبت فعال شود.</p>
+            <button class="btn btn-primary" [disabled]="saving||!gradeStudentId||!gradeSubjectId||!gradeScoreValid">{{saving?'در حال ثبت…':'ثبت نمره'}}</button>
           </div>
         </form>
+        <div class="kpi-grid small">
+          <article class="kpi"><span>میانگین کل</span><strong>{{faScore(schoolAverage)}}</strong></article>
+          <article class="kpi"><span>نمره زیر ۱۰</span><strong>{{fa(below10Count)}}</strong></article>
+          <article class="kpi"><span>نمره ۱۸ تا ۲۰</span><strong>{{fa(excellentCount)}}</strong></article>
+          <article class="kpi"><span>درس ثبت‌شده</span><strong>{{fa(data.subjects.length)}}</strong></article>
+        </div>
+        <div class="grid-2">
+          <article class="panel"><div class="panel-head"><div><h2>توزیع نمره‌ها</h2><p>بازه‌های عملکرد</p></div></div>
+            <div *ngFor="let band of gradeBands" class="band-row"><span>{{band.label}}</span><div class="progress"><i [style.width.%]="band.percent"></i></div><b>{{fa(band.count)}}</b></div>
+          </article>
+          <article class="panel"><div class="panel-head"><div><h2>رتبه کلاس‌ها</h2><p>بر اساس میانگین نمره</p></div></div>
+            <div *ngFor="let row of classPerformance; let i=index" class="rank-row"><b>{{fa(i+1)}}</b><span><strong>{{row.className}}</strong><small>{{fa(row.students)}} دانش‌آموز</small></span><strong>{{faScore(row.average)}}</strong></div>
+          </article>
+        </div>
+        <div class="subject-grid">
+          <button *ngFor="let subject of subjectStats" class="subject-card selectable" [class.active]="gradeSubject===subject.id" (click)="gradeSubject=gradeSubject===subject.id?null:subject.id">
+            <span>{{subject.name}}</span><strong>{{faScore(subject.average)}}</strong><div class="progress"><i [style.width.%]="subject.average*5"></i></div><small>کمینه {{faScore(subject.min)}} · بیشینه {{faScore(subject.max)}}</small>
+          </button>
+        </div>
         <article class="panel"><div class="panel-head"><div><h2>کارنامه کلاس‌ها</h2><p>نمره نهایی هر درس با دقت دو رقم اعشار؛ مستمر ۱ (۱۰٪) + امتحان نیمسال ۱ (۳۰٪) + تست‌ها (۱۰٪) + مستمر ۲ (۱۰٪) + امتحان نیمسال ۲ (۴۰٪). برای دیدن جزئیات، روی کارت یک درس بزنید</p></div></div>
           <div class="table-wrap karname"><table>
             <thead><tr><th>دانش‌آموز</th><th>کلاس</th><th *ngFor="let subject of data.subjects" [class.col-on]="gradeSubject===subject.id">{{subject.name}}</th><th>میانگین</th></tr></thead>
