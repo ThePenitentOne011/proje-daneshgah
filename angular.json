@@ -23,8 +23,8 @@
                   "type": "initial"
                 },
                 {
-                  "maximumError": "16kb",
-                  "maximumWarning": "8kb",
+                  "maximumError": "24kb",
+                  "maximumWarning": "20kb",
                   "type": "anyComponentStyle"
                 }
               ],

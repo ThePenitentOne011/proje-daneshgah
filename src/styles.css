@@ -1720,3 +1720,14 @@ h1, h2, .display, .page-title, .section-title, .brand-text strong {
   font-weight: 400;
   letter-spacing: 0;
 }
+
+/* 2026-12-20 audit fixes */
+:root{--muted:#595c63}
+html{scroll-padding-top:6.5rem}
+h1,h2,h3{scroll-margin-top:6.5rem;text-wrap:balance}
+.sidebar{padding-block:.35rem}
+.page{padding-top:1.35rem}
+.login-hero h1{max-width:12ch}
+.login-help{margin-top:.8rem;text-align:center}
+.turnstile-status.ready{display:none}
+@media(max-width:900px){html{scroll-padding-top:5.5rem}.login-hero h1{max-width:none}}

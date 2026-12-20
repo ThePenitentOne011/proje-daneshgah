@@ -14,7 +14,7 @@ const triggerCss=`
   .fc-label.placeholder{color:#8a8574}
   .fc-chev{color:#8a8574;transition:transform .2s}
   .fc-trigger.open .fc-chev{transform:rotate(180deg)}
-  .fc-pop{position:absolute;z-index:60;top:calc(100% + .55rem);right:0;left:0;min-width:min(280px,92vw);padding:.55rem;border:1px solid #eee5cf;border-radius:22px;background:#fffdf7;box-shadow:0 24px 60px rgba(42,44,49,.22);animation:fc-pop .22s cubic-bezier(.2,1.4,.4,1)}
+  .fc-pop{position:absolute;z-index:90;max-height:min(70dvh,430px);overflow:auto;top:calc(100% + .55rem);right:0;left:0;min-width:min(280px,92vw);padding:.55rem;border:1px solid #eee5cf;border-radius:22px;background:#fffdf7;box-shadow:0 24px 60px rgba(42,44,49,.22);animation:fc-pop .22s cubic-bezier(.2,1.4,.4,1)}
   @keyframes fc-pop{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
   .fc-filter{width:100%;box-sizing:border-box;padding:.55rem .8rem;margin-bottom:.45rem;border:1.5px solid #eee5cf;border-radius:13px;background:#f8f5ec;font:inherit;font-size:.88rem;outline:none}
   .fc-filter:focus{border-color:#2a2c31;background:#fff}
@@ -60,9 +60,10 @@ export class FancySelectComponent{
   open=false; filter='';
   get selected(){return this.options.find(o=>o.value===this.value)??null}
   get visible(){
-    const term=this.filter.trim();
+    const norm=(v:string)=>v.trim().toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    const term=norm(this.filter);
     if(!term)return this.options;
-    return this.options.filter(o=>o.label.includes(term)||(o.sub??'').includes(term));
+    return this.options.filter(o=>norm(o.label).includes(term)||norm(o.sub??'').includes(term));
   }
   toggle(){this.open=!this.open;if(!this.open)this.filter='';}
   pick(opt:FancyOption){this.value=opt.value;this.valueChange.emit(opt.value);this.open=false;this.filter='';}
@@ -79,14 +80,14 @@ export class FancySelectComponent{
   template:`
   <div class="fs">
     <svg class="fs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-    <input type="search" [ngModel]="value" (ngModelChange)="valueChange.emit($event)" [placeholder]="placeholder" [attr.aria-label]="placeholder">
+    <input type="text" [ngModel]="value" (ngModelChange)="valueChange.emit($event)" [placeholder]="placeholder" [attr.aria-label]="placeholder">
     <button *ngIf="value" type="button" class="fs-clear" (click)="valueChange.emit('')" aria-label="پاک کردن جستجو">×</button>
   </div>`,
   styles:[`
     .fs{position:relative;display:flex;align-items:center}
     .fs-icon{position:absolute;right:.85rem;width:18px;height:18px;color:#8a8574;pointer-events:none;transition:color .18s,transform .18s}
     .fs:focus-within .fs-icon{color:#2a2c31;transform:scale(1.15) rotate(-8deg)}
-    .fs input{width:100%;box-sizing:border-box;padding:.68rem 2.5rem .68rem 2.2rem;border:1.5px solid #e7e0cd;border-radius:16px;background:#fffdf7;font:inherit;font-size:.95rem;color:#2a2c31;outline:none;transition:border-color .18s,box-shadow .18s}
+    .fs input{width:100%;min-height:48px;box-sizing:border-box;padding:.68rem 2.5rem .68rem 2.2rem;border:1.5px solid #e7e0cd;border-radius:16px;background:#fffdf7;font:inherit;font-size:.95rem;color:#2a2c31;outline:none;transition:border-color .18s,box-shadow .18s}
     .fs input::placeholder{color:#b3ac97}
     .fs input:hover{border-color:#2a2c31}
     .fs input:focus{border-color:#2a2c31;box-shadow:0 10px 28px rgba(42,44,49,.14)}

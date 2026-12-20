@@ -85,6 +85,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     fail(res, 400, 'تاریخ معتبر نیست.');
     return;
   }
+  if (date > todayIso()) { fail(res, 400, 'برای تاریخ آینده نمی‌شود حضور ثبت کرد.'); return; }
+  if (new Date(`${date}T00:00:00Z`).getUTCDay() === 5) {
+    fail(res, 400, 'جمعه‌ها مدرسه تعطیل است و حضور ثبت نمی‌شود.'); return;
+  }
   const records = Array.isArray(body.records) ? body.records : [];
   if (records.length === 0) {
     fail(res, 400, 'هیچ رکوردی برای ذخیره فرستاده نشده است.');

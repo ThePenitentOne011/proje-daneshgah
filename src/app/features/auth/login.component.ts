@@ -89,8 +89,9 @@ declare global {
           <ng-container *ngTemplateOutlet="turnstileBlock"></ng-container>
           <button type="submit" class="btn btn-primary btn-block login-submit" [disabled]="busy || !turnstileToken">
             <span *ngIf="busy" class="spinner" aria-hidden="true"></span>
-            {{ busy ? 'در حال ورود' : 'ورود' }}
+            {{ busy ? 'در حال ورود…' : 'ورود' }}
           </button>
+          <p class="hint login-help">رمزتان را فراموش کرده‌اید؟ برای بازنشانی رمز به دفتر مدرسه مراجعه کنید.</p>
         </form>
 
         <form *ngIf="selectedRole === 'parent' && !otpToken" (ngSubmit)="requestOtp()" novalidate>
@@ -132,7 +133,7 @@ declare global {
         <ng-template #turnstileBlock>
           <div class="field turnstile-field">
             <div #turnstileWidget class="turnstile-widget" aria-label="بررسی امنیتی ورود"></div>
-            <p class="turnstile-status" [class.ready]="!!turnstileToken" aria-live="polite">
+            <p *ngIf="!turnstileToken" class="turnstile-status" aria-live="polite">
               {{ turnstileStatus }}
             </p>
             <button *ngIf="turnstileLoadFailed" type="button" class="btn btn-ghost btn-block"
@@ -166,16 +167,18 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   private toast = inject(ToastService);
 
   readonly roles: { id: RoleId; label: string; bell: string; hint: string }[] = [
-    { id: 'principal', label: 'مدیر', bell: 'زنگ اول', hint: 'نمای کلی مدرسه' },
-    { id: 'teacher', label: 'معلم', bell: 'زنگ دوم', hint: 'کلاس، حضور و نمره' },
+    { id: 'principal', label: 'مدیر مدرسه', bell: 'زنگ اول', hint: 'نمای کلی و پیگیری مدرسه' },
+    { id: 'teacher', label: 'معلم', bell: 'زنگ دوم', hint: 'کلاس‌های من، حضور و نمره' },
     { id: 'student', label: 'دانش‌آموز', bell: 'زنگ سوم', hint: 'برنامه، نمره و تکلیف' },
-    { id: 'parent', label: 'والدین', bell: 'زنگ چهارم', hint: 'وضعیت فرزند شما' },
+    { id: 'parent', label: 'والدین', bell: 'زنگ چهارم', hint: 'وضعیت فرزندتان با کد پیامکی' },
   ];
 
   get todayLabel(): string {
-    return new Intl.DateTimeFormat('fa-IR', {
+    const parts = new Intl.DateTimeFormat('fa-IR', {
       timeZone: 'Asia/Tehran', weekday: 'long', day: 'numeric', month: 'long',
-    }).format(new Date());
+    }).formatToParts(new Date());
+    const part = (type: string) => parts.find((x) => x.type === type)?.value ?? '';
+    return `${part('weekday')} ${part('day')} ${part('month')}`;
   }
 
   get selectedLabel(): string {

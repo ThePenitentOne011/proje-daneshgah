@@ -765,17 +765,23 @@ private schemaReady: Promise<void> | null = null;
         }
 
 
-        // Attendance history: deterministic pseudo-random 60 days for every
-        // student. ON CONFLICT DO NOTHING keeps manual/teacher records.
+        // Attendance history: deterministic pseudo-random 60 school days
+        // (Saturday-Thursday; Fridays are school holidays) for every student.
+        await this.sql`DELETE FROM attendance WHERE EXTRACT(DOW FROM date) = 5`;
         await this.sql`
+          WITH school_days AS (
+            SELECT d::date AS day
+            FROM generate_series(CURRENT_DATE - INTERVAL '100 days', CURRENT_DATE, INTERVAL '1 day') AS d
+            WHERE EXTRACT(DOW FROM d) <> 5
+            ORDER BY d DESC LIMIT 60
+          )
           INSERT INTO attendance (student_id, date, status, excuse_reason)
-          SELECT s.user_id, CURRENT_DATE + d.offset_days,
+          SELECT s.user_id, sd.day,
                  CASE WHEN roll >= 95 THEN 'absent' WHEN roll >= 88 THEN 'late' ELSE 'present' END,
-                 CASE WHEN roll >= 95 AND d.offset_days < 0 THEN 'بیماری' END
-          FROM students s
-          CROSS JOIN generate_series(-59, 0) AS d(offset_days)
+                 CASE WHEN roll >= 95 AND sd.day < CURRENT_DATE THEN 'بیماری' END
+          FROM students s CROSS JOIN school_days sd
           CROSS JOIN LATERAL (
-            SELECT (('x' || substr(md5(s.user_id::text || ':' || (CURRENT_DATE + d.offset_days)::text), 1, 8))::bit(32)::int & 2147483647) % 100 AS roll
+            SELECT (('x' || substr(md5(s.user_id::text || ':' || sd.day::text), 1, 8))::bit(32)::int & 2147483647) % 100 AS roll
           ) r
           ON CONFLICT (student_id, date) DO NOTHING`;
 
@@ -787,13 +793,11 @@ private schemaReady: Promise<void> | null = null;
           await this.sql`
             INSERT INTO grades (student_id, subject_id, score, term, recorded_by, recorded_at)
             SELECT base.student_id, base.subject_id,
-                   LEAST(20, GREATEST(0, base.score + kind.delta + ((base.student_id + base.subject_id + kind.seed) % 3 - 1) * 0.25)),
+                   LEAST(20, GREATEST(0, base.score + kind.delta + ((base.student_id + base.subject_id + kind.seed) % 3) * 0.25)),
                    kind.term, base.recorded_by, CURRENT_DATE - kind.days_ago
             FROM grades base
             CROSS JOIN (VALUES
-              ('مستمر نیمسال اول', 1.0, 1, 40),
-              ('مستمر نیمسال دوم', 0.5, 3, 10),
-              ('امتحان نیمسال دوم', 0.0, 4, 2)
+              ('مستمر نیمسال اول', 1.0, 1, 40)
             ) AS kind(term, delta, seed, days_ago)
             WHERE base.term = 'امتحان نیمسال اول'
               AND NOT EXISTS (
@@ -893,5 +897,5 @@ export function getStore(): Store {
 }
 
 export function defaultRange(): { from: string; to: string } {
-  return { from: isoDaysFromToday(-30), to: todayIso() };
+  return { from: isoDaysFromToday(-89), to: todayIso() };
 }

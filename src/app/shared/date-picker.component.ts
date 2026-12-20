@@ -56,9 +56,10 @@ export function jalaliMonthLength(jy:number,jm:number){
 }
 
 const MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
-const WEEKDAYS=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+const WEEKDAYS=['ش','ی','د','س','چ','پ','ج'];
+const WEEKDAY_FULL=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
 
-interface DayCell{jd:number|null;iso:string;isToday:boolean;isSelected:boolean;isFriday:boolean}
+interface DayCell{jd:number|null;iso:string;isToday:boolean;isSelected:boolean;isFriday:boolean;disabled:boolean}
 
 @Component({
   selector:'app-date-picker', standalone:true, imports:[CommonModule],
@@ -74,23 +75,23 @@ interface DayCell{jd:number|null;iso:string;isToday:boolean;isSelected:boolean;i
         <button type="button" (click)="pickOffset(0)" [class.on]="value===today">امروز</button>
         <button type="button" (click)="pickOffset(-1)">دیروز</button>
         <button type="button" (click)="pickOffset(-2)">پریروز</button>
-        <button type="button" (click)="pickOffset(1)">فردا</button>
+        <button type="button" *ngIf="!maxDate" (click)="pickOffset(1)">فردا</button>
       </div>
       <div class="dp-head">
         <button type="button" class="dp-nav" (click)="moveMonth(-1)" aria-label="ماه قبل">›</button>
         <div class="dp-title"><strong>{{ monthName }}</strong><span>{{ fa(viewYear) }}</span></div>
-        <button type="button" class="dp-nav" (click)="moveMonth(1)" aria-label="ماه بعد">‹</button>
+        <button type="button" class="dp-nav" (click)="moveMonth(1)" [disabled]="nextMonthDisabled" aria-label="ماه بعد">‹</button>
       </div>
-      <div class="dp-week"><span *ngFor="let w of weekdays; let i=index" [class.fri]="i===6">{{ w }}</span></div>
+      <div class="dp-week"><span *ngFor="let w of weekdays; let i=index" [class.fri]="i===6" [title]="weekdayFull[i]" [attr.aria-label]="weekdayFull[i]">{{ w }}</span></div>
       <div class="dp-grid">
         <ng-container *ngFor="let cell of cells">
           <span *ngIf="cell.jd===null" class="dp-empty"></span>
           <button *ngIf="cell.jd!==null" type="button" class="dp-day"
-            [class.today]="cell.isToday" [class.selected]="cell.isSelected" [class.friday]="cell.isFriday"
+            [class.today]="cell.isToday" [class.selected]="cell.isSelected" [class.friday]="cell.isFriday" [disabled]="cell.disabled" [attr.aria-label]="dayLabel(cell)"
             (click)="pick(cell.iso)">{{ fa(cell.jd) }}</button>
         </ng-container>
       </div>
-      <div class="dp-foot"><span>{{ label }}</span><button type="button" (click)="goToday()">برگرد به امروز</button></div>
+      <div class="dp-foot"><span>{{ disableFridays ? 'جمعه‌ها مدرسه تعطیل است' : label }}</span><button type="button" *ngIf="value!==today" (click)="goToday()">برگرد به امروز</button></div>
     </div>
   </div>`,
   styles:[`
@@ -106,7 +107,7 @@ interface DayCell{jd:number|null;iso:string;isToday:boolean;isSelected:boolean;i
     .dp-label small{color:#8a8574;font-size:.75rem}
     .dp-chev{color:#8a8574;transition:transform .2s}
     .dp-trigger.open .dp-chev{transform:rotate(180deg)}
-    .dp-pop{position:absolute;z-index:60;top:calc(100% + .55rem);right:0;width:min(330px,92vw);padding:1rem;border:1px solid #eee5cf;border-radius:24px;background:#fffdf7;box-shadow:0 24px 60px rgba(42,44,49,.22);animation:dp-pop .22s cubic-bezier(.2,1.4,.4,1)}
+    .dp-pop{position:absolute;z-index:90;top:calc(100% + .55rem);right:0;width:min(330px,92vw);padding:1rem;border:1px solid #eee5cf;border-radius:24px;background:#fffdf7;box-shadow:0 24px 60px rgba(42,44,49,.22);animation:dp-pop .22s cubic-bezier(.2,1.4,.4,1)}
     @keyframes dp-pop{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
     .dp-quick{display:flex;gap:.4rem;margin-bottom:.9rem}
     .dp-quick button{flex:1;padding:.42rem 0;border:1px solid #eee5cf;border-radius:999px;background:#f8f5ec;font:inherit;font-size:.8rem;cursor:pointer;transition:all .15s}
@@ -119,11 +120,11 @@ interface DayCell{jd:number|null;iso:string;isToday:boolean;isSelected:boolean;i
     .dp-nav{width:36px;height:36px;border:1px solid #eee5cf;border-radius:50%;background:#fff;font-size:1.25rem;line-height:1;cursor:pointer;transition:all .15s}
     .dp-nav:hover{background:#2a2c31;color:#fdd05b;transform:scale(1.08)}
     .dp-week,.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:.22rem;text-align:center}
-    .dp-week span{font-size:.68rem;color:#8a8574;padding:.3rem 0}
+    .dp-week span{font-size:.78rem;font-weight:800;color:#595c63;padding:.3rem 0;min-width:0;overflow:hidden}
     .dp-week span.fri{color:#c0392b}
     .dp-day{aspect-ratio:1;border:0;border-radius:50%;background:transparent;font:inherit;font-size:.9rem;color:#2a2c31;cursor:pointer;transition:all .14s}
     .dp-day:hover{background:#f3ecd7;transform:scale(1.14)}
-    .dp-day.friday{color:#c0392b}
+    .dp-day.friday{color:#c0392b}.dp-day:disabled{opacity:.32;cursor:not-allowed;transform:none}.dp-nav:disabled{opacity:.35;cursor:not-allowed}
     .dp-day.today{box-shadow:inset 0 0 0 2px #fdd05b;font-weight:800}
     .dp-day.selected{background:#2a2c31;color:#fdd05b;font-weight:800;transform:scale(1.1);box-shadow:0 8px 18px rgba(42,44,49,.3)}
     .dp-foot{display:flex;align-items:center;justify-content:space-between;margin-top:.85rem;padding-top:.75rem;border-top:1px dashed #eee5cf;font-size:.8rem;color:#8a8574}
@@ -134,17 +135,25 @@ interface DayCell{jd:number|null;iso:string;isToday:boolean;isSelected:boolean;i
 })
 export class DatePickerComponent{
   @Input() value=todayIso();
+  @Input() maxDate='';
+  @Input() disableFridays=false;
   @Output() valueChange=new EventEmitter<string>();
   private host=inject(ElementRef<HTMLElement>);
   open=false;
   readonly today=todayIso();
   readonly weekdays=WEEKDAYS;
+  readonly weekdayFull=WEEKDAY_FULL;
   viewYear=isoToJalali(this.today).jy;
   viewMonth=isoToJalali(this.today).jm;
 
   fa(v:number){return faNum(v)}
   get label(){return jalaliDate(this.value)}
   get monthName(){return MONTHS[this.viewMonth-1]}
+  get nextMonthDisabled(){
+    if(!this.maxDate)return false;
+    const max=isoToJalali(this.maxDate);
+    return this.viewYear>max.jy||this.viewYear===max.jy&&this.viewMonth>=max.jm;
+  }
   get relativeLabel(){
     const diff=Math.round((Date.parse(`${this.value}T00:00:00Z`)-Date.parse(`${this.today}T00:00:00Z`))/86400000);
     if(diff===0)return 'امروز';
@@ -158,11 +167,11 @@ export class DatePickerComponent{
     const lead=(new Date(`${firstIso}T00:00:00Z`).getUTCDay()+1)%7;
     const len=jalaliMonthLength(this.viewYear,this.viewMonth);
     const cells:DayCell[]=[];
-    for(let i=0;i<lead;i++)cells.push({jd:null,iso:'',isToday:false,isSelected:false,isFriday:false});
+    for(let i=0;i<lead;i++)cells.push({jd:null,iso:'',isToday:false,isSelected:false,isFriday:false,disabled:true});
     for(let jd=1;jd<=len;jd++){
       const iso=jalaliToIso(this.viewYear,this.viewMonth,jd);
       const dow=new Date(`${iso}T00:00:00Z`).getUTCDay();
-      cells.push({jd,iso,isToday:iso===this.today,isSelected:iso===this.value,isFriday:dow===5});
+      cells.push({jd,iso,isToday:iso===this.today,isSelected:iso===this.value,isFriday:dow===5,disabled:!!this.maxDate&&iso>this.maxDate||this.disableFridays&&dow===5});
     }
     return cells;
   }
@@ -175,7 +184,12 @@ export class DatePickerComponent{
     if(this.viewMonth>12){this.viewMonth=1;this.viewYear++;}
     if(this.viewMonth<1){this.viewMonth=12;this.viewYear--;}
   }
-  pick(iso:string){this.value=iso;this.valueChange.emit(iso);this.open=false;}
+  dayLabel(cell:DayCell){return jalaliDate(cell.iso)+(cell.disabled?'، قابل انتخاب نیست':'');}
+  pick(iso:string){
+    if(this.maxDate&&iso>this.maxDate)return;
+    if(this.disableFridays&&new Date(`${iso}T00:00:00Z`).getUTCDay()===5)return;
+    this.value=iso;this.valueChange.emit(iso);this.open=false;
+  }
   pickOffset(days:number){
     const d=new Date(`${this.today}T00:00:00Z`);d.setUTCDate(d.getUTCDate()+days);
     this.pick(d.toISOString().slice(0,10));

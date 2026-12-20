@@ -3,7 +3,8 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../core/api.service';
 import type { Role, Ticket, TicketRecipient } from '../core/models';
-import { FancySelectComponent, type FancyOption } from './fancy-controls.component';
+import { FancySearchComponent, FancySelectComponent, type FancyOption } from './fancy-controls.component';
+import { AuthService } from '../core/auth.service';
 import { ToastService } from '../core/toast.service';
 import { faNum, jalaliDate } from './ui';
 
@@ -13,29 +14,36 @@ const ROLE_LABEL: Record<Role, string> = {
 
 @Component({
   selector: 'app-tickets', standalone: true,
-  imports: [CommonModule, FormsModule, FancySelectComponent],
+  imports: [CommonModule, FormsModule, FancySelectComponent, FancySearchComponent],
   template: `
   <div class="tickets">
     <div class="tickets-head">
-      <div><h2>تیکت‌ها</h2><p>پیام خصوصی با مدیر، معلم‌ها، دانش‌آموزان و والدین</p></div>
+      <div><h2>تیکت‌ها</h2><p>{{ headCopy }}</p></div>
       <button type="button" class="btn btn-primary btn-small" (click)="composing=!composing">{{ composing ? 'بستن' : '+ تیکت تازه' }}</button>
     </div>
 
     <form *ngIf="composing" class="panel ticket-form" (ngSubmit)="create()">
-      <div class="field"><label>گیرنده</label>
+      <div class="field"><label>گیرنده <span class="required" aria-hidden="true">*</span></label>
         <app-fancy-select [options]="recipientOptions" [value]="recipientId" (valueChange)="recipientId=$any($event)" placeholder="انتخاب گیرنده"></app-fancy-select>
       </div>
-      <div class="field"><label>موضوع</label><input name="ts" [(ngModel)]="subject" maxlength="120" placeholder="موضوع پیام"></div>
-      <div class="field wide"><label>متن پیام</label><textarea name="tb" [(ngModel)]="body" maxlength="2000" rows="4" placeholder="پیام‌تان را بنویسید…"></textarea></div>
-      <button class="btn btn-primary" [disabled]="saving||!recipientId||subject.trim().length<3||body.trim().length<2">{{ saving ? 'در حال فرستادن…' : 'فرستادن تیکت' }}</button>
+      <div class="field"><label>موضوع <span class="required" aria-hidden="true">*</span></label><input name="ts" [(ngModel)]="subject" maxlength="120" required placeholder="مثلاً پیگیری غیبت امروز"></div>
+      <div class="field wide"><label>متن پیام <span class="required" aria-hidden="true">*</span></label><textarea name="tb" [(ngModel)]="body" maxlength="2000" rows="4" required placeholder="پیام‌تان را روشن و کوتاه بنویسید…"></textarea><small class="hint">{{ fa(body.length) }} از {{ fa(2000) }} نویسه</small></div>
+      <div class="form-action"><button class="btn btn-primary" [disabled]="saving||!recipientId||subject.trim().length<3||body.trim().length<2">{{ saving ? 'در حال فرستادن…' : 'فرستادن تیکت' }}</button>
+      <small class="hint" *ngIf="!saving&&(!recipientId||subject.trim().length<3||body.trim().length<2)">برای فعال‌شدن دکمه، گیرنده، موضوع و متن پیام را کامل کنید.</small></div>
     </form>
 
     <div *ngIf="loading" class="panel empty">در حال بارگذاری تیکت‌ها…</div>
-    <div *ngIf="!loading && !tickets.length && !composing" class="panel empty">هنوز تیکتی ندارید. با «+ تیکت تازه» به مدیر، معلم یا هر کس دیگری پیام بدهید.</div>
+    <div class="toolbar panel ticket-tools" *ngIf="!loading && tickets.length">
+      <div class="field"><label>جستجو</label><app-fancy-search [value]="search" (valueChange)="search=$event" placeholder="موضوع، نام یا متن پیام"></app-fancy-search></div>
+      <div class="field"><label>وضعیت</label><app-fancy-select [options]="statusOptions" [value]="statusFilter" (valueChange)="statusFilter=$any($event)"></app-fancy-select></div>
+      <button *ngIf="search||statusFilter!=='all'" type="button" class="btn btn-ghost btn-small" (click)="search='';statusFilter='all'">پاک‌کردن فیلترها</button>
+    </div>
+    <div *ngIf="!loading && !tickets.length && !composing" class="panel empty">{{ emptyCopy }}</div>
+    <div *ngIf="!loading && tickets.length && !visibleTickets.length" class="panel empty">تیکتی با این جستجو و فیلتر پیدا نشد.</div>
 
-    <div class="ticket-layout" *ngIf="tickets.length">
+    <div class="ticket-layout" *ngIf="visibleTickets.length">
       <div class="ticket-list">
-        <button *ngFor="let ticket of tickets" type="button" class="ticket-item" [class.on]="selected?.id===ticket.id" (click)="open(ticket)">
+        <button *ngFor="let ticket of visibleTickets" type="button" class="ticket-item" [class.on]="selected?.id===ticket.id" (click)="open(ticket)">
           <span class="ticket-item-top">
             <strong>{{ ticket.subject }}</strong>
             <span class="unread" *ngIf="ticket.unread">{{ fa(ticket.unread) }}</span>
@@ -59,7 +67,7 @@ const ROLE_LABEL: Record<Role, string> = {
         </div>
         <form class="reply" (ngSubmit)="reply()">
           <textarea name="rb" [(ngModel)]="replyBody" maxlength="2000" rows="2" placeholder="پاسخ‌تان را بنویسید…"></textarea>
-          <button class="btn btn-primary" [disabled]="saving||!replyBody.trim()">{{ saving ? '…' : 'فرستادن پاسخ' }}</button>
+          <button class="btn btn-primary" [disabled]="saving||!replyBody.trim()">{{ saving ? 'در حال فرستادن…' : 'فرستادن پاسخ' }}</button>
         </form>
       </article>
     </div>
@@ -68,7 +76,7 @@ const ROLE_LABEL: Record<Role, string> = {
     .tickets{display:grid;gap:1rem}
     .tickets-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
     .tickets-head h2{margin:0}
-    .tickets-head p{margin:.25rem 0 0;color:#8a8574}
+    .tickets-head p{margin:.25rem 0 0;color:#595c63}.required{color:#b23a48}.hint{color:#595c63}.ticket-tools{display:grid;grid-template-columns:1.4fr 1fr auto;gap:1rem;align-items:end}.ticket-tools .field{margin:0}.form-action{display:grid;gap:.35rem;align-content:end}
     .ticket-form{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
     .ticket-form .wide{grid-column:1/-1}
     .ticket-form textarea,.reply textarea{width:100%;box-sizing:border-box;padding:.7rem .85rem;border:1.5px solid #e7e0cd;border-radius:16px;background:#fffdf7;font:inherit;resize:vertical;outline:none}
@@ -99,12 +107,13 @@ const ROLE_LABEL: Record<Role, string> = {
     .msg.mine small{color:#d8d2bd}
     .reply{display:flex;gap:.7rem;align-items:flex-end}
     .reply textarea{flex:1}
-    @media(max-width:760px){.ticket-layout{grid-template-columns:1fr}.ticket-form{grid-template-columns:1fr}.msg{max-width:92%}}
+    @media(max-width:760px){.ticket-tools{grid-template-columns:1fr}.ticket-layout{grid-template-columns:1fr}.ticket-form{grid-template-columns:1fr}.msg{max-width:92%}}
   `],
 })
 export class TicketsComponent implements OnInit {
   private api = inject(ApiService);
   private toast = inject(ToastService);
+  private auth = inject(AuthService);
   loading = true;
   saving = false;
   composing = false;
@@ -115,11 +124,49 @@ export class TicketsComponent implements OnInit {
   subject = '';
   body = '';
   replyBody = '';
+  search = '';
+  statusFilter = 'all';
 
   ngOnInit() { this.load(); }
   fa(v: number) { return faNum(v); }
   roleLabel(role: Role) { return ROLE_LABEL[role]; }
   dateLabel(iso: string) { return jalaliDate(iso.slice(0, 10)); }
+  get role() { return this.auth.user()?.role ?? 'student'; }
+  get headCopy() {
+    return {
+      principal: 'پیام‌های خصوصی معلم‌ها، دانش‌آموزان و والدین با دفتر مدرسه',
+      teacher: 'پیام خصوصی با مدیر، دانش‌آموزان کلاس و والدین',
+      student: 'پیام خصوصی با مدیر و معلم‌هایتان',
+      parent: 'پیام خصوصی با مدیر و معلم فرزندتان',
+    }[this.role];
+  }
+  get emptyCopy() {
+    return {
+      principal: 'هنوز تیکتی برای دفتر مدرسه ثبت نشده است. اگر لازم بود، با «+ تیکت تازه» به معلم، دانش‌آموز یا والدین پیام بدهید.',
+      teacher: 'هنوز تیکتی ندارید. با «+ تیکت تازه» به مدیر، دانش‌آموز یا والدین پیام بدهید.',
+      student: 'هنوز تیکتی ندارید. با «+ تیکت تازه» به مدیر یا معلم‌تان پیام بدهید.',
+      parent: 'هنوز تیکتی ندارید. با «+ تیکت تازه» به مدیر یا معلم فرزندتان پیام بدهید.',
+    }[this.role];
+  }
+  get statusOptions(): FancyOption[] {
+    return [
+      { value: 'all', label: 'همه تیکت‌ها' },
+      { value: 'open', label: 'فقط باز' },
+      { value: 'closed', label: 'فقط بسته' },
+      { value: 'unread', label: 'فقط خوانده‌نشده' },
+    ];
+  }
+  get visibleTickets() {
+    const norm = (v: string) => v.trim().toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک')
+      .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+    const term = norm(this.search);
+    return [...this.tickets]
+      .filter((t) => this.statusFilter === 'all'
+        || (this.statusFilter === 'unread' ? t.unread > 0 : t.status === this.statusFilter))
+      .filter((t) => !term || norm(`${t.subject} ${t.other.name} ${t.messages.map((m) => m.body).join(' ')}`).includes(term))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)
+        || a.subject.localeCompare(b.subject, 'fa', { numeric: true }));
+  }
   get recipientOptions(): FancyOption[] {
     const order: Role[] = ['principal', 'teacher', 'student', 'parent'];
     return [...this.recipients]

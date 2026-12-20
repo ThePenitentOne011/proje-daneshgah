@@ -109,8 +109,14 @@ function buildDemoDb(): DemoDb {
   }));
 
   const attendance: AttendanceRow[] = [];
+  const schoolOffsets: number[] = [];
+  for (let offset = 0; schoolOffsets.length < 60; offset -= 1) {
+    const date = new Date(`${isoDaysFromToday(offset)}T00:00:00Z`);
+    if (date.getUTCDay() !== 5) schoolOffsets.push(offset);
+  }
+  schoolOffsets.reverse();
   for (const student of students) {
-    for (let offset = -59; offset <= 0; offset += 1) {
+    for (const offset of schoolOffsets) {
       const roll = Math.abs(Math.sin(student.userId * 127.1 + offset * 311.7) * 10000) % 100;
       const absent = roll >= 95;
       const late = !absent && roll >= 88;
@@ -128,8 +134,6 @@ function buildDemoDb(): DemoDb {
   const kinds: [string, number, number][] = [
     ['مستمر نیمسال اول', 1, 40],
     ['امتحان نیمسال اول', 0, 20],
-    ['مستمر نیمسال دوم', 0.5, 10],
-    ['امتحان نیمسال دوم', 0, 2],
   ];
   for (const student of students) {
     for (const subject of subjects) {
@@ -140,7 +144,7 @@ function buildDemoDb(): DemoDb {
           studentId: student.userId,
           subjectId: subject.id,
           subjectName: subject.name,
-          score: Math.min(20, Math.max(0, base + delta + ((student.userId + subject.id + kindIndex) % 3 - 1) * 0.25)),
+          score: Math.min(20, Math.max(0, base + delta + ((student.userId + subject.id + kindIndex) % 3) * 0.25)),
           term,
           recordedAt: isoDaysFromToday(-daysAgo),
         });

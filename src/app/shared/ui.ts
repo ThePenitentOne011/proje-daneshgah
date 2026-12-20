@@ -28,13 +28,37 @@ export function isoOffset(offset: number): string {
 }
 
 export function jalaliDate(iso?: string): string {
-  const date = new Date(`${iso ?? todayIso()}T00:00:00`);
-  return new Intl.DateTimeFormat('fa-IR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
+  const date = new Date(`${iso ?? todayIso()}T12:00:00Z`);
+  const parts = new Intl.DateTimeFormat('fa-IR', {
+    timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  }).formatToParts(date);
+  const part = (type: string) => parts.find((x) => x.type === type)?.value ?? '';
+  return `${part('weekday')} ${part('day')} ${part('month')} ${part('year')}`;
+}
+
+export function naturalCompare(a: string, b: string): number {
+  return a.localeCompare(b, 'fa', { numeric: true, sensitivity: 'base' });
+}
+
+export function normalizeDigits(value: string): string {
+  return value
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+}
+
+export function isFridayIso(iso: string): boolean {
+  return new Date(`${iso}T00:00:00Z`).getUTCDay() === 5;
+}
+
+export function schoolDayIsos(count: number, endIso = todayIso()): string[] {
+  const days: string[] = [];
+  const date = new Date(`${endIso}T00:00:00Z`);
+  while (days.length < count) {
+    const iso = date.toISOString().slice(0, 10);
+    if (!isFridayIso(iso)) days.push(iso);
+    date.setUTCDate(date.getUTCDate() - 1);
+  }
+  return days.reverse();
 }
 
 export function jalaliShort(iso: string): string {

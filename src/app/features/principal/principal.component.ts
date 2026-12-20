@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
@@ -8,11 +9,11 @@ import type {
   Role, StudentRow,
 } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
-import { DatePickerComponent } from '../../shared/date-picker.component';
+import { DatePickerComponent, isoToJalali, jalaliMonthLength, jalaliToIso } from '../../shared/date-picker.component';
 import { FancySearchComponent, FancySelectComponent, type FancyOption } from '../../shared/fancy-controls.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
 import { TicketsComponent } from '../../shared/tickets.component';
-import { STATUS_LABEL, faNum, faScore, initials, jalaliDate, jalaliShort, relativeDue, todayIso } from '../../shared/ui';
+import { STATUS_LABEL, faNum, faScore, initials, isFridayIso, jalaliDate, jalaliShort, naturalCompare, normalizeDigits, relativeDue, schoolDayIsos, todayIso } from '../../shared/ui';
 
 interface StudentStat { absent:number; late:number; present:number; average:number; risk:number; reasons:string[] }
 interface Person { id:number; name:string; role:Role; meta:string; detail:string; risk:number; average:number; absent:number }
@@ -23,7 +24,7 @@ interface Person { id:number; name:string; role:Role; meta:string; detail:string
   templateUrl:'./principal.component.html', styleUrls:['./principal.component.css'],
 })
 export class PrincipalComponent implements OnInit, OnDestroy {
-  private api=inject(ApiService); private auth=inject(AuthService); private toast=inject(ToastService);
+  private api=inject(ApiService); private auth=inject(AuthService); private toast=inject(ToastService); private route=inject(ActivatedRoute); private router=inject(Router);
   readonly sections:ShellSection[]=[
     {id:'overview',label:'نمای کلی'},{id:'attendance',label:'حضور و نمره'},
     {id:'people',label:'دانش‌آموز و معلم'},{id:'communication',label:'ارتباط'},
@@ -31,23 +32,31 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   section='overview'; classTab='attendance'; peopleTab='students'; commTab='tickets'; loading=true; saving=false; error='';
   data:PrincipalDashboard|null=null; selectedStudent:StudentRow|null=null;
   attendanceDate=todayIso(); attendanceClass:number|null=null; attendanceSearch=''; attendanceStatus='all';
-  gradeSubject:number|null=null; gradeStudentId:number|null=null; gradeSubjectId:number|null=null; gradeScore:number|null=null; gradeScoreText=''; gradeClass:number|null=null; gradeTerm='مستمر نیمسال دوم'; karnameSearch=''; karnameClass:number|null=null;
+  gradeSubject:number|null=null; gradeStudentId:number|null=null; gradeSubjectId:number|null=null; gradeScore:number|null=null; gradeScoreText=''; gradeClass:number|null=null; gradeTerm='مستمر نیمسال اول'; karnameSearch=''; karnameClass:number|null=null;
   peopleSearch=''; peopleClass:number|null=null; peopleSort='name'; peopleRisk='all';
   teacherSearch=''; teacherClass:number|null=null;
   annTitle=''; annBody=''; annAudience='all'; annPersonId:number|null=null; annSearch=''; annFilter='all-filter';
+  attendancePage=1; karnamePage=1; detailPage=1; readonly pageSize=15;
+  attendanceSort='name'; attendanceSortDir=1; karnameSort='name'; karnameSortDir=1;
+  calendarYear=isoToJalali(todayIso()).jy; calendarMonth=isoToJalali(todayIso()).jm;
 
   get todayLabel(){return jalaliDate()}
+  get todayIsoValue(){return todayIso()}
+  get reportDate(){return this.data?.today.date??todayIso()}
+  get reportDateLabel(){return this.reportDate===todayIso()?'حضور امروز':`حضور آخرین روز مدرسه · ${jalaliShort(this.reportDate)}`}
+  get currentJalaliMonth(){return isoToJalali(todayIso()).jm}
+  get secondTermStarted(){return this.currentJalaliMonth>=11||this.currentJalaliMonth<=3}
+  get availableGradeKinds(){return this.secondTermStarted?this.gradeKinds:this.gradeKinds.slice(0,2)}
   get schoolAverage(){return this.average((this.data?.students??[]).map(s=>this.studentFinalAverage(s.userId)))}
   get below10Count(){return this.allFinals.filter(v=>v<10).length}
   get excellentCount(){return this.allFinals.filter(v=>v>=18).length}
   get allFinals(){return (this.data?.students??[]).flatMap(s=>(this.data?.subjects??[]).map(sub=>this.subjectFinal(s.userId,sub.id))).filter((v):v is number=>v!==null)}
   get attendanceRate30(){
     if(!this.data?.students.length)return 0;
-    const from=this.isoOffset(-29);
-    const rows=this.data.attendance.filter(a=>a.date>=from);
+    const days=schoolDayIsos(30,this.reportDate);
+    const rows=this.data.attendance.filter(a=>days.includes(a.date));
     const attended=rows.filter(a=>a.status==='present'||a.status==='late').length;
-    const days=new Set(rows.map(a=>a.date)).size||1;
-    return Math.round(attended/(this.data.students.length*days)*100);
+    return Math.round(attended/(this.data.students.length*days.length)*100);
   }
   get attendanceTrend(){return this.trend(14)}
   get attendanceTrend30(){return this.trend(30)}
@@ -77,8 +86,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     for(const row of this.atRisk.slice(0,8))rows.push({
       title:row.student.name,detail:row.reasons.join(' · '),studentId:row.student.userId,
       level:row.risk>=3?'danger':'warn'});
-    if(this.data.today.unrecorded)rows.unshift({title:'حضور امروز کامل ثبت نشده',detail:`${this.fa(this.data.today.unrecorded)} دانش‌آموز وضعیت ندارند`,studentId:this.data.students[0]?.userId??0,level:'warn'});
-    return rows;
+return rows;
   }
   get upcoming(){
     if(!this.data)return[];
@@ -96,6 +104,29 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     return {present:rows.filter(x=>x==='present').length,absent:rows.filter(x=>x==='absent').length,
       late:rows.filter(x=>x==='late').length,unrecorded:rows.filter(x=>!x).length};
   }
+  get attendanceScopeLabel(){
+    const parts=[this.attendanceClass===null?'همه کلاس‌ها':this.data?.classes.find(c=>c.id===this.attendanceClass)?.name??'کلاس انتخاب‌شده'];
+    if(this.attendanceSearch.trim())parts.push(`جستجوی «${this.attendanceSearch.trim()}»`);
+    if(this.attendanceStatus!=='all')parts.push(this.attendanceStatusOptions.find(o=>o.value===this.attendanceStatus)?.label??'');
+    return parts.join(' · ');
+  }
+  get sortedAttendanceStudents(){
+    const rows=[...this.attendanceStudents];
+    const value=(st:StudentRow)=>{
+      if(this.attendanceSort==='class')return st.className;
+      if(this.attendanceSort==='absent')return this.studentStats(st.userId).absent;
+      if(this.attendanceSort==='late')return this.studentStats(st.userId).late;
+      if(this.attendanceSort==='status')return this.statusLabelOnDate(st.userId);
+      return st.name;
+    };
+    return rows.sort((a,b)=>{
+      const av=value(a),bv=value(b);
+      const cmp=typeof av==='number'&&typeof bv==='number'?av-bv:naturalCompare(String(av),String(bv));
+      return cmp*this.attendanceSortDir||naturalCompare(a.name,b.name);
+    });
+  }
+  get attendancePageCount(){return Math.max(1,Math.ceil(this.sortedAttendanceStudents.length/this.pageSize))}
+  get pagedAttendanceStudents(){const page=Math.min(this.attendancePage,this.attendancePageCount);return this.sortedAttendanceStudents.slice((page-1)*this.pageSize,page*this.pageSize)}
   get gradeBands(){
     const grades=this.allFinals.map(score=>({score})); const total=grades.length||1;
     return [{label:'۱۸ تا ۲۰',count:grades.filter(g=>g.score>=18).length},
@@ -108,7 +139,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   get karnameRows(){
     if(!this.data)return[];
     return [...this.data.students].filter(st=>(this.karnameClass===null||st.classId===this.karnameClass)&&(!this.norm(this.karnameSearch)||this.norm(`${st.name} ${st.studentCode} ${st.className}`).includes(this.norm(this.karnameSearch))))
-      .sort((a,b)=>a.classId-b.classId||a.studentCode.localeCompare(b.studentCode))
+      .sort((a,b)=>naturalCompare(a.className,b.className)||naturalCompare(a.name,b.name))
       .map(student=>{
         const scores:Record<number,number>={};
         const components:Record<number,Record<string,number>>={};
@@ -123,6 +154,23 @@ export class PrincipalComponent implements OnInit, OnDestroy {
         return {student,scores,components,average:this.average(Object.values(scores))};
       });
   }
+  get sortedKarnameRows(){
+    const rows=[...this.karnameRows];
+    return rows.sort((a,b)=>{
+      let cmp=0;
+      if(this.karnameSort==='class')cmp=naturalCompare(a.student.className,b.student.className);
+      else if(this.karnameSort==='average')cmp=a.average-b.average;
+      else if(this.karnameSort.startsWith('subject:')){
+        const id=Number(this.karnameSort.slice(8));
+        cmp=(a.scores[id]??-1)-(b.scores[id]??-1);
+      }else cmp=naturalCompare(a.student.name,b.student.name);
+      return cmp*this.karnameSortDir||naturalCompare(a.student.name,b.student.name);
+    });
+  }
+  get karnamePageCount(){return Math.max(1,Math.ceil(this.sortedKarnameRows.length/this.pageSize))}
+  get pagedKarnameRows(){const page=Math.min(this.karnamePage,this.karnamePageCount);return this.sortedKarnameRows.slice((page-1)*this.pageSize,page*this.pageSize)}
+  get detailPageCount(){return Math.max(1,Math.ceil(this.sortedKarnameRows.length/this.pageSize))}
+  get pagedDetailRows(){const page=Math.min(this.detailPage,this.detailPageCount);return this.sortedKarnameRows.slice((page-1)*this.pageSize,page*this.pageSize)}
   get filteredGrades(){return (this.data?.grades??[]).filter(g=>this.gradeSubject===null||g.subjectId===this.gradeSubject)}
   get filteredStudents():Person[]{
     if(!this.data)return[]; const term=this.norm(this.peopleSearch);
@@ -135,7 +183,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     if(this.peopleSort==='risk')rows.sort((a,b)=>b.risk-a.risk);
     else if(this.peopleSort==='average')rows.sort((a,b)=>(a.average||99)-(b.average||99));
     else if(this.peopleSort==='absent')rows.sort((a,b)=>b.absent-a.absent);
-    else rows.sort((a,b)=>a.name.localeCompare(b.name,'fa'));
+    else rows.sort((a,b)=>naturalCompare(a.name,b.name));
     return rows;
   }
   classTeacherCount(classId:number){return (this.data?.directory??[]).filter(u=>u.role==='teacher'&&u.classIds.includes(classId)).length}
@@ -153,18 +201,18 @@ export class PrincipalComponent implements OnInit, OnDestroy {
           presentToday:todayRows.filter(a=>a.status==='present').length,
           absentToday:todayRows.filter(a=>a.status==='absent').length,
           homeworkCount:this.data!.homework.filter(h=>u.classIds.includes(h.classId)).length};
-      }).sort((a,b)=>a.name.localeCompare(b.name,'fa'));
+      }).sort((a,b)=>naturalCompare(a.name,b.name));
   }
-  get classOptions():FancyOption[]{return [{value:null,label:'همه کلاس‌ها'},...(this.data?.classes??[]).map(c=>({value:c.id,label:c.name}))]}
-  get studentOptions():FancyOption[]{return (this.data?.students??[]).filter(s=>this.gradeClass===null||s.classId===this.gradeClass).map(s=>({value:s.userId,label:s.name,sub:`${s.className} · کد ${s.studentCode}`}))}
+  get classOptions():FancyOption[]{return [{value:null,label:'همه کلاس‌ها'},...[...(this.data?.classes??[])].sort((a,b)=>naturalCompare(a.name,b.name)).map(c=>({value:c.id,label:c.name}))]}
+  get studentOptions():FancyOption[]{return [...(this.data?.students??[])].filter(s=>this.gradeClass===null||s.classId===this.gradeClass).sort((a,b)=>naturalCompare(a.name,b.name)).map(s=>({value:s.userId,label:s.name,sub:`${s.className} · کد ${this.fa(s.studentCode)}`}))}
   get attendanceStatusOptions():FancyOption[]{return [{value:'all',label:'همه وضعیت‌ها'},{value:'present',label:'حاضر'},{value:'absent',label:'غایب'},{value:'late',label:'با تأخیر'},{value:'unrecorded',label:'ثبت‌نشده'}]}
   get peopleRiskOptions():FancyOption[]{return [{value:'all',label:'همه دانش‌آموزان'},{value:'risk',label:'فقط نیازمند پیگیری'},{value:'ok',label:'بدون هشدار'}]}
-  get gradeTermOptions():FancyOption[]{return this.gradeKinds.map(k=>({value:k.term,label:k.label}))}
+  get gradeTermOptions():FancyOption[]{return this.availableGradeKinds.map(k=>({value:k.term,label:k.label}))}
   get subjectOptions():FancyOption[]{return (this.data?.subjects??[]).map(s=>({value:s.id,label:s.name}))}
   get sortOptions():FancyOption[]{return [{value:'name',label:'نام'},{value:'risk',label:'بیشترین هشدار'},{value:'average',label:'کمترین میانگین'},{value:'absent',label:'بیشترین غیبت'}]}
   get audienceOptions():FancyOption[]{return [{value:'all',label:'همه'},{value:'parent',label:'والدین'},{value:'student',label:'دانش‌آموزان'},{value:'teacher',label:'معلم‌ها'},{value:'personal',label:'شخصی',sub:'فقط یک نفر'}]}
   get annFilterOptions():FancyOption[]{return [{value:'all-filter',label:'همه اطلاعیه‌ها'},{value:'all',label:'همه'},{value:'parent',label:'والدین'},{value:'student',label:'دانش‌آموزان'},{value:'teacher',label:'معلم‌ها'},{value:'personal',label:'شخصی'}]}
-  get personOptions():FancyOption[]{return (this.data?.directory??[]).filter(u=>u.role!=='principal').map(u=>({value:u.id,label:u.name,sub:this.roleLabel(u.role)}))}
+  get personOptions():FancyOption[]{return [...(this.data?.directory??[])].filter(u=>u.role!=='principal').sort((a,b)=>naturalCompare(a.name,b.name)).map(u=>({value:u.id,label:u.name,sub:this.roleLabel(u.role)}))}
   get filteredAnnouncements(){const term=this.norm(this.annSearch);return (this.data?.announcements??[])
     .filter(a=>(this.annFilter==='all-filter'||(this.annFilter==='personal'?a.audience.startsWith('user:'):a.audience===this.annFilter))&&(!term||this.norm(`${a.title} ${a.body}`).includes(term)))}
   get topStudents(){return (this.data?.students??[]).map(student=>({student,average:this.studentStats(student.userId).average})).sort((a,b)=>b.average-a.average).slice(0,5)}
@@ -182,48 +230,104 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   private statCache=new Map<number,StudentStat>();
   private clearCache(){this.finalCache.clear();this.statCache.clear()}
   private ensureCache(){if(this.cacheData!==this.data){this.cacheData=this.data;this.clearCache()}}
-  norm(v:string){return v.trim().toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))}
+  norm(v:string){return normalizeDigits(v.trim().toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک'))}
   isoOffset(days:number){const d=new Date(`${todayIso()}T00:00:00Z`);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10)}
-  studentSubjectGrades(id:number){return (this.data?.subjects??[]).map(subject=>({subject,final:this.subjectFinal(id,subject.id),components:this.gradeKinds.map(k=>({label:k.label,score:(this.data?.grades??[]).find(g=>g.studentId===id&&g.subjectId===subject.id&&g.term===k.term)?.score??null}))})).filter(r=>r.final!==null)}
+  studentSubjectGrades(id:number){return (this.data?.subjects??[]).map(subject=>({subject,final:this.subjectFinal(id,subject.id),components:this.availableGradeKinds.map(k=>({label:k.label,score:(this.data?.grades??[]).find(g=>g.studentId===id&&g.subjectId===subject.id&&g.term===k.term)?.score??null}))})).filter(r=>r.final!==null)}
   attendance60(id:number){const rows=this.studentAttendance(id);return{present:rows.filter(r=>r.status==='present').length,absent:rows.filter(r=>r.status==='absent').length,late:rows.filter(r=>r.status==='late').length,total:rows.length}}
   private refreshTimer:number|null=null;
-  ngOnInit(){this.load();this.refreshTimer=window.setInterval(()=>this.load(),30*60*1000)}
+  ngOnInit(){
+    const q=this.route.snapshot.queryParamMap;
+    const section=q.get('section');const tab=q.get('tab');
+    if(section&&['overview','attendance','people','communication'].includes(section))this.section=section;
+    if(tab==='grades'||tab==='attendance')this.classTab=tab;
+    if(tab==='students'||tab==='teachers')this.peopleTab=tab;
+    if(tab==='tickets'||tab==='news'||tab==='calendar')this.commTab=tab;
+    this.gradeTerm=this.secondTermStarted?'مستمر نیمسال دوم':'مستمر نیمسال اول';
+    if(isFridayIso(this.attendanceDate))this.attendanceDate=schoolDayIsos(1,this.isoOffset(-1))[0];
+    this.load();
+    this.refreshTimer=window.setInterval(()=>this.load(),30*60*1000);
+  }
+  private syncUrl(){
+    const tab=this.section==='attendance'?this.classTab:this.section==='people'?this.peopleTab:this.section==='communication'?this.commTab:null;
+    void this.router.navigate([],{relativeTo:this.route,queryParams:{section:this.section,tab,student:this.selectedStudent?.userId??null},queryParamsHandling:'merge',replaceUrl:true});
+  }
+  scrollToAnnouncementForm(){document.getElementById('announcement-form')?.scrollIntoView({behavior:'smooth',block:'start'})}
+  setClassTab(tab:string){this.classTab=tab;this.syncUrl()}
+  setPeopleTab(tab:string){this.peopleTab=tab;if(tab==='teachers')this.selectedStudent=null;this.syncUrl()}
+  setCommTab(tab:string){this.commTab=tab;this.syncUrl()}
   ngOnDestroy(){if(this.refreshTimer)window.clearInterval(this.refreshTimer)}
   load(announce=false){
     this.loading=true;this.error='';
     this.api.principalDashboard().subscribe({
-      next:data=>{this.data=data;this.loading=false;if(announce)this.toast.success('اطلاعات پنل تازه شد.')},
+      next:data=>{this.data=data;this.loading=false;
+        const studentId=Number(this.route.snapshot.queryParamMap.get('student'));
+        if(studentId&&!this.selectedStudent)this.selectedStudent=data.students.find(s=>s.userId===studentId)??null;
+        if(announce)this.toast.success('اطلاعات پنل تازه شد.')},
       error:e=>{this.loading=false;this.error=errorMessage(e,'بارگذاری پنل مدیر انجام نشد.')}});
   }
-  go(section:string){if(section==='students'){this.peopleTab='students';section='people'}else if(section==='teachers'){this.peopleTab='teachers';section='people'}else if(section==='reports'){this.peopleRisk='risk';section='people'}else if(section==='news'||section==='tickets'||section==='calendar'){this.commTab=section;section='communication'}if(section==='people'&&this.peopleTab==='students')this.selectedStudent=null;if(section==='grades'){this.classTab='grades';section='attendance'}else if(section==='attendance'){this.classTab='attendance'}this.section=section;window.scrollTo({top:0,behavior:'smooth'})}
-  openClass(classId:number){this.peopleClass=classId;this.go('students')}
-  openStudent(id:number){this.selectedStudent=this.data?.students.find(s=>s.userId===id)??null;if(this.selectedStudent){this.peopleTab='students';this.section='people';window.scrollTo({top:0,behavior:'smooth'})}}
-  closeStudent(){this.selectedStudent=null;window.scrollTo({top:0,behavior:'smooth'})}
+  clearFilters(scope='all'){
+    if(scope==='all'||scope==='attendance'){this.attendanceClass=null;this.attendanceSearch='';this.attendanceStatus='all';this.attendancePage=1}
+    if(scope==='all'||scope==='grades'){this.gradeSubject=null;this.karnameSearch='';this.karnameClass=null;this.karnamePage=1;this.detailPage=1}
+    if(scope==='all'||scope==='people'){this.peopleSearch='';this.peopleClass=null;this.peopleRisk='all';this.teacherSearch='';this.teacherClass=null}
+    if(scope==='all'||scope==='communication'){this.annSearch='';this.annFilter='all-filter'}
+  }
+  go(section:string){
+    const keepRisk=section==='reports';
+    if(section==='students'){this.peopleTab='students';section='people'}
+    else if(section==='teachers'){this.peopleTab='teachers';section='people'}
+    else if(section==='reports'){this.peopleTab='students';section='people'}
+    else if(section==='news'||section==='tickets'||section==='calendar'){this.commTab=section;section='communication'}
+    if(section==='grades'){this.classTab='grades';section='attendance'}
+    else if(section==='attendance'){this.classTab='attendance'}
+    this.clearFilters('all');
+    if(keepRisk)this.peopleRisk='risk';
+    if(section==='people'&&this.peopleTab==='students')this.selectedStudent=null;
+    this.section=section;this.syncUrl();window.scrollTo({top:0,behavior:'smooth'});
+  }
+  openSubject(subjectId:number){
+    this.clearFilters('all');this.gradeSubject=subjectId;this.classTab='grades';this.section='attendance';this.syncUrl();
+    window.setTimeout(()=>document.getElementById('karname-panel')?.scrollIntoView({behavior:'smooth',block:'start'}),80);
+  }
+  startGradeFor(student:StudentRow){
+    this.clearFilters('all');this.gradeClass=student.classId;this.gradeStudentId=student.userId;
+    this.classTab='grades';this.section='attendance';this.syncUrl();window.scrollTo({top:0,behavior:'smooth'});
+  }
+  viewAttendanceFor(student:StudentRow){
+    this.clearFilters('all');this.attendanceClass=student.classId;this.attendanceSearch=student.name;
+    this.attendanceDate=this.reportDate;this.classTab='attendance';this.section='attendance';this.syncUrl();window.scrollTo({top:0,behavior:'smooth'});
+  }
+  openClass(classId:number){this.clearFilters('all');this.peopleClass=classId;this.peopleTab='students';this.selectedStudent=null;this.section='people';this.syncUrl();window.scrollTo({top:0,behavior:'smooth'})}
+  openStudent(id:number){this.selectedStudent=this.data?.students.find(s=>s.userId===id)??null;if(this.selectedStudent){this.peopleTab='students';this.section='people';this.syncUrl();window.scrollTo({top:0,behavior:'smooth'})}}
+  closeStudent(){this.selectedStudent=null;this.syncUrl();window.scrollTo({top:0,behavior:'smooth'})}
   studentStats(id:number):StudentStat{
     this.ensureCache();const cached=this.statCache.get(id);if(cached)return cached;
-    const attendance=(this.data?.attendance??[]).filter(a=>a.studentId===id&&a.date>=this.isoOffset(-29));
+    const schoolDays=schoolDayIsos(30,this.reportDate);const attendance=(this.data?.attendance??[]).filter(a=>a.studentId===id&&schoolDays.includes(a.date));
     const grades=(this.data?.grades??[]).filter(g=>g.studentId===id);
     const absent=attendance.filter(a=>a.status==='absent').length;
     const late=attendance.filter(a=>a.status==='late').length;
     const present=attendance.filter(a=>a.status==='present').length;
     const average=this.studentFinalAverage(id); const reasons:string[]=[];let risk=0;
-    if(absent>=2){risk+=absent>=4?3:2;reasons.push(`${this.fa(absent)} غیبت در ۳۰ روز`)}
+    if(absent>=2){risk+=absent>=4?3:2;reasons.push(`${this.fa(absent)} غیبت در ۳۰ روز مدرسه`)}
     if(late>=3){risk+=1;reasons.push(`${this.fa(late)} تأخیر`)}
     if(grades.length&&average<12){risk+=average<10?3:2;reasons.push(`میانگین ${this.faScore(average)}`)}
-    if(grades.some(g=>g.score<10)){risk+=1;reasons.push('نمره زیر ۱۰ دارد')}
+    const belowFinals=(this.data?.subjects??[]).filter(sub=>{const f=this.subjectFinal(id,sub.id);return f!==null&&f<10});
+    if(belowFinals.length){risk+=1;reasons.push(`نمره نهایی زیر ۱۰ در ${belowFinals.map(x=>x.name).join('، ')}`)}
     const result={absent,late,present,average,risk,reasons};this.statCache.set(id,result);return result;
   }
-  statusText(id:number){const s=this.data?.attendance.find(a=>a.studentId===id&&a.date===todayIso())?.status;return s?STATUS_LABEL[s]:'ثبت نشده'}
+  statusText(id:number){const s=this.data?.attendance.find(a=>a.studentId===id&&a.date===this.reportDate)?.status;return s?STATUS_LABEL[s]:'ثبت‌نشده'}
   statusOnDate(id:number){return this.data?.attendance.find(a=>a.studentId===id&&a.date===this.attendanceDate)?.status??null}
-  statusLabelOnDate(id:number){const s=this.statusOnDate(id);return s?STATUS_LABEL[s]:'ثبت نشده'}
+  statusLabelOnDate(id:number){const s=this.statusOnDate(id);return s?STATUS_LABEL[s]:'ثبت‌نشده'}
   get gradeStudent(){return (this.data?.students??[]).find(s=>s.userId===this.gradeStudentId)??null}
+  get existingGrade(){return (this.data?.grades??[]).find(g=>g.studentId===this.gradeStudentId&&g.subjectId===this.gradeSubjectId&&g.term===this.gradeTerm)??null}
   get gradeSubjectName(){return (this.data?.subjects??[]).find(s=>s.id===this.gradeSubjectId)?.name??null}
   get gradeScoreValid(){return this.gradeScore!==null&&Number.isFinite(this.gradeScore)&&this.gradeScore>=0&&this.gradeScore<=20&&Math.abs(this.gradeScore*4-Math.round(this.gradeScore*4))<1e-9}
-  setGradeScore(value:string){this.gradeScoreText=value;const clean=value.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٫,]/g,'.').trim();this.gradeScore=clean===''?null:Number(clean)}
-  private syncScoreText(){this.gradeScoreText=this.gradeScore===null?'':this.faScore(this.gradeScore)}
+  setGradeScore(value:string){const clean=normalizeDigits(value).replace(/[٫,]/g,'.').replace(/[^0-9.]/g,'');this.gradeScoreText=clean;this.gradeScore=clean===''?null:Number(clean)}
+  private syncScoreText(){this.gradeScoreText=this.gradeScore===null?'':String(this.gradeScore)}
   bumpScore(step:number){const base=this.gradeScore!==null&&Number.isFinite(this.gradeScore)?this.gradeScore:0;const next=Math.min(20,Math.max(0,base+step));this.gradeScore=Math.round(next*4)/4;this.syncScoreText()}
   submitGrade(){
-    if(!this.gradeStudentId||!this.gradeSubjectId||!this.gradeScoreValid||this.gradeScore===null)return;this.saving=true;
+    if(!this.gradeStudentId||!this.gradeSubjectId||!this.gradeScoreValid||this.gradeScore===null)return;
+    if(this.existingGrade&&this.existingGrade.score!==this.gradeScore&&!confirm(`برای این دانش‌آموز و درس، نمره ${this.faScore(this.existingGrade.score)} ثبت شده است. با نمره تازه جایگزین شود؟`))return;
+    this.saving=true;
     this.api.addGrade(this.gradeStudentId,this.gradeSubjectId,this.gradeScore,this.gradeTerm).subscribe({
       next:({grade})=>{this.saving=false;this.gradeScore=null;this.gradeScoreText='';if(this.data){const i=this.data.grades.findIndex(g=>g.studentId===grade.studentId&&g.subjectId===grade.subjectId&&g.term===grade.term);if(i>=0)this.data.grades[i]=grade;else this.data.grades.unshift(grade);this.clearCache();}this.toast.success('نمره ثبت شد.');},
       error:e=>{this.saving=false;this.toast.error(errorMessage(e,'ثبت نمره انجام نشد.'))}});
@@ -266,7 +370,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     const rows=(this.data?.grades??[]).filter(g=>g.studentId===studentId&&g.subjectId===subjectId);
     if(!rows.length){this.finalCache.set(key,null);return null;}
     let total=0,weight=0;
-    for(const kind of this.gradeKinds){
+    for(const kind of this.availableGradeKinds){
       const row=rows.find(g=>g.term===kind.term)??(kind.term==='امتحان نیمسال اول'?rows.find(g=>g.term==='نیمسال اول'):undefined);
       if(row){total+=row.score*kind.weight;weight+=kind.weight;}
     }
@@ -279,14 +383,43 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   initialsOf(name:string){return initials(name)} shortDate(iso:string){return jalaliShort(iso)}
   jalali(iso:string){return jalaliDate(iso)} relative(iso:string){return relativeDue(iso)}
   private trend(days:number){
-    if(!this.data)return[];const total=this.data.students.length||1;const out=[];
-    for(let offset=-(days-1);offset<=0;offset++){
-      const date=new Date(`${todayIso()}T00:00:00Z`);date.setUTCDate(date.getUTCDate()+offset);
-      const iso=date.toISOString().slice(0,10);
-      const present=this.data.attendance.filter(a=>a.date===iso&&(a.status==='present'||a.status==='late')).length;
-      out.push({date:iso,rate:Math.round(present/total*100),
-        label:new Intl.DateTimeFormat('fa-IR',{day:'numeric'}).format(new Date(`${iso}T00:00:00`))});
-    }return out;
+    if(!this.data)return[];
+    const scoped=days===30&&this.attendanceClass!==null
+      ?this.data.students.filter(s=>s.classId===this.attendanceClass):this.data.students;
+    const ids=new Set(scoped.map(s=>s.userId));const total=scoped.length||1;
+    return schoolDayIsos(days,this.reportDate).map(iso=>{
+      const present=this.data!.attendance.filter(a=>a.date===iso&&ids.has(a.studentId)&&(a.status==='present'||a.status==='late')).length;
+      const rate=Math.round(present/total*100);
+      return {date:iso,rate,height:Math.max(6,Math.min(100,(rate-70)/30*100)),isLatest:iso===this.reportDate,
+        label:new Intl.DateTimeFormat('fa-IR',{day:'numeric'}).format(new Date(`${iso}T12:00:00Z`))};
+    });
+  }
+  setAttendanceSort(key:string){
+    if(this.attendanceSort===key)this.attendanceSortDir*=-1;else{this.attendanceSort=key;this.attendanceSortDir=1}
+    this.attendancePage=1;
+  }
+  setKarnameSort(key:string){
+    if(this.karnameSort===key)this.karnameSortDir*=-1;else{this.karnameSort=key;this.karnameSortDir=key==='average'||key.startsWith('subject:')?-1:1}
+    this.karnamePage=1;this.detailPage=1;
+  }
+  sortMark(active:string,dir:number){return active?' '+(dir===1?'↑':'↓'):''}
+  get calendarTitle(){return `${['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][this.calendarMonth-1]} ${this.fa(this.calendarYear)}`}
+  get calendarCells(){
+    const first=jalaliToIso(this.calendarYear,this.calendarMonth,1);
+    const lead=(new Date(`${first}T00:00:00Z`).getUTCDay()+1)%7;
+    const cells:{day:number|null;iso:string;isToday:boolean;isFriday:boolean;items:string[]}[]=[];
+    for(let i=0;i<lead;i++)cells.push({day:null,iso:'',isToday:false,isFriday:false,items:[]});
+    for(let day=1;day<=jalaliMonthLength(this.calendarYear,this.calendarMonth);day++){
+      const iso=jalaliToIso(this.calendarYear,this.calendarMonth,day);
+      cells.push({day,iso,isToday:iso===todayIso(),isFriday:isFridayIso(iso),
+        items:(this.data?.announcements??[]).filter(a=>a.createdAt===iso).map(a=>a.title)});
+    }
+    return cells;
+  }
+  moveCalendar(step:number){
+    this.calendarMonth+=step;
+    if(this.calendarMonth>12){this.calendarMonth=1;this.calendarYear++}
+    if(this.calendarMonth<1){this.calendarMonth=12;this.calendarYear--}
   }
   private average(values:number[]){return values.length?values.reduce((a,b)=>a+b,0)/values.length:0}
   private dayDiff(iso:string){return Math.round((Date.parse(`${iso}T00:00:00Z`)-Date.parse(`${todayIso()}T00:00:00Z`))/86400000)}

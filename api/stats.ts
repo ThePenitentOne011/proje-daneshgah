@@ -15,10 +15,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       store.directory(), store.allGrades(), store.allAnnouncements(),
     ]);
   const today = todayIso();
-  const from = isoDaysFromToday(-59);
+  const from = isoDaysFromToday(-89);
   const attendance = await store.attendance(students.map((s) => s.userId), from, today);
   const homework = await store.homework(classes.map((row) => row.id));
-  const todayRows = attendance.filter((row) => row.date === today);
+  const schoolDates = [...new Set(attendance.map((row) => row.date))].sort();
+  const reportDate = schoolDates[schoolDates.length - 1] ?? today;
+  const todayRows = attendance.filter((row) => row.date === reportDate);
   const byStudent = new Map(todayRows.map((row) => [row.studentId, row.status]));
   const classStats = classes.map((schoolClass) => {
     const members = students.filter((student) => student.classId === schoolClass.id);
@@ -33,7 +35,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const present = todayRows.filter((row) => row.status === 'present').length;
   send(res, 200, {
     generatedAt: new Date().toISOString(), range: { from, to: today }, counts,
-    today: { date: today, present,
+    today: { date: reportDate, present,
       absent: todayRows.filter((row) => row.status === 'absent').length,
       late: todayRows.filter((row) => row.status === 'late').length,
       unrecorded: students.length - todayRows.length,

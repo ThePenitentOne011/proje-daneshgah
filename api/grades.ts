@@ -38,14 +38,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const studentId = Number(body.studentId);
   const subjectId = Number(body.subjectId);
   const score = Number(body.score);
-  const term = typeof body.term === 'string' ? body.term : 'مستمر نیمسال دوم';
+  const term = typeof body.term === 'string' ? body.term : 'مستمر نیمسال اول';
   const allowedTerms = ['مستمر نیمسال اول','امتحان نیمسال اول','مستمر نیمسال دوم','امتحان نیمسال دوم'];
   if (!Number.isInteger(studentId) || !Number.isInteger(subjectId)) {
     fail(res, 400, 'دانش‌آموز و درس را انتخاب کنید.');
     return;
   }
-  if (!Number.isFinite(score) || score < 0 || score > 20) {
-    fail(res, 400, 'نمره باید بین ۰ تا ۲۰ باشد.');
+  if (!Number.isFinite(score) || score < 0 || score > 20 || Math.abs(score * 4 - Math.round(score * 4)) > 1e-9) {
+    fail(res, 400, 'نمره باید بین ۰ تا ۲۰ و با گام ۰٫۲۵ باشد.');
     return;
   }
   if (!allowedTerms.includes(term)) { fail(res, 400, 'نوع نمره معتبر نیست.'); return; }

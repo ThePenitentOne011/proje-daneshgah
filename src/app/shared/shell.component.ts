@@ -41,7 +41,7 @@ export interface ShellSection {
           </div>
         </div>
 
-        <nav class="side-nav" aria-label="بخش‌های صفحه">
+        <nav class="side-nav" aria-label="ناوبری اصلی پنل">
           <button
             *ngFor="let section of sections"
             type="button"
@@ -78,7 +78,7 @@ export interface ShellSection {
       </div>
     </div>
 
-    <nav class="bottom-nav" aria-label="بخش‌های صفحه">
+    <nav class="bottom-nav" aria-label="ناوبری موبایل پنل">
       <button
         *ngFor="let section of sections"
         type="button"
