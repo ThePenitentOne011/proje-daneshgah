@@ -757,7 +757,7 @@ private schemaReady: Promise<void> | null = null;
             ON CONFLICT (student_id, date) DO NOTHING`;
         }
 
-        // Grade components: مستمر/امتحان نیمسال اول و دوم + تست‌ها per subject.
+        // Grade components: مستمر و پایانی نوبت اول و دوم (مدل متوسطه اول) per subject.
         const compCheck = await this.sql`
           SELECT COUNT(*) AS n FROM grades WHERE term = 'امتحان نیمسال دوم'`;
         if (Number(compCheck[0].n) === 0) {
@@ -770,7 +770,6 @@ private schemaReady: Promise<void> | null = null;
             FROM grades base
             CROSS JOIN (VALUES
               ('مستمر نیمسال اول', 1.0, 1, 40),
-              ('تست‌ها', -0.5, 2, 25),
               ('مستمر نیمسال دوم', 0.5, 3, 10),
               ('امتحان نیمسال دوم', 0.0, 4, 2)
             ) AS kind(term, delta, seed, days_ago)

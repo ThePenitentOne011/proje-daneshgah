@@ -1,6 +1,6 @@
 <app-shell [sections]="sections" [active]="section" (sectionChange)="go($event)">
   <div class="principal">
-    <header class="command-head" *ngIf="section==='overview' || section==='news'">
+    <header class="command-head" *ngIf="section==='overview' || section==='communication'">
       <div class="head-actions">
         <button class="btn btn-primary btn-small" type="button" (click)="go('news')">+ اطلاعیه تازه</button>
       </div>
@@ -167,7 +167,7 @@
             <span>{{subject.name}}</span><strong>{{faScore(subject.average)}}</strong><div class="progress"><i [style.width.%]="subject.average*5"></i></div><small>کمینه {{faScore(subject.min)}} · بیشینه {{faScore(subject.max)}}</small>
           </button>
         </div>
-        <article class="panel"><div class="panel-head"><div><h2>کارنامه کلاس‌ها</h2><p>نمره نهایی هر درس با دقت دو رقم اعشار؛ مستمر ۱ (۱۰٪) + امتحان نیمسال ۱ (۳۰٪) + تست‌ها (۱۰٪) + مستمر ۲ (۱۰٪) + امتحان نیمسال ۲ (۴۰٪). برای دیدن جزئیات، روی کارت یک درس بزنید</p></div></div>
+        <article class="panel"><div class="panel-head"><div><h2>کارنامه کلاس‌ها</h2><p>مدل متوسطه اول با دقت دو رقم اعشار؛ نمره هر نوبت = میانگین مستمر و پایانی، نمره سالانه = (نوبت اول + ۲×نوبت دوم) ÷ ۳. تست و فعالیت کلاسی جزئی از نمره مستمر است. برای دیدن جزئیات، روی کارت یک درس بزنید</p></div></div>
           <div class="table-wrap karname"><table>
             <thead><tr><th>دانش‌آموز</th><th>کلاس</th><th *ngFor="let subject of data.subjects" [class.col-on]="gradeSubject===subject.id">{{subject.name}}</th><th>میانگین</th></tr></thead>
             <tbody><tr *ngFor="let row of karnameRows">
@@ -190,8 +190,12 @@
         </article>
       </section>
 
-      <!-- STUDENTS -->
-      <section *ngIf="section==='students'" class="stack">
+      <!-- PEOPLE -->
+      <div *ngIf="section==='people'" class="segmented" role="tablist" aria-label="دانش‌آموز و معلم">
+        <button type="button" [class.active]="peopleTab==='students'" (click)="peopleTab='students'">دانش‌آموزان</button>
+        <button type="button" [class.active]="peopleTab==='teachers'" (click)="peopleTab='teachers'">معلم‌ها</button>
+      </div>
+      <section *ngIf="section==='people' && peopleTab==='students'" class="stack">
         <div class="section-head"><div><h2>دانش‌آموزان</h2><p>جستجو و فیلتر کلاس؛ پرونده کامل هر دانش‌آموز در همین بخش باز می‌شود.</p></div>
         <button *ngIf="selectedStudent" class="btn btn-ghost btn-small" (click)="closeStudent()">بازگشت به فهرست دانش‌آموزان</button></div>
         <ng-container *ngIf="!selectedStudent">
@@ -250,8 +254,7 @@
         </ng-container>
       </section>
 
-      <!-- TEACHERS -->
-      <section *ngIf="section==='teachers'" class="stack">
+      <section *ngIf="section==='people' && peopleTab==='teachers'" class="stack">
         <div class="section-head"><div><h2>معلم‌ها</h2><p>کلاس‌های هر معلم، وضعیت امروز کلاس، میانگین و تکلیف‌ها.</p></div></div>
         <div class="kpi-grid small">
           <article class="kpi"><span>همه معلم‌ها</span><strong>{{fa(data.counts.teachers)}}</strong></article>
@@ -287,8 +290,14 @@
         <div *ngIf="!teachers.length" class="panel empty">معلمی با این فیلتر پیدا نشد.</div>
       </section>
 
-      <!-- NEWS -->
-      <section *ngIf="section==='news'" class="stack">
+      <!-- COMMUNICATION -->
+      <div *ngIf="section==='communication'" class="segmented" role="tablist" aria-label="ارتباط و گزارش">
+        <button type="button" [class.active]="commTab==='tickets'" (click)="commTab='tickets'">تیکت‌ها</button>
+        <button type="button" [class.active]="commTab==='news'" (click)="commTab='news'">اطلاعیه‌ها</button>
+        <button type="button" [class.active]="commTab==='reports'" (click)="commTab='reports'">گزارش و هشدار</button>
+        <button type="button" [class.active]="commTab==='calendar'" (click)="commTab='calendar'">تقویم و برنامه</button>
+      </div>
+      <section *ngIf="section==='communication' && commTab==='news'" class="stack">
         <div class="section-head"><div><h2>اطلاعیه‌ها</h2><p>ارسال هدفمند و مدیریت اطلاعیه‌های مدرسه.</p></div></div>
         <form class="panel form-grid" (ngSubmit)="submitAnnouncement()">
           <h2>اطلاعیه تازه</h2>
@@ -306,11 +315,9 @@
         </article>
       </section>
 
-      <!-- TICKETS -->
-      <section *ngIf="section==='tickets'" class="stack"><app-tickets></app-tickets></section>
+      <section *ngIf="section==='communication' && commTab==='tickets'" class="stack"><app-tickets></app-tickets></section>
 
-      <!-- REPORTS -->
-      <section *ngIf="section==='reports'" class="stack printable">
+      <section *ngIf="section==='communication' && commTab==='reports'" class="stack printable">
         <div class="section-head"><div><h2>گزارش و هشدار</h2><p>هشدارها و وضعیت کلی مدرسه در یک نگاه.</p></div></div>
         <article class="panel report-summary">
           <h2>خلاصه وضعیت مدرسه</h2><p>{{todayLabel}} · حضور امروز {{fa(data.today.rate)}}٪ · میانگین نمره {{faScore(schoolAverage)}} · {{fa(atRisk.length)}} دانش‌آموز نیازمند پیگیری</p>
@@ -338,8 +345,7 @@
         </div>
       </section>
 
-      <!-- CALENDAR -->
-      <section *ngIf="section==='calendar'" class="stack">
+      <section *ngIf="section==='communication' && commTab==='calendar'" class="stack">
         <div class="section-head"><div><h2>تقویم و برنامه</h2><p>اطلاعیه‌ها و برنامه هفتگی کلاس‌ها.</p></div></div>
         <article class="panel"><div class="panel-head"><div><h2>رویدادهای پیش‌رو</h2><p>بر اساس داده واقعی سامانه</p></div></div>
           <div *ngFor="let item of upcoming" class="event-row"><span class="date-badge">{{shortDate(item.date)}}</span><span><strong>{{item.title}}</strong><small>{{item.detail}} · {{jalali(item.date)}} · {{relative(item.date)}}</small></span></div>

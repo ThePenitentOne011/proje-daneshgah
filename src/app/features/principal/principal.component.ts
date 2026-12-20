@@ -26,12 +26,9 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   private api=inject(ApiService); private auth=inject(AuthService); private toast=inject(ToastService);
   readonly sections:ShellSection[]=[
     {id:'overview',label:'نمای کلی'},{id:'attendance',label:'حضور و نمره'},
-{id:'students',label:'دانش‌آموزان'},
-    {id:'teachers',label:'معلم‌ها'},
-{id:'news',label:'اطلاعیه‌ها'},{id:'tickets',label:'تیکت‌ها'},
-    {id:'reports',label:'گزارش و هشدار'},{id:'calendar',label:'تقویم و برنامه'},
+    {id:'people',label:'دانش‌آموز و معلم'},{id:'communication',label:'ارتباط و گزارش'},
   ];
-  section='overview'; classTab='attendance'; loading=true; saving=false; error='';
+  section='overview'; classTab='attendance'; peopleTab='students'; commTab='tickets'; loading=true; saving=false; error='';
   data:PrincipalDashboard|null=null; selectedStudent:StudentRow|null=null;
   attendanceDate=todayIso(); attendanceClass:number|null=null; attendanceSearch='';
   gradeSubject:number|null=null; gradeStudentId:number|null=null; gradeSubjectId:number|null=null; gradeScore:number|null=null;
@@ -184,9 +181,9 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       next:data=>{this.data=data;this.loading=false;if(announce)this.toast.success('اطلاعات پنل تازه شد.')},
       error:e=>{this.loading=false;this.error=errorMessage(e,'بارگذاری پنل مدیر انجام نشد.')}});
   }
-  go(section:string){if(section==='students')this.selectedStudent=null;if(section==='grades'){this.classTab='grades';section='attendance'}else if(section==='attendance'){this.classTab='attendance'}this.section=section;window.scrollTo({top:0,behavior:'smooth'})}
+  go(section:string){if(section==='students'){this.peopleTab='students';section='people'}else if(section==='teachers'){this.peopleTab='teachers';section='people'}else if(section==='news'||section==='tickets'||section==='reports'||section==='calendar'){this.commTab=section;section='communication'}if(section==='people'&&this.peopleTab==='students')this.selectedStudent=null;if(section==='grades'){this.classTab='grades';section='attendance'}else if(section==='attendance'){this.classTab='attendance'}this.section=section;window.scrollTo({top:0,behavior:'smooth'})}
   openClass(classId:number){this.peopleClass=classId;this.go('students')}
-  openStudent(id:number){this.selectedStudent=this.data?.students.find(s=>s.userId===id)??null;if(this.selectedStudent){this.section='students';window.scrollTo({top:0,behavior:'smooth'})}}
+  openStudent(id:number){this.selectedStudent=this.data?.students.find(s=>s.userId===id)??null;if(this.selectedStudent){this.peopleTab='students';this.section='people';window.scrollTo({top:0,behavior:'smooth'})}}
   closeStudent(){this.selectedStudent=null;window.scrollTo({top:0,behavior:'smooth'})}
   studentStats(id:number):StudentStat{
     const attendance=(this.data?.attendance??[]).filter(a=>a.studentId===id);
@@ -241,12 +238,12 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
   fa(v:number|string){return faNum(v)} faScore(v:number){return faScore(v)}
   faPrecise(v:number){return faNum(v.toFixed(2)).replace('.', '٫')}
+  // متوسطه اول: نمره هر نوبت میانگین مستمر و پایانی است؛ نمره سالانه=(نوبت اول+۲×نوبت دوم)/۳.
   readonly gradeKinds:{term:string;label:string;weight:number}[]=[
-    {term:'مستمر نیمسال اول',label:'مستمر ۱',weight:0.1},
-    {term:'امتحان نیمسال اول',label:'امتحان نیمسال ۱',weight:0.3},
-    {term:'تست‌ها',label:'تست‌ها',weight:0.1},
-    {term:'مستمر نیمسال دوم',label:'مستمر ۲',weight:0.1},
-    {term:'امتحان نیمسال دوم',label:'امتحان نیمسال ۲',weight:0.4},
+    {term:'مستمر نیمسال اول',label:'مستمر نوبت اول',weight:1/6},
+    {term:'امتحان نیمسال اول',label:'پایانی نوبت اول',weight:1/6},
+    {term:'مستمر نیمسال دوم',label:'مستمر نوبت دوم',weight:1/3},
+    {term:'امتحان نیمسال دوم',label:'پایانی نوبت دوم',weight:1/3},
   ];
   subjectFinal(studentId:number,subjectId:number):number|null{
     const rows=(this.data?.grades??[]).filter(g=>g.studentId===studentId&&g.subjectId===subjectId);
