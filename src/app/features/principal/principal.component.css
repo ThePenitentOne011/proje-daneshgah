@@ -272,3 +272,25 @@
  .teacher-stat{min-height:4.9rem;padding:.55rem .2rem}
  .teacher-stat small{font-size:.72rem}
 }
+
+/* Attendance chart alignment: axis lives inside the chart frame, never absolute */
+.chart-panel{padding-inline-start:1.35rem}
+.chart-head{align-items:flex-start}
+.chart-head>div{min-width:0;flex:1}
+.chart-head p{margin-top:.25rem;line-height:1.9}
+.chart-average{flex:none;white-space:nowrap;background:#f4edda;border-radius:999px;padding:.35rem .8rem;font-size:.9rem}
+.chart-frame{direction:ltr;display:grid;grid-template-columns:2.7rem minmax(0,1fr);gap:.45rem;align-items:stretch}
+.chart-axis{position:static;height:210px;box-sizing:border-box;padding:1.45rem 0 1.65rem;display:flex;flex-direction:column;justify-content:space-between;text-align:left;line-height:1}
+.column-chart{direction:rtl;height:210px;padding-top:0;box-sizing:border-box}
+.column-wrap{display:grid;grid-template-rows:1.25rem minmax(0,1fr) 1.25rem;gap:.2rem;height:100%}
+.column-wrap span{align-self:end;text-align:center;line-height:1.2;white-space:nowrap}
+.column-wrap i{align-self:end;justify-self:center}
+.column-wrap small{align-self:center;text-align:center;line-height:1.2}
+@media(max-width:640px){
+ .chart-panel{padding-inline-start:1rem}
+ .chart-head{flex-wrap:wrap}
+ .chart-frame{grid-template-columns:2.35rem minmax(0,1fr);gap:.3rem}
+ .chart-axis,.column-chart{height:165px}
+ .chart-axis{padding:.15rem 0 1.65rem;font-size:.68rem}
+ .column-wrap{grid-template-rows:.35rem minmax(0,1fr) 1.25rem}
+}

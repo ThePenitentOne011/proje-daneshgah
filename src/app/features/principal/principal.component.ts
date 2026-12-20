@@ -62,6 +62,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     const attended=rows.filter(a=>a.status==='present'||a.status==='late').length;
     return Math.round(attended/(this.data.students.length*days.length)*100);
   }
+  get attendanceRate14(){const days=this.attendanceTrend;return days.length?Math.round(days.reduce((sum,day)=>sum+day.rate,0)/days.length):0}
   get attendanceTrend(){return this.trend(14)}
   get attendanceTrend30(){return this.trend(30)}
   get subjectStats(){

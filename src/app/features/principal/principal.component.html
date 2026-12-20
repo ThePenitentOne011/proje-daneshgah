@@ -25,12 +25,12 @@
 
         <div class="grid-2">
           <article class="panel chart-panel">
-            <div class="panel-head"><div><h2>روند حضور ۱۴ روز مدرسه اخیر</h2><p>درصد حاضر و با تأخیر از کل دانش‌آموزان؛ محور نمودار از ۷۰ تا ۱۰۰٪ است و ستون طلایی آخرین روز مدرسه است.</p></div><b>{{ fa(attendanceRate30) }}٪ میانگین ۳۰ روز مدرسه</b></div>
-            <div class="chart-axis" aria-hidden="true"><span>۱۰۰٪</span><span>۸۵٪</span><span>۷۰٪</span></div><div class="column-chart" role="img" aria-label="نمودار روند حضور ۱۴ روز مدرسه اخیر">
+            <div class="panel-head chart-head"><div><h2>روند حضور ۱۴ روز مدرسه اخیر</h2><p>حاضر و با تأخیر؛ ستون طلایی آخرین روز مدرسه است.</p></div><b class="chart-average">میانگین ۱۴ روز: {{ fa(attendanceRate14) }}٪</b></div>
+            <div class="chart-frame"><div class="chart-axis" aria-hidden="true"><span>۱۰۰٪</span><span>۸۵٪</span><span>۷۰٪</span></div><div class="column-chart" role="img" aria-label="نمودار روند حضور ۱۴ روز مدرسه اخیر">
               <div *ngFor="let day of attendanceTrend" class="column-wrap" [title]="shortDate(day.date)+' · '+fa(day.rate)+'٪'">
                 <span>{{ fa(day.rate) }}٪</span><i [class.latest]="day.isLatest" [style.height.%]="day.height"></i><small>{{ day.label }}</small>
               </div>
-            </div>
+            </div></div>
           </article>
           <article class="panel">
             <div class="panel-head"><div><h2>هشدارهای پیگیری</h2><p>{{ fa(atRisk.length) }} دانش‌آموز نیازمند پیگیری؛ ۵ نفر اول بر اساس اولویت</p></div><button class="link-btn" (click)="go('reports')">همه هشدارها</button></div>
@@ -97,8 +97,8 @@
           <article class="kpi"><span>ثبت‌نشده</span><strong>{{fa(attendanceSummary.unrecorded)}}</strong></article>
         </div>
         <article class="panel chart-panel">
-          <div class="panel-head"><div><h2>روند ۳۰ روز مدرسه اخیر</h2><p>درصد حاضر و با تأخیر برای {{ attendanceClass===null ? 'همه کلاس‌ها' : 'کلاس انتخاب‌شده' }}؛ جمعه‌ها حذف شده‌اند، محور از ۷۰ تا ۱۰۰٪ است و سابقه ۶۰ روز مدرسه در پرونده هر دانش‌آموز است.</p></div></div>
-          <div class="chart-axis" aria-hidden="true"><span>۱۰۰٪</span><span>۸۵٪</span><span>۷۰٪</span></div><div class="column-chart dense" role="img" aria-label="نمودار روند حضور ۳۰ روز مدرسه اخیر"><div *ngFor="let day of attendanceTrend30" class="column-wrap" [title]="shortDate(day.date)+' · '+fa(day.rate)+'٪'"><span>{{fa(day.rate)}}٪</span><i [class.latest]="day.isLatest" [style.height.%]="day.height"></i><small>{{day.label}}</small></div></div>
+          <div class="panel-head chart-head"><div><h2>روند ۳۰ روز مدرسه اخیر</h2><p>حاضر و با تأخیر برای {{ attendanceClass===null ? 'همه کلاس‌ها' : 'کلاس انتخاب‌شده' }}؛ جمعه‌ها حذف شده‌اند.</p></div></div>
+          <div class="chart-frame"><div class="chart-axis" aria-hidden="true"><span>۱۰۰٪</span><span>۸۵٪</span><span>۷۰٪</span></div><div class="column-chart dense" role="img" aria-label="نمودار روند حضور ۳۰ روز مدرسه اخیر"><div *ngFor="let day of attendanceTrend30" class="column-wrap" [title]="shortDate(day.date)+' · '+fa(day.rate)+'٪'"><span>{{fa(day.rate)}}٪</span><i [class.latest]="day.isLatest" [style.height.%]="day.height"></i><small>{{day.label}}</small></div></div></div>
         </article>
         <div class="table-wrap panel"><table>
           <thead><tr>
