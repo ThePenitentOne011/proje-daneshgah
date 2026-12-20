@@ -89,6 +89,34 @@
           <article class="kpi"><span>با تأخیر</span><strong>{{fa(attendanceSummary.late)}}</strong></article>
           <article class="kpi"><span>ثبت‌نشده</span><strong>{{fa(attendanceSummary.unrecorded)}}</strong></article>
         </div>
+        <article class="panel chart-panel annual-attendance" *ngIf="annualAttendance as annual">
+          <div class="panel-head chart-head"><div><h2>خلاصه حضور سال تحصیلی {{annual.title}}</h2>
+            <p *ngIf="annual.days">برای {{annual.scope}} · داده ثبت‌شده از {{annual.period}} · {{fa(annual.days)}} روز مدرسه. ماه‌های آینده یا ثبت‌نشده ساخته نشده‌اند.</p>
+            <p *ngIf="!annual.days">برای {{annual.scope}} هنوز حضور ثبت‌شده‌ای در سال تحصیلی جاری وجود ندارد.</p></div>
+            <b class="chart-average" *ngIf="annual.days">حاضر و با تأخیر: {{faScore(annual.rate)}}٪</b></div>
+          <ng-container *ngIf="annual.days">
+            <div class="annual-stats">
+              <div><span>روز مدرسه ثبت‌شده</span><strong>{{fa(annual.days)}}</strong><small>{{fa(annual.total)}} رکورد</small></div>
+              <div><span>حاضر</span><strong>{{fa(annual.present)}}</strong><small>{{faScore(annual.presentPct)}}٪</small></div>
+              <div><span>با تأخیر</span><strong>{{fa(annual.late)}}</strong><small>{{faScore(annual.latePct)}}٪</small></div>
+              <div><span>غایب</span><strong>{{fa(annual.absent)}}</strong><small>{{faScore(annual.absentPct)}}٪</small></div>
+            </div>
+            <h3 class="annual-subtitle">روند ماهانه شمسی</h3>
+            <div class="chart-frame"><div class="chart-axis" aria-hidden="true"><span>۱۰۰٪</span><span>۸۵٪</span><span>۷۰٪</span></div>
+              <div class="column-chart annual-chart" role="img" aria-label="نمودار روند ماهانه حضور سال تحصیلی">
+                <div *ngFor="let month of annual.months" class="column-wrap" [title]="month.label+' '+fa(month.year)+' · '+fa(month.days)+' روز مدرسه · حاضر و با تأخیر '+faScore(month.rate)+'٪'">
+                  <span>{{faScore(month.rate)}}٪</span><i [class.latest]="month.key===annual.months[annual.months.length-1].key" [style.height.%]="month.height"></i><small>{{month.label}}</small>
+                </div>
+              </div>
+            </div>
+            <div class="annual-insights">
+              <div *ngIf="annual.bestMonth"><span>بهترین ماه</span><strong>{{annual.bestMonth.label}} · {{faScore(annual.bestMonth.rate)}}٪</strong><small>{{fa(annual.bestMonth.days)}} روز مدرسه</small></div>
+              <div *ngIf="annual.worstMonth"><span>ضعیف‌ترین ماه</span><strong>{{annual.worstMonth.label}} · {{faScore(annual.worstMonth.rate)}}٪</strong><small>{{fa(annual.worstMonth.days)}} روز مدرسه</small></div>
+              <div *ngIf="annual.bestClass"><span>بهترین کلاس سال</span><strong>{{annual.bestClass.name}} · {{faScore(annual.bestClass.rate)}}٪</strong><small>{{fa(annual.bestClass.days)}} روز مدرسه</small></div>
+              <div *ngIf="annual.worstClass"><span>ضعیف‌ترین کلاس سال</span><strong>{{annual.worstClass.name}} · {{faScore(annual.worstClass.rate)}}٪</strong><small>{{fa(annual.worstClass.days)}} روز مدرسه</small></div>
+            </div>
+          </ng-container>
+        </article>
         <article class="panel chart-panel">
           <div class="panel-head chart-head"><div><h2>روند ۳۰ روز مدرسه اخیر</h2><p>حاضر و با تأخیر برای {{ attendanceClass===null ? 'همه کلاس‌ها' : 'کلاس انتخاب‌شده' }}؛ جمعه‌ها حذف شده‌اند.</p></div></div>
           <div class="chart-frame"><div class="chart-axis" aria-hidden="true"><span>۱۰۰٪</span><span>۸۵٪</span><span>۷۰٪</span></div><div class="column-chart dense" role="img" aria-label="نمودار روند حضور ۳۰ روز مدرسه اخیر"><div *ngFor="let day of attendanceTrend30" class="column-wrap" [title]="shortDate(day.date)+' · '+fa(day.rate)+'٪'"><span>{{fa(day.rate)}}٪</span><i [class.latest]="day.isLatest" [style.height.%]="day.height"></i><small>{{day.label}}</small></div></div></div>

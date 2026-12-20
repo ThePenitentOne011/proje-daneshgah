@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { bodyOf, fail, isIsoDate, isoDaysFromToday, methodGuard, requireAuth, send, todayIso } from './_lib/http';
+import { bodyOf, fail, isIsoDate, methodGuard, requireAuth, send, todayIso } from './_lib/http';
 import type { BackupData } from './_lib/types';
 import { getStore } from './_lib/store';
 
@@ -41,6 +41,29 @@ function validateBackup(value:unknown): BackupData | null {
   return b;
 }
 
+function jalaliParts(iso: string) {
+  const parts = new Intl.DateTimeFormat('en-u-ca-persian', {
+    timeZone: 'UTC', year: 'numeric', month: 'numeric', day: 'numeric',
+  }).formatToParts(new Date(`${iso}T12:00:00Z`));
+  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  return { year: value('year'), month: value('month'), day: value('day') };
+}
+
+function schoolYearStartIso(today: string) {
+  const current = jalaliParts(today);
+  const startYear = current.month >= 7 ? current.year : current.year - 1;
+  // 1 Mehr falls in September of startYear + 621; scan that window instead of
+  // assuming a fixed Gregorian date (leap years move it by a day).
+  const cursor = new Date(Date.UTC(startYear + 621, 8, 1));
+  for (let i = 0; i < 45; i += 1) {
+    const iso = cursor.toISOString().slice(0, 10);
+    const jalali = jalaliParts(iso);
+    if (jalali.year === startYear && jalali.month === 7 && jalali.day === 1) return iso;
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return today;
+}
+
 // Principal command center aggregate. Kept inside the existing /api/stats
 // function so the project stays within Vercel Hobby's 12-function limit.
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -69,7 +92,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       store.directory(), store.allGrades(), store.allAnnouncements(), store.calendarEvents(), store.auditLog(300),
     ]);
   const today = todayIso();
-  const from = isoDaysFromToday(-89);
+  const from = schoolYearStartIso(today);
   const attendance = await store.attendance(students.map((s) => s.userId), from, today);
   const homework = await store.homework(classes.map((row) => row.id));
   const schoolDates = [...new Set(attendance.map((row) => row.date))].sort();

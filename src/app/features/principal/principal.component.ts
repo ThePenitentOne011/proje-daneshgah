@@ -65,6 +65,48 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   get attendanceRate14(){const days=this.attendanceTrend;return days.length?Math.round(days.reduce((sum,day)=>sum+day.rate,0)/days.length):0}
   get attendanceTrend(){return this.trend(14)}
   get attendanceTrend30(){return this.trend(30)}
+  get annualAttendance(){
+    if(!this.data)return null;
+    const now=isoToJalali(todayIso());
+    const startYear=now.jm>=7?now.jy:now.jy-1;
+    const start=jalaliToIso(startYear,7,1), end=todayIso();
+    const monthNames=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+    const scoped=this.data.students.filter(st=>this.attendanceClass===null||st.classId===this.attendanceClass);
+    const scopedIds=new Set(scoped.map(st=>st.userId));
+    const rows=this.data.attendance.filter(a=>scopedIds.has(a.studentId)&&a.date>=start&&a.date<=end&&!isFridayIso(a.date));
+    const dates=[...new Set(rows.map(a=>a.date))].sort();
+    const count=(list:typeof rows,status:string)=>list.filter(a=>a.status===status).length;
+    const summarize=(list:typeof rows)=>{
+      const present=count(list,'present'),late=count(list,'late'),absent=count(list,'absent'),total=list.length;
+      const pct=(value:number)=>total?value/total*100:0;
+      return {present,late,absent,total,presentPct:pct(present),latePct:pct(late),absentPct:pct(absent),rate:pct(present+late)};
+    };
+    const monthMap=new Map<string,{key:string;label:string;year:number;month:number;dates:Set<string>;rows:typeof rows}>();
+    for(const row of rows){
+      const j=isoToJalali(row.date),key=`${j.jy}-${j.jm}`;
+      if(!monthMap.has(key))monthMap.set(key,{key,label:monthNames[j.jm-1],year:j.jy,month:j.jm,dates:new Set(),rows:[]});
+      const month=monthMap.get(key)!;month.dates.add(row.date);month.rows.push(row);
+    }
+    const months=[...monthMap.values()].sort((a,b)=>a.year-b.year||((a.month+5)%12)-((b.month+5)%12)).map(month=>{
+      const summary=summarize(month.rows);
+      return {...month,days:month.dates.size,...summary,height:Math.max(6,Math.min(100,(summary.rate-70)/30*100))};
+    });
+    const classRows=this.data.classes.map(schoolClass=>{
+      const ids=new Set(this.data!.students.filter(st=>st.classId===schoolClass.id).map(st=>st.userId));
+      const classAttendance=this.data!.attendance.filter(a=>ids.has(a.studentId)&&a.date>=start&&a.date<=end&&!isFridayIso(a.date));
+      return {classId:schoolClass.id,name:schoolClass.name,days:new Set(classAttendance.map(a=>a.date)).size,...summarize(classAttendance)};
+    }).filter(row=>row.total>0);
+    const byRate=[...months].sort((a,b)=>b.rate-a.rate||b.days-a.days);
+    const classByRate=[...classRows].sort((a,b)=>b.rate-a.rate||b.days-a.days);
+    return {
+      ...summarize(rows),days:dates.length,months,classRows,
+      title:`${this.fa(startYear)}–${this.fa(startYear+1)}`,
+      scope:this.attendanceClass===null?'همه کلاس‌ها':this.data.classes.find(c=>c.id===this.attendanceClass)?.name??'کلاس انتخاب‌شده',
+      period:dates.length?`${this.shortDate(dates[0])} ${this.fa(isoToJalali(dates[0]).jy)} تا ${this.shortDate(dates[dates.length-1])} ${this.fa(isoToJalali(dates[dates.length-1]).jy)}`:'',
+      bestMonth:byRate[0]??null,worstMonth:months.length>1?byRate[byRate.length-1]:null,
+      bestClass:classByRate[0]??null,worstClass:classRows.length>1?classByRate[classByRate.length-1]:null,
+    };
+  }
   get subjectStats(){
     if(!this.data)return[];
     return this.data.subjects.map(subject=>{

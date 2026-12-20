@@ -1827,3 +1827,15 @@ h1,h2,h3{scroll-margin-top:5.75rem}
   .comm-news .section-head .btn{width:100%}
   .comm-news .form-grid,.comm-news .toolbar{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Whole school-year attendance summary */
+.annual-stats,.annual-insights{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;margin:1rem 0}
+.annual-stats>div,.annual-insights>div{min-height:6.2rem;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:.3rem;padding:.8rem .55rem;border-radius:18px;background:#f8f3e6;text-align:center}
+.annual-stats span,.annual-insights span{color:var(--muted);font-size:.82rem;font-weight:800;line-height:1.5}
+.annual-stats strong{font-size:1.65rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.annual-insights strong{font-size:1rem;line-height:1.6}
+.annual-stats small,.annual-insights small{color:var(--muted);font-weight:700}
+.annual-subtitle{margin:1.2rem 0 .4rem;font-size:1rem}
+.annual-chart .column-wrap{min-width:3.2rem}
+@media(max-width:760px){.annual-stats,.annual-insights{grid-template-columns:repeat(2,minmax(0,1fr))}.annual-chart .column-wrap{min-width:2.6rem}.annual-chart .column-wrap span{display:block;font-size:.68rem}}
+@media(max-width:420px){.annual-stats>div,.annual-insights>div{min-height:5.6rem;padding:.65rem .35rem}.annual-stats strong{font-size:1.35rem}.annual-insights strong{font-size:.9rem}}
