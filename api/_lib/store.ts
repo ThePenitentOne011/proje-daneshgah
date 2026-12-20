@@ -19,6 +19,7 @@ import type {
   TicketRow,
   User,
 } from './types';
+import { displayLabel, sanitizePersonNames } from './types';
 
 export interface Store {
   userByUsername(username: string): Promise<User | null>;
@@ -84,6 +85,23 @@ function dateOnly(value: unknown): string {
   return String(value).slice(0, 10);
 }
 
+function sanitizeBackup(data: BackupData): BackupData {
+  const users = data.users.map((u) => ({ ...u, name: displayLabel(u) }));
+  const byId = new Map(data.users.map((u) => [u.id, u]));
+  return {
+    ...data,
+    users,
+    subjects: data.subjects.map((subject) => {
+      const teacher = subject.teacherId ? byId.get(subject.teacherId) : undefined;
+      return { ...subject, teacherName: teacher ? displayLabel(teacher) : subject.teacherUsername ? displayLabel({ role: 'teacher', username: subject.teacherUsername, name: subject.teacherName }) : null };
+    }),
+    auditLog: data.auditLog.map((row) => {
+      const actor = row.actorId ? byId.get(row.actorId) : undefined;
+      return { ...row, actorName: actor ? displayLabel(actor) : row.actorRole ? displayLabel({ role: row.actorRole, name: row.actorName }) : 'سامانه', details: sanitizePersonNames(row.details, data.users) };
+    }),
+  };
+}
+
 class MemoryStore implements Store {
   private db = getDemoDb();
 
@@ -104,7 +122,7 @@ class MemoryStore implements Store {
   }
 
   async subjects(): Promise<SubjectRow[]> {
-    return [...this.db.subjects];
+    return this.db.subjects.map((subject) => ({ ...subject, teacherName: subject.teacherUsername ? displayLabel({ role: 'teacher', username: subject.teacherUsername, name: subject.teacherName }) : null }));
   }
 
   async teacherClassIds(teacherId: number): Promise<number[]> {
@@ -119,21 +137,27 @@ class MemoryStore implements Store {
       .map((row) => row.subjectId);
   }
 
+  private studentLabel(student: StudentRow): StudentRow {
+    const user = this.db.users.find((u) => u.id === student.userId);
+    return { ...student, name: displayLabel(user ?? { role: 'student', name: student.name }) };
+  }
+
   async students(classId?: number): Promise<StudentRow[]> {
     return this.db.students.filter(
       (student) => classId === undefined || student.classId === classId,
-    );
+    ).map((student) => this.studentLabel(student));
   }
 
   async studentById(studentId: number): Promise<StudentRow | null> {
-    return this.db.students.find((student) => student.userId === studentId) ?? null;
+    const student = this.db.students.find((row) => row.userId === studentId);
+    return student ? this.studentLabel(student) : null;
   }
 
   async parentChildren(parentId: number): Promise<StudentRow[]> {
     const ids = this.db.parentStudents
       .filter((row) => row.parentId === parentId)
       .map((row) => row.studentId);
-    return this.db.students.filter((student) => ids.includes(student.userId));
+    return this.db.students.filter((student) => ids.includes(student.userId)).map((student) => this.studentLabel(student));
   }
 
   async canAccessStudent(
@@ -256,13 +280,13 @@ class MemoryStore implements Store {
       const subjectIds = this.db.teacherSubjects.filter((r) => r.teacherId === user.id).map((r) => r.subjectId);
       const childIds = this.db.parentStudents.filter((r) => r.parentId === user.id).map((r) => r.studentId);
       return {
-        id: user.id, role: user.role, name: user.name, username: user.username, phone: user.phone,
+        id: user.id, role: user.role, name: displayLabel(user), username: user.username, phone: user.phone,
         classIds,
         classNames: classIds.map((id) => this.db.classes.find((c) => c.id === id)?.name ?? ''),
         subjectIds,
         subjectNames: subjectIds.map((id) => this.db.subjects.find((x) => x.id === id)?.name ?? ''),
         childIds,
-        childNames: childIds.map((id) => this.db.students.find((st) => st.userId === id)?.name ?? ''),
+        childNames: childIds.map((id) => { const child = this.db.users.find((u) => u.id === id); return child ? displayLabel(child) : ''; }),
       };
     });
   }
@@ -291,22 +315,28 @@ class MemoryStore implements Store {
     this.db.calendarEvents=this.db.calendarEvents.filter(e=>e.id!==id); const deleted=this.db.calendarEvents.length<before;
     if(deleted) await this.recordAudit(actorId,'calendar.delete','calendar_event',id,`رویداد «${row?.title??id}» حذف شد`); return deleted;
   }
-  async auditLog(limit=200): Promise<AuditRow[]> { return [...this.db.auditLog].sort((a,b)=>b.id-a.id).slice(0,limit); }
+  async auditLog(limit=200): Promise<AuditRow[]> {
+    return [...this.db.auditLog].sort((a,b)=>b.id-a.id).slice(0,limit).map((row) => {
+      const actor = row.actorId ? this.db.users.find((u) => u.id === row.actorId) : undefined;
+      return { ...row, actorName: actor ? displayLabel(actor) : row.actorRole ? displayLabel({ role: row.actorRole, name: row.actorName }) : 'سامانه', details: sanitizePersonNames(row.details, this.db.users) };
+    });
+  }
   async recordAudit(actorId:number|null, action:string, entity:string, entityId:string|number|null, details:string): Promise<void> {
     const actor=actorId?this.db.users.find(u=>u.id===actorId):null;
-    this.db.auditLog.push({id:this.db.nextAuditId++,actorId,actorName:actor?.name??'سامانه',actorRole:actor?.role??null,action,entity,entityId:entityId===null?null:String(entityId),details,createdAt:new Date().toISOString()});
+    this.db.auditLog.push({id:this.db.nextAuditId++,actorId,actorName:actor?displayLabel(actor):'سامانه',actorRole:actor?.role??null,action,entity,entityId:entityId===null?null:String(entityId),details:sanitizePersonNames(details,this.db.users),createdAt:new Date().toISOString()});
   }
   async exportBackup(): Promise<BackupData> {
-    return {version:1,exportedAt:new Date().toISOString(),
+    return sanitizeBackup({version:1,exportedAt:new Date().toISOString(),
       users:this.db.users.map(({passwordHash:_ignored,...u})=>u),classes:[...this.db.classes],subjects:[...this.db.subjects],
       students:this.db.students.map(s=>({userId:s.userId,classId:s.classId,studentCode:s.studentCode})),
       teacherClasses:[...this.db.teacherClasses],teacherSubjects:[...this.db.teacherSubjects],parentStudents:[...this.db.parentStudents],attendance:[...this.db.attendance],
       grades:this.db.grades.map(g=>({id:g.id,studentId:g.studentId,subjectId:g.subjectId,score:g.score,term:g.term,recordedBy:null,recordedAt:g.recordedAt})),
       homework:this.db.homework.map(h=>({id:h.id,classId:h.classId,subjectId:h.subjectId,title:h.title,dueDate:h.dueDate})),
       announcements:[...this.db.announcements],calendarEvents:[...this.db.calendarEvents],
-      tickets:JSON.parse(JSON.stringify(this.db.tickets)),auditLog:[...this.db.auditLog]};
+      tickets:JSON.parse(JSON.stringify(this.db.tickets)),auditLog:[...this.db.auditLog]});
   }
-  async restoreBackup(data:BackupData, actorId:number): Promise<Record<string,number>> {
+  async restoreBackup(input:BackupData, actorId:number): Promise<Record<string,number>> {
+    const data=sanitizeBackup(input);
     const counts:Record<string,number>={};
     const upsert=<T,>(rows:T[], incoming:T[], key:(r:T)=>string)=>{const map=new Map(rows.map(r=>[key(r),r])); for(const row of incoming)map.set(key(row),row); return [...map.values()];};
     const oldUsers=new Map(this.db.users.map(u=>[u.id,u]));
@@ -317,7 +347,7 @@ class MemoryStore implements Store {
     this.db.students=upsert(this.db.students,data.students.map(s=>({...s,name:userName(s.userId),className:className(s.classId)})),s=>String(s.userId)); counts.students=data.students.length;
     this.db.teacherClasses=upsert(this.db.teacherClasses,data.teacherClasses,r=>`${r.teacherId}:${r.classId}`); counts.teacherClasses=data.teacherClasses.length;
     if(data.teacherSubjects?.length){this.db.teacherSubjects=data.teacherSubjects.map(r=>({...r}));counts.teacherSubjects=data.teacherSubjects.length;}
-    for(const subject of this.db.subjects){const link=this.db.teacherSubjects.find(r=>r.subjectId===subject.id);const teacher=link?this.db.users.find(u=>u.id===link.teacherId):null;subject.teacherId=teacher?.id??null;subject.teacherName=teacher?.name??null;subject.teacherUsername=teacher?.username??null;}
+    for(const subject of this.db.subjects){const link=this.db.teacherSubjects.find(r=>r.subjectId===subject.id);const teacher=link?this.db.users.find(u=>u.id===link.teacherId):null;subject.teacherId=teacher?.id??null;subject.teacherName=teacher?displayLabel(teacher):null;subject.teacherUsername=teacher?.username??null;}
     this.db.parentStudents=upsert(this.db.parentStudents,data.parentStudents,r=>`${r.parentId}:${r.studentId}`); counts.parentStudents=data.parentStudents.length;
     this.db.attendance=upsert(this.db.attendance,data.attendance,r=>`${r.studentId}:${r.date}`); counts.attendance=data.attendance.length;
     this.db.grades=upsert(this.db.grades,data.grades.map(g=>({...g,subjectName:this.db.subjects.find(s=>s.id===g.subjectId)?.name??''})),g=>String(g.id)); counts.grades=data.grades.length;
@@ -409,7 +439,7 @@ class NeonStore implements Store {
   private mapStudent(row: Record<string, unknown>): StudentRow {
     return {
       userId: Number(row.user_id),
-      name: String(row.name),
+      name: displayLabel({ role: 'student', name: String(row.name), username: (row.username as string | null) ?? null }),
       classId: Number(row.class_id),
       className: String(row.class_name),
       studentCode: String(row.student_code),
@@ -452,7 +482,7 @@ class NeonStore implements Store {
     return rows.map((row) => ({
       id: Number(row.id), name: String(row.name),
       teacherId: row.teacher_id === null ? null : Number(row.teacher_id),
-      teacherName: (row.teacher_name as string | null) ?? null,
+      teacherName: row.teacher_username ? displayLabel({ role: 'teacher', name: (row.teacher_name as string | null) ?? null, username: String(row.teacher_username) }) : null,
       teacherUsername: (row.teacher_username as string | null) ?? null,
     }));
   }
@@ -474,13 +504,13 @@ class NeonStore implements Store {
     const rows =
       classId === undefined
         ? await this.sql`
-            SELECT s.user_id, u.name, s.class_id, c.name AS class_name, s.student_code
+            SELECT s.user_id, u.name, u.username, s.class_id, c.name AS class_name, s.student_code
             FROM students s
             JOIN users u ON u.id = s.user_id
             JOIN classes c ON c.id = s.class_id
             ORDER BY s.class_id, s.user_id`
         : await this.sql`
-            SELECT s.user_id, u.name, s.class_id, c.name AS class_name, s.student_code
+            SELECT s.user_id, u.name, u.username, s.class_id, c.name AS class_name, s.student_code
             FROM students s
             JOIN users u ON u.id = s.user_id
             JOIN classes c ON c.id = s.class_id
@@ -491,7 +521,7 @@ class NeonStore implements Store {
 
   async studentById(studentId: number): Promise<StudentRow | null> {
     const rows = await this.sql`
-      SELECT s.user_id, u.name, s.class_id, c.name AS class_name, s.student_code
+      SELECT s.user_id, u.name, u.username, s.class_id, c.name AS class_name, s.student_code
       FROM students s
       JOIN users u ON u.id = s.user_id
       JOIN classes c ON c.id = s.class_id
@@ -501,7 +531,7 @@ class NeonStore implements Store {
 
   async parentChildren(parentId: number): Promise<StudentRow[]> {
     const rows = await this.sql`
-      SELECT s.user_id, u.name, s.class_id, c.name AS class_name, s.student_code
+      SELECT s.user_id, u.name, u.username, s.class_id, c.name AS class_name, s.student_code
       FROM parent_students ps
       JOIN students s ON s.user_id = ps.student_id
       JOIN users u ON u.id = s.user_id
@@ -741,15 +771,15 @@ class NeonStore implements Store {
     await this.ensureSchema();
     const tc = await this.sql`SELECT tc.teacher_id, tc.class_id, c.name AS class_name FROM teacher_classes tc JOIN classes c ON c.id=tc.class_id`;
     const ts = await this.sql`SELECT ts.teacher_id, ts.subject_id, s.name AS subject_name FROM teacher_subjects ts JOIN subjects s ON s.id=ts.subject_id`;
-    const ps = await this.sql`SELECT ps.parent_id, ps.student_id, u.name AS child_name FROM parent_students ps JOIN users u ON u.id=ps.student_id`;
+    const ps = await this.sql`SELECT ps.parent_id, ps.student_id, u.name AS child_name, u.username AS child_username FROM parent_students ps JOIN users u ON u.id=ps.student_id`;
     return users.map((u) => {
       const t = tc.filter((r) => Number(r.teacher_id) === Number(u.id));
       const sub = ts.filter((r) => Number(r.teacher_id) === Number(u.id));
       const ch = ps.filter((r) => Number(r.parent_id) === Number(u.id));
-      return { id:Number(u.id), role:u.role as Role, name:String(u.name), username:(u.username as string|null)??null, phone:(u.phone as string|null)??null,
+      return { id:Number(u.id), role:u.role as Role, name:displayLabel({role:u.role as Role,name:String(u.name),username:(u.username as string|null)??null,phone:(u.phone as string|null)??null}), username:(u.username as string|null)??null, phone:(u.phone as string|null)??null,
         classIds:t.map(r=>Number(r.class_id)), classNames:t.map(r=>String(r.class_name)),
         subjectIds:sub.map(r=>Number(r.subject_id)), subjectNames:sub.map(r=>String(r.subject_name)),
-        childIds:ch.map(r=>Number(r.student_id)), childNames:ch.map(r=>String(r.child_name)) };
+        childIds:ch.map(r=>Number(r.student_id)), childNames:ch.map(r=>displayLabel({role:'student',name:String(r.child_name),username:(r.child_username as string|null)??null})) };
     });
   }
   async allGrades(): Promise<GradeRow[]> {
@@ -818,6 +848,10 @@ private schemaReady: Promise<void> | null = null;
                    (SELECT password_hash FROM users WHERE username = 'moallem1')
             WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = ${teacher.username})`;
         }
+        await this.sql`UPDATE users SET name = CASE username
+          WHEN 'modir' THEN 'مدیر' WHEN 'moallem1' THEN 'معلم ۱' WHEN 'moallem2' THEN 'معلم ۲'
+          WHEN 'moallem3' THEN 'معلم ۳' WHEN 'moallem4' THEN 'معلم ۴' WHEN 'moallem5' THEN 'معلم ۵' ELSE name END
+          WHERE username IN ('modir','moallem1','moallem2','moallem3','moallem4','moallem5')`;
         const currentMapping = await this.sql`
           SELECT u.username, s.name AS subject FROM teacher_subjects ts
           JOIN users u ON u.id = ts.teacher_id JOIN subjects s ON s.id = ts.subject_id`;
@@ -1071,12 +1105,18 @@ private schemaReady: Promise<void> | null = null;
   }
   async auditLog(limit=200): Promise<AuditRow[]> {
     await this.ensureSchema();
-    const rows=await this.sql`SELECT a.*,u.name AS actor_name,u.role AS actor_role FROM audit_log a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT ${Math.min(Math.max(limit,1),500)}`;
-    return rows.map(r=>({id:Number(r.id),actorId:r.actor_id===null?null:Number(r.actor_id),actorName:String(r.actor_name??'سامانه'),actorRole:(r.actor_role as Role|null)??null,action:String(r.action),entity:String(r.entity),entityId:(r.entity_id as string|null)??null,details:String(r.details),createdAt:new Date(r.created_at as string).toISOString()}));
+    const [rows,users]=await Promise.all([
+      this.sql`SELECT a.*,u.name AS actor_name,u.role AS actor_role,u.username AS actor_username,u.phone AS actor_phone FROM audit_log a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT ${Math.min(Math.max(limit,1),500)}`,
+      this.sql`SELECT id,role,name,username,phone FROM users`,
+    ]);
+    const people=users.map(u=>({id:Number(u.id),role:u.role as Role,name:String(u.name),username:(u.username as string|null)??null,phone:(u.phone as string|null)??null}));
+    return rows.map(r=>({id:Number(r.id),actorId:r.actor_id===null?null:Number(r.actor_id),actorName:r.actor_role?displayLabel({role:r.actor_role as Role,name:String(r.actor_name??''),username:(r.actor_username as string|null)??null,phone:(r.actor_phone as string|null)??null}):'سامانه',actorRole:(r.actor_role as Role|null)??null,action:String(r.action),entity:String(r.entity),entityId:(r.entity_id as string|null)??null,details:sanitizePersonNames(String(r.details),people),createdAt:new Date(r.created_at as string).toISOString()}));
   }
   async recordAudit(actorId:number|null,action:string,entity:string,entityId:string|number|null,details:string): Promise<void> {
     await this.ensureSchema();
-    await this.sql`INSERT INTO audit_log(actor_id,action,entity,entity_id,details) VALUES(${actorId},${action},${entity},${entityId===null?null:String(entityId)},${details})`;
+    const users=await this.sql`SELECT id,role,name,username,phone FROM users`;
+    const safeDetails=sanitizePersonNames(details,users.map(u=>({id:Number(u.id),role:u.role as Role,name:String(u.name),username:(u.username as string|null)??null,phone:(u.phone as string|null)??null})));
+    await this.sql`INSERT INTO audit_log(actor_id,action,entity,entity_id,details) VALUES(${actorId},${action},${entity},${entityId===null?null:String(entityId)},${safeDetails})`;
   }
   async exportBackup(): Promise<BackupData> {
     await this.ensureSchema();
@@ -1094,7 +1134,7 @@ private schemaReady: Promise<void> | null = null;
       this.sql`SELECT id,title,body,audience,created_at FROM announcements ORDER BY id`,
       this.calendarEvents(), this.sql`SELECT * FROM tickets ORDER BY id`, this.auditLog(500),
     ]);
-    return {version:1,exportedAt:new Date().toISOString(),
+    return sanitizeBackup({version:1,exportedAt:new Date().toISOString(),
       users:users.map(r=>({id:Number(r.id),role:r.role as Role,name:String(r.name),username:(r.username as string|null)??null,phone:(r.phone as string|null)??null})),
       classes:classes.map(r=>({id:Number(r.id),name:String(r.name),gradeLevel:Number(r.grade_level)})),
       subjects:await this.subjects(),
@@ -1106,9 +1146,10 @@ private schemaReady: Promise<void> | null = null;
       grades:grades.map(r=>({id:Number(r.id),studentId:Number(r.student_id),subjectId:Number(r.subject_id),score:Number(r.score),term:String(r.term),recordedBy:r.recorded_by===null?null:Number(r.recorded_by),recordedAt:dateOnly(r.recorded_at)})),
       homework:homework.map(r=>({id:Number(r.id),classId:Number(r.class_id),subjectId:Number(r.subject_id),title:String(r.title),dueDate:dateOnly(r.due_date)})),
       announcements:announcements.map(r=>({id:Number(r.id),title:String(r.title),body:String(r.body),audience:String(r.audience),createdAt:dateOnly(r.created_at)})),
-      calendarEvents,tickets:await this.mapTickets(tickets as Record<string,unknown>[]),auditLog:[...auditLog].reverse()};
+      calendarEvents,tickets:await this.mapTickets(tickets as Record<string,unknown>[]),auditLog:[...auditLog].reverse()});
   }
-  async restoreBackup(data:BackupData,actorId:number): Promise<Record<string,number>> {
+  async restoreBackup(input:BackupData,actorId:number): Promise<Record<string,number>> {
+    const data=sanitizeBackup(input);
     await this.ensureSchema();
     const j=(v:unknown)=>JSON.stringify(v);
     // Upsert-only restore: existing rows/password hashes are preserved, nothing is deleted.

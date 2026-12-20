@@ -301,7 +301,7 @@
           <article class="kpi"><span>تکلیف ثبت‌شده</span><strong>{{fa(data.homework.length)}}</strong></article>
         </div>
         <div class="toolbar panel">
-          <div class="field"><label>جستجو</label><app-fancy-search [value]="teacherSearch" (valueChange)="teacherSearch=$event" placeholder="نام معلم، درس یا کلاس"></app-fancy-search></div>
+          <div class="field"><label>جستجو</label><app-fancy-search [value]="teacherSearch" (valueChange)="teacherSearch=$event" placeholder="معلم، درس یا کلاس"></app-fancy-search></div>
         </div>
         <div class="class-picker" role="tablist" aria-label="انتخاب کلاس">
           <button type="button" class="class-card all" [class.on]="teacherClass===null" (click)="teacherClass=null">
@@ -316,10 +316,10 @@
             <span class="class-check" *ngIf="teacherClass===row.classId">✓</span>
           </button>
         </div>
-        <div class="people-grid">
+        <div class="people-grid teacher-grid">
           <article *ngFor="let teacher of teachers" class="person-card teacher-card">
-            <div class="person-top"><span class="avatar" aria-hidden="true">{{initialsOf(teacher.name)}}</span><div><strong>{{teacher.name}}</strong><small>معلم {{teacher.subjectNames.join('، ') || 'درس ثبت‌نشده'}}</small></div></div>
-            <p class="teacher-classes">درس: <b>{{teacher.subjectNames.join('، ') || 'ثبت‌نشده'}}</b> · کلاس‌ها: <b>{{teacher.classNames.join('، ') || 'ثبت‌نشده'}}</b></p>
+            <div class="person-top teacher-top"><span class="avatar teacher-avatar" aria-hidden="true">{{teacherNumber(teacher.name)}}</span><div class="teacher-title"><strong>{{teacher.name}}</strong><small>{{teacher.subjectNames.join('، ') || 'درس ثبت‌نشده'}}</small></div><span class="teacher-subject">{{teacher.subjectNames.join('، ') || 'ثبت‌نشده'}}</span></div>
+            <p class="teacher-classes">کلاس‌ها: <b>{{teacher.classNames.join('، ') || 'ثبت‌نشده'}}</b></p>
             <div class="person-metrics"><span>دانش‌آموز<b>{{fa(teacher.studentCount)}}</b></span><span>حاضر آخرین روز<b>{{fa(teacher.presentToday)}}</b></span><span>میانگین درس<b>{{faScore(teacher.average)}}</b></span></div>
             <div class="person-metrics"><span>غایب آخرین روز<b>{{fa(teacher.absentToday)}}</b></span><span>تکلیف<b>{{fa(teacher.homeworkCount)}}</b></span><span>کلاس<b>{{fa(teacher.classIds.length)}}</b></span></div>
             <button *ngIf="teacher.classIds.length" class="btn btn-ghost btn-small btn-block" (click)="openClass(teacher.classIds[0])">دیدن دانش‌آموزان کلاس</button>
@@ -422,12 +422,12 @@
 
       <section *ngIf="section==='communication' && commTab==='audit'" class="stack comm-stack">
         <div class="section-head"><div><h2>سابقه تغییرات</h2><p>چه کسی، چه چیزی را و چه زمانی تغییر داده است.</p></div></div>
-        <div class="toolbar panel"><div class="field"><label>جستجو</label><app-fancy-search [value]="auditSearch" (valueChange)="auditSearch=$event" placeholder="نام، دانش‌آموز، درس یا شرح تغییر"></app-fancy-search></div>
+        <div class="toolbar panel"><div class="field"><label>جستجو</label><app-fancy-search [value]="auditSearch" (valueChange)="auditSearch=$event" placeholder="نقش، دانش‌آموز، درس یا شرح تغییر"></app-fancy-search></div>
         <div class="field"><label>نوع تغییر</label><app-fancy-select [options]="auditActionOptions" [value]="auditAction" (valueChange)="auditAction=$any($event)"></app-fancy-select></div></div>
         <article class="panel">
           <div *ngFor="let row of filteredAudit" class="event-row audit-row">
             <span class="date-badge">{{auditActionLabel(row.action)}}</span>
-            <span><strong>{{row.actorName}}{{row.actorRole ? ' · '+roleLabel(row.actorRole) : ''}}</strong><small>{{row.details}} · {{auditDateTime(row.createdAt)}}</small></span>
+            <span><strong>{{row.actorName}}{{row.actorRole && !row.actorName.startsWith(roleLabel(row.actorRole)) ? ' · '+roleLabel(row.actorRole) : ''}}</strong><small>{{row.details}} · {{auditDateTime(row.createdAt)}}</small></span>
           </div>
           <div *ngIf="!filteredAudit.length" class="empty">تغییری با این جستجو و فیلتر پیدا نشد.</div>
         </article>

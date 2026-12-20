@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'crypto';
-import type { Role } from './types';
+import { displayLabel, type Role } from './types';
 
 const SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-in-production';
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7;
@@ -76,11 +76,11 @@ export function verifyPassword(password: string, stored: string | null): boolean
   }
 }
 
-export function issueToken(user: { id: number; role: Role; name: string }): string {
+export function issueToken(user: { id: number; role: Role; name: string; username?: string | null; phone?: string | null }): string {
   return encode({
     sub: user.id,
     role: user.role,
-    name: user.name,
+    name: displayLabel(user),
     exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS,
   } satisfies TokenPayload);
 }

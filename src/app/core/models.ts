@@ -157,3 +157,19 @@ export interface BackupData {
   tickets:{id:number;senderId:number;recipientId:number;subject:string;status:'open'|'closed';createdAt:string;updatedAt:string;senderReadAt:string|null;recipientReadAt:string|null;messages:{id:number;senderId:number;body:string;createdAt:string}[]}[];
   auditLog:AuditRow[];
 }
+
+
+const faDigits = (value: number | string) => String(value).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+const latinDigits = (value: string) => value.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+
+/** Never show a personal name, including one cached by an older session. */
+export function displayLabel(user: { role: Role; name?: string | null; username?: string | null; phone?: string | null }): string {
+  if (user.role === 'principal') return 'مدیر';
+  const number = /(?:moallem|danesh)(\d+)$/i.exec(user.username ?? '')?.[1]
+    ?? /(\d+)\s*$/.exec(latinDigits(user.name ?? ''))?.[1]
+    ?? (user.role === 'parent' ? /(\d{1,3})$/.exec(user.phone ?? '')?.[1] : undefined);
+  const suffix = number ? ` ${faDigits(Number(number))}` : '';
+  if (user.role === 'teacher') return `معلم${suffix}`;
+  if (user.role === 'student') return `دانش‌آموز${suffix}`;
+  return `والدین دانش‌آموز${suffix}`;
+}

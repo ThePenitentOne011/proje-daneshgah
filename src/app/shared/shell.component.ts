@@ -37,7 +37,7 @@ export interface ShellSection {
           <span class="avatar" *ngIf="user.role!=='principal'" aria-hidden="true">{{ initial }}</span>
           <div>
             <strong>{{ user.name }}</strong>
-            <span>{{ roleLabel }}</span>
+            <span *ngIf="user.name !== roleLabel">{{ roleLabel }}</span>
           </div>
         </div>
 
@@ -64,7 +64,7 @@ export interface ShellSection {
           <div class="brand">
             <div class="brand-text">
               <strong>سامانه مدیریت مدرسه</strong>
-              <span *ngIf="user">{{ user.name }}، {{ roleLabel }}</span>
+              <span *ngIf="user">{{ user.name }}{{ user.name !== roleLabel ? '، ' + roleLabel : '' }}</span>
             </div>
           </div>
           <button type="button" class="btn btn-ghost btn-small" (click)="logout()">

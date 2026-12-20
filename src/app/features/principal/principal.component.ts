@@ -248,7 +248,7 @@ return rows;
   get peopleRiskOptions():FancyOption[]{return [{value:'all',label:'همه دانش‌آموزان'},{value:'risk',label:'فقط نیازمند پیگیری'},{value:'ok',label:'بدون هشدار'}]}
   get gradeTermOptions():FancyOption[]{return this.availableGradeKinds.map(k=>({value:k.term,label:k.label}))}
   get subjectOptions():FancyOption[]{return (this.data?.subjects??[]).map(s=>({value:s.id,label:s.name}))}
-  get sortOptions():FancyOption[]{return [{value:'name',label:'نام'},{value:'risk',label:'بیشترین هشدار'},{value:'average',label:'کمترین میانگین'},{value:'absent',label:'بیشترین غیبت'}]}
+  get sortOptions():FancyOption[]{return [{value:'name',label:'شماره'},{value:'risk',label:'بیشترین هشدار'},{value:'average',label:'کمترین میانگین'},{value:'absent',label:'بیشترین غیبت'}]}
   get audienceOptions():FancyOption[]{return [{value:'all',label:'همه'},{value:'parent',label:'والدین'},{value:'student',label:'دانش‌آموزان'},{value:'teacher',label:'معلم‌ها'},{value:'personal',label:'شخصی',sub:'فقط یک نفر'}]}
   get annFilterOptions():FancyOption[]{return [{value:'all-filter',label:'همه اطلاعیه‌ها'},{value:'all',label:'همه'},{value:'parent',label:'والدین'},{value:'student',label:'دانش‌آموزان'},{value:'teacher',label:'معلم‌ها'},{value:'personal',label:'شخصی'}]}
   get personOptions():FancyOption[]{return [...(this.data?.directory??[])].filter(u=>u.role!=='principal').sort((a,b)=>naturalCompare(a.name,b.name)).map(u=>({value:u.id,label:u.name,sub:this.roleLabel(u.role)}))}
@@ -421,7 +421,7 @@ return rows;
     const finals=(this.data?.subjects??[]).map(sub=>this.subjectFinal(id,sub.id)).filter((v):v is number=>v!==null);
     return this.average(finals);
   }
-  initialsOf(name:string){return initials(name)} shortDate(iso:string){return jalaliShort(iso)}
+  initialsOf(name:string){return initials(name)} teacherNumber(name:string){return name.replace(/^معلم\s*/,'') || 'م'} shortDate(iso:string){return jalaliShort(iso)}
   jalali(iso:string){return jalaliDate(iso)} relative(iso:string){return relativeDue(iso)}
   private trend(days:number){
     if(!this.data)return[];

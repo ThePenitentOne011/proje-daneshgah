@@ -84,11 +84,34 @@ export interface SubjectRow {
   teacherUsername: string | null;
 }
 
+const faDigits = (value: number | string) => String(value).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+const latinDigits = (value: string) => value.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+
+/** Display identity is role/number only; stored personal names never leave the API. */
+export function displayLabel(user: { id?: number; role: Role; name?: string | null; username?: string | null; phone?: string | null }): string {
+  if (user.role === 'principal') return 'مدیر';
+  const usernameNumber = /(?:moallem|danesh)(\d+)$/i.exec(user.username ?? '')?.[1];
+  const nameNumber = /(\d+)\s*$/.exec(latinDigits(user.name ?? ''))?.[1];
+  const phoneNumber = user.role === 'parent' ? /(\d{1,3})$/.exec(user.phone ?? '')?.[1] : undefined;
+  const number = usernameNumber ?? nameNumber ?? phoneNumber;
+  const suffix = number ? ` ${faDigits(Number(number))}` : '';
+  if (user.role === 'teacher') return `معلم${suffix}`;
+  if (user.role === 'student') return `دانش‌آموز${suffix}`;
+  return `والدین دانش‌آموز${suffix}`;
+}
+
+export function sanitizePersonNames(text: string, users: { id?: number; role: Role; name?: string | null; username?: string | null; phone?: string | null }[]): string {
+  let result = text;
+  const named = users.filter((u) => u.name && u.name !== displayLabel(u)).sort((a, b) => (b.name?.length ?? 0) - (a.name?.length ?? 0));
+  for (const user of named) result = result.split(user.name as string).join(displayLabel(user));
+  return result;
+}
+
 export function toPublicUser(user: User): PublicUser {
   return {
     id: user.id,
     role: user.role,
-    name: user.name,
+    name: displayLabel(user),
     username: user.username,
     phone: user.phone,
   };

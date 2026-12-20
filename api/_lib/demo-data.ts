@@ -44,11 +44,11 @@ const PARENT_NAMES = Array.from({ length: 60 }, (_, i) => `والدین دانش
 
 const SUBJECT_NAMES = ['ریاضی', 'علوم', 'فارسی', 'زبان انگلیسی', 'مطالعات اجتماعی'];
 export const SUBJECT_TEACHERS = [
-  { subject: 'ریاضی', name: 'علی محمدی', username: 'moallem1' },
-  { subject: 'علوم', name: 'سارا کریمی', username: 'moallem2' },
-  { subject: 'فارسی', name: 'مریم احمدی', username: 'moallem3' },
-  { subject: 'زبان انگلیسی', name: 'رضا حسینی', username: 'moallem4' },
-  { subject: 'مطالعات اجتماعی', name: 'زهرا موسوی', username: 'moallem5' },
+  { subject: 'ریاضی', name: 'معلم ۱', username: 'moallem1' },
+  { subject: 'علوم', name: 'معلم ۲', username: 'moallem2' },
+  { subject: 'فارسی', name: 'معلم ۳', username: 'moallem3' },
+  { subject: 'زبان انگلیسی', name: 'معلم ۴', username: 'moallem4' },
+  { subject: 'مطالعات اجتماعی', name: 'معلم ۵', username: 'moallem5' },
 ];
 
 function buildDemoDb(): DemoDb {
@@ -56,7 +56,7 @@ function buildDemoDb(): DemoDb {
     {
       id: 1,
       role: 'principal',
-      name: 'مریم رضایی',
+      name: 'مدیر',
       username: 'modir',
       passwordHash: hashPassword('modir123'),
       phone: null,

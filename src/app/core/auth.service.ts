@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import type { PublicUser } from './models';
+import { displayLabel, type PublicUser } from './models';
 
 const TOKEN_KEY = 'pd_token';
 const USER_KEY = 'pd_user';
@@ -17,9 +17,10 @@ export class AuthService {
   }
 
   saveSession(token: string, user: PublicUser): void {
+    const safeUser = { ...user, name: displayLabel(user) };
     localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-    this.user.set(user);
+    localStorage.setItem(USER_KEY, JSON.stringify(safeUser));
+    this.user.set(safeUser);
   }
 
   logout(): void {
@@ -31,7 +32,9 @@ export class AuthService {
   private readUser(): PublicUser | null {
     try {
       const raw = localStorage.getItem(USER_KEY);
-      return raw ? (JSON.parse(raw) as PublicUser) : null;
+      if (!raw) return null;
+      const user = JSON.parse(raw) as PublicUser;
+      return { ...user, name: displayLabel(user) };
     } catch {
       return null;
     }

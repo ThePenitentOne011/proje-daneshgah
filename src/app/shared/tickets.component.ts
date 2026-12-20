@@ -38,7 +38,7 @@ const ROLE_LABEL: Record<Role, string> = {
     </div>
     <div *ngIf="loading" class="panel empty">در حال بارگذاری تیکت‌ها…</div>
     <div class="toolbar panel ticket-tools" *ngIf="!loading && boxTickets.length">
-      <div class="field"><label>جستجو</label><app-fancy-search [value]="search" (valueChange)="search=$event" placeholder="موضوع، نام یا متن پیام"></app-fancy-search></div>
+      <div class="field"><label>جستجو</label><app-fancy-search [value]="search" (valueChange)="search=$event" placeholder="موضوع، نقش یا متن پیام"></app-fancy-search></div>
       <div class="field"><label>وضعیت</label><app-fancy-select [options]="statusOptions" [value]="statusFilter" (valueChange)="statusFilter=$any($event)"></app-fancy-select></div>
       <button *ngIf="search||statusFilter!=='all'" type="button" class="btn btn-ghost btn-small" (click)="search='';statusFilter='all'">پاک‌کردن فیلترها</button>
     </div>
@@ -52,14 +52,14 @@ const ROLE_LABEL: Record<Role, string> = {
             <strong>{{ ticket.subject }}</strong>
             <span class="unread" *ngIf="ticket.unread">{{ fa(ticket.unread) }}</span>
           </span>
-          <small>{{ ticket.direction==='inbox' ? 'از' : 'به' }} {{ ticket.other.name }} · {{ roleLabel(ticket.other.role) }} · {{ dateLabel(ticket.updatedAt) }}</small>
+          <small>{{ ticket.direction==='inbox' ? 'از' : 'به' }} {{ ticket.other.name }}{{ ticket.other.name.startsWith(roleLabel(ticket.other.role)) ? '' : ' · ' + roleLabel(ticket.other.role) }} · {{ dateLabel(ticket.updatedAt) }}</small>
           <span class="ticket-status" [class.closed]="ticket.status==='closed'">{{ ticket.status==='closed' ? 'بسته' : 'باز' }}</span>
         </button>
       </div>
 
       <article class="panel ticket-thread" *ngIf="selected">
         <div class="thread-head">
-          <div><h3>{{ selected.subject }}</h3><small>{{ selected.direction==='inbox' ? 'دریافت‌شده از' : 'ارسال‌شده به' }} {{ selected.other.name }} ({{ roleLabel(selected.other.role) }})</small></div>
+          <div><h3>{{ selected.subject }}</h3><small>{{ selected.direction==='inbox' ? 'دریافت‌شده از' : 'ارسال‌شده به' }} {{ selected.other.name }}{{ selected.other.name.startsWith(roleLabel(selected.other.role)) ? '' : ' (' + roleLabel(selected.other.role) + ')' }}</small></div>
           <button type="button" class="btn btn-ghost btn-small" (click)="toggleStatus()">
             {{ selected.status==='closed' ? 'باز کردن دوباره' : 'بستن تیکت' }}
           </button>

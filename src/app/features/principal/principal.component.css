@@ -233,3 +233,27 @@
   .print-report th,.print-report td{border:1px solid #777;padding:8px;text-align:center}
   .print-report th{background:#eee}
 }
+
+
+
+/* Teacher cards: role/number labels, no overflow at phone widths */
+.teacher-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:stretch}
+.teacher-card{min-width:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+.teacher-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.75rem}
+.teacher-avatar{flex:none;display:grid;place-items:center}
+.teacher-title{min-width:0}
+.teacher-title strong,.teacher-title small{display:block;overflow-wrap:anywhere;line-height:1.7}
+.teacher-subject{max-width:9rem;padding:.28rem .7rem;border-radius:999px;background:#f4edda;color:#6f5a12;font-weight:900;font-size:.82rem;text-align:center;overflow-wrap:anywhere}
+.teacher-classes{line-height:1.9;overflow-wrap:anywhere}
+.teacher-card .person-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.teacher-card .person-metrics span{min-width:0;overflow-wrap:anywhere;line-height:1.65}
+.teacher-card .btn{margin-top:auto;width:100%}
+@media(max-width:640px){
+  .teacher-grid{grid-template-columns:minmax(0,1fr)}
+  .teacher-card{padding:1rem;border-radius:20px}
+  .teacher-top{grid-template-columns:auto minmax(0,1fr);gap:.65rem}
+  .teacher-subject{grid-column:2;justify-self:start;max-width:100%}
+  .teacher-card .person-metrics{gap:.4rem;margin:.75rem 0}
+  .teacher-card .person-metrics span{padding:.45rem .35rem;font-size:.78rem;text-align:center}
+  .class-picker{grid-template-columns:minmax(0,1fr)}
+}
