@@ -144,7 +144,7 @@
 .file-grade-row{display:flex;justify-content:space-between;gap:1rem;align-items:center;border-top:1px solid var(--line);padding:.75rem .1rem}
 .file-grade-row span{min-width:0}.file-grade-row small{display:block;color:var(--muted);line-height:1.8}
 .karname-tools{margin-bottom:1rem}
-.comm-segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem;padding:.35rem;border:1px solid var(--line);border-radius:999px;background:#f1ead8}
+.comm-segmented{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.3rem;margin:0 0 1rem;padding:.35rem;border:1px solid var(--line);border-radius:24px;background:#f1ead8}
 .comm-segmented button{min-width:0;white-space:nowrap}
 .comm-stack{min-width:0}.comm-stack .panel{min-width:0;box-sizing:border-box}
 .comm-stack .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -294,3 +294,5 @@
  .chart-axis{padding:.15rem 0 1.65rem;font-size:.68rem}
  .column-wrap{grid-template-rows:.35rem minmax(0,1fr) 1.25rem}
 }
+
+@media(max-width:900px){.comm-segmented{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:22px}}

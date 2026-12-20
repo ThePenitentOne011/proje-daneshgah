@@ -1782,3 +1782,30 @@ h1,h2,h3{scroll-margin-top:6.5rem;text-wrap:balance}
   .comm-stack .calendar-day small{font-size:.62rem}
   .comm-stack .calendar-item{margin-top:.2rem;padding:.12rem .25rem;border-radius:7px;font-size:.58rem;line-height:1.45}
 }
+
+/* Compact floating header repair (2026-12-20): the old sidebar grid stretched
+   the pill to the viewport height. Keep it content-sized and one row. */
+.shell{align-content:start;align-items:start}
+.sidebar{align-self:start;height:fit-content;min-height:0;max-height:none;flex-wrap:nowrap;padding:.35rem .45rem .35rem .8rem;gap:.65rem}
+.sidebar .brand,.sidebar .side-user,.sidebar .side-logout{flex:0 0 auto}
+.sidebar .side-nav{min-width:0;flex:1 1 auto;align-items:center}
+.sidebar .side-link,.sidebar .side-logout{min-height:40px}
+.sidebar .brand-text,.sidebar .side-user>div{line-height:1.35}
+html{scroll-padding-top:5.75rem}
+h1,h2,h3{scroll-margin-top:5.75rem}
+@media(max-width:1240px){
+  .sidebar .side-user{display:flex;padding-inline:.1rem}
+  .sidebar .brand{padding-inline-start:.25rem}
+  .sidebar .side-link{padding-inline:.65rem}
+}
+@media(max-width:900px){
+  html{scroll-padding-top:5rem}
+  h1,h2,h3{scroll-margin-top:5rem}
+  .mobile-bar{height:fit-content;min-height:56px;align-items:center;gap:.6rem;padding:.35rem .45rem .35rem .8rem}
+  .mobile-bar .brand{min-width:0;padding:0}
+  .mobile-bar .brand-text{min-width:0;line-height:1.3}
+  .mobile-bar .brand-text strong{font-size:.95rem;white-space:nowrap}
+  .mobile-bar .brand-text span{font-size:.75rem;white-space:nowrap}
+  .mobile-bar .btn{min-height:40px;flex:0 0 auto;padding-inline:.85rem}
+  .page{padding-top:1rem}
+}
