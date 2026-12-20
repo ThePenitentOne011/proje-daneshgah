@@ -171,17 +171,20 @@
             <div class="grade-step">
               <span class="step-num">۳</span>
               <div class="field"><label>نمره <span class="required" aria-hidden="true">*</span></label>
-                <div class="score-row">
-                  <button type="button" class="score-btn" (click)="bumpScore(-1)" aria-label="یک نمره کم">−۱</button>
-                  <button type="button" class="score-btn" (click)="bumpScore(-0.25)" aria-label="یک چهارم نمره کم">−¼</button>
-                  <label class="score-input-wrap"><input class="score-input" type="text" inputmode="decimal" autocomplete="off" name="gv" [ngModel]="gradeScoreText" (ngModelChange)="setGradeScore($event)" placeholder="مثلاً ۱۷٫۵" aria-label="نمره از ۲۰"><span>از ۲۰</span></label>
-                  <button type="button" class="score-btn" (click)="bumpScore(0.25)" aria-label="یک چهارم نمره زیاد">+¼</button>
-                  <button type="button" class="score-btn" (click)="bumpScore(1)" aria-label="یک نمره زیاد">+۱</button>
+                <div class="score-row" dir="ltr">
+                  <button type="button" class="score-btn" (click)="bumpScore(-1)" aria-label="یک نمره کم">-1</button>
+                  <button type="button" class="score-btn score-btn-quarter" (click)="bumpScore(-0.25)" aria-label="یک چهارم نمره کم">-0.25</button>
+                  <label class="score-input-wrap">
+                    <input class="score-input" type="text" dir="ltr" lang="en" inputmode="decimal" autocomplete="off" spellcheck="false" name="gv" [ngModel]="gradeScoreText" (ngModelChange)="setGradeScore($event)" placeholder="17.5" aria-label="نمره از ۲۰">
+                    <span class="score-max" dir="rtl">از ۲۰</span>
+                  </label>
+                  <button type="button" class="score-btn score-btn-quarter" (click)="bumpScore(0.25)" aria-label="یک چهارم نمره زیاد">+0.25</button>
+                  <button type="button" class="score-btn" (click)="bumpScore(1)" aria-label="یک نمره زیاد">+1</button>
                 </div>
                 <small class="hint score-error" *ngIf="gradeScore!==null&&!gradeScoreValid">نمره باید بین ۰ تا ۲۰ و با گام ۰٫۲۵ باشد؛ عدد واردشده ثبت نمی‌شود.</small>
                 <small class="hint existing-grade" *ngIf="existingGrade">برای این انتخاب، نمره {{ faScore(existingGrade.score) }} ثبت شده است؛ ثبت دوباره آن را جایگزین می‌کند.</small>
                 <div class="score-quick">
-                  <button *ngFor="let q of [10,12,15,17,19,20]" type="button" [class.on]="gradeScore===q" (click)="gradeScore=q;gradeScoreText=faScore(q)">{{fa(q)}}</button>
+                  <button *ngFor="let q of [10,12,15,17,19,20]" type="button" dir="ltr" [class.on]="gradeScore===q" (click)="gradeScore=q;gradeScoreText=q.toString()">{{q}}</button>
                 </div>
               </div>
             </div>

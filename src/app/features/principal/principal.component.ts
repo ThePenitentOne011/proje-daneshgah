@@ -405,7 +405,13 @@ return rows;
   get existingGrade(){return (this.data?.grades??[]).find(g=>g.studentId===this.gradeStudentId&&g.subjectId===this.gradeSubjectId&&g.term===this.gradeTerm)??null}
   get gradeSubjectName(){return (this.data?.subjects??[]).find(s=>s.id===this.gradeSubjectId)?.name??null}
   get gradeScoreValid(){return this.gradeScore!==null&&Number.isFinite(this.gradeScore)&&this.gradeScore>=0&&this.gradeScore<=20&&Math.abs(this.gradeScore*4-Math.round(this.gradeScore*4))<1e-9}
-  setGradeScore(value:string){const clean=normalizeDigits(value).replace(/[٫,]/g,'.').replace(/[^0-9.]/g,'');this.gradeScoreText=clean;this.gradeScore=clean===''?null:Number(clean)}
+  setGradeScore(value:string){
+    const raw=normalizeDigits(value).replace(/[٫,]/g,'.').replace(/[^0-9.]/g,'');
+    const [whole='',...fractionParts]=raw.split('.');
+    const clean=fractionParts.length?`${whole}.${fractionParts.join('')}`:whole;
+    this.gradeScoreText=clean;
+    this.gradeScore=clean===''||clean==='.'?null:Number(clean);
+  }
   private syncScoreText(){this.gradeScoreText=this.gradeScore===null?'':String(this.gradeScore)}
   bumpScore(step:number){const base=this.gradeScore!==null&&Number.isFinite(this.gradeScore)?this.gradeScore:0;const next=Math.min(20,Math.max(0,base+step));this.gradeScore=Math.round(next*4)/4;this.syncScoreText()}
   submitGrade(){
