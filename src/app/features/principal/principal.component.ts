@@ -235,7 +235,7 @@ return rows;
         const ids=new Set(classStudents.map(s=>s.userId));
         const subjectId=u.subjectIds[0]??null;
         const todayRows=this.data!.attendance.filter(a=>a.date===todayIso()&&ids.has(a.studentId));
-        return {...u,studentCount:classStudents.length,
+        const classOrder=new Map(this.data!.classes.map((c,i)=>[c.id,i])); const sortedClassIds=[...u.classIds].sort((a,b)=>(classOrder.get(a)??99)-(classOrder.get(b)??99)); return {...u,classIds:sortedClassIds,classNames:sortedClassIds.map(id=>this.data!.classes.find(c=>c.id===id)?.name??'').filter(Boolean),studentCount:classStudents.length,
           average:subjectId===null?0:this.average([...ids].map(id=>this.subjectFinal(id,subjectId)).filter((v):v is number=>v!==null)),
           presentToday:todayRows.filter(a=>a.status==='present').length,
           absentToday:todayRows.filter(a=>a.status==='absent').length,

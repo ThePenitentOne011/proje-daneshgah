@@ -318,10 +318,16 @@
         </div>
         <div class="people-grid teacher-grid">
           <article *ngFor="let teacher of teachers" class="person-card teacher-card">
-            <div class="person-top teacher-top"><div class="teacher-title"><strong>{{teacher.name}}</strong><small>{{teacher.subjectNames.join('، ') || 'درس ثبت‌نشده'}}</small></div><span class="teacher-subject">{{teacher.subjectNames.join('، ') || 'ثبت‌نشده'}}</span></div>
+            <div class="person-top teacher-top"><strong class="teacher-title">{{teacher.name}}</strong><span class="teacher-subject">{{teacher.subjectNames.join('، ') || 'ثبت‌نشده'}}</span></div>
             <p class="teacher-classes">کلاس‌ها: <b>{{teacher.classNames.join('، ') || 'ثبت‌نشده'}}</b></p>
-            <div class="person-metrics"><span>دانش‌آموز<b>{{fa(teacher.studentCount)}}</b></span><span>حاضر آخرین روز<b>{{fa(teacher.presentToday)}}</b></span><span>میانگین درس<b>{{faScore(teacher.average)}}</b></span></div>
-            <div class="person-metrics"><span>غایب آخرین روز<b>{{fa(teacher.absentToday)}}</b></span><span>تکلیف<b>{{fa(teacher.homeworkCount)}}</b></span><span>کلاس<b>{{fa(teacher.classIds.length)}}</b></span></div>
+            <div class="teacher-metrics">
+              <div class="teacher-stat"><small>دانش‌آموز</small><b>{{fa(teacher.studentCount)}}</b></div>
+              <div class="teacher-stat"><small>حاضر آخرین روز</small><b>{{fa(teacher.presentToday)}}</b></div>
+              <div class="teacher-stat"><small>میانگین درس</small><b>{{faScore(teacher.average)}}</b></div>
+              <div class="teacher-stat"><small>غایب آخرین روز</small><b>{{fa(teacher.absentToday)}}</b></div>
+              <div class="teacher-stat"><small>تکلیف</small><b>{{fa(teacher.homeworkCount)}}</b></div>
+              <div class="teacher-stat"><small>کلاس</small><b>{{fa(teacher.classIds.length)}}</b></div>
+            </div>
             <button *ngIf="teacher.classIds.length" class="btn btn-ghost btn-small btn-block" (click)="openClass(teacher.classIds[0])">دیدن دانش‌آموزان کلاس</button>
           </article>
         </div>
