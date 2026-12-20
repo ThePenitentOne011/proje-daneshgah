@@ -111,7 +111,28 @@ const ROLE_LABEL: Record<Role, string> = {
     .msg.mine small{color:#d8d2bd}
     .reply{display:flex;gap:.7rem;align-items:flex-end}
     .reply textarea{flex:1}
-    @media(max-width:760px){.ticket-tools{grid-template-columns:1fr}.ticket-layout{grid-template-columns:1fr}.ticket-form{grid-template-columns:1fr}.msg{max-width:92%}}
+    
+    .tickets{min-width:0}.tickets>*{min-width:0}
+    .tickets-head{align-items:center}.tickets-head>div{min-width:0}.tickets-head h2{line-height:1.4}.tickets-head p{line-height:1.75}
+    .ticket-boxes{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin:0;padding:.3rem;border-radius:20px;background:#f1ead8;box-shadow:inset 0 0 0 1px #e7e0cd}
+    .ticket-boxes button{justify-content:center;min-height:46px;padding:.5rem .65rem;border-radius:16px;line-height:1.4}
+    .ticket-tools{grid-template-columns:minmax(0,1.5fr) minmax(180px,.8fr) auto;padding:1rem;border-radius:22px}
+    .ticket-form{padding:1.15rem;border-radius:22px}.ticket-form .field{min-width:0;margin:0}
+    .ticket-layout{grid-template-columns:minmax(240px,340px) minmax(0,1fr)}
+    .ticket-list,.ticket-thread{min-width:0}.ticket-item{width:100%;box-sizing:border-box}
+    .ticket-item-top strong,.ticket-item small,.thread-head h3,.thread-head small{overflow-wrap:anywhere}
+    .thread-head>div{min-width:0}.messages{overscroll-behavior:contain}
+    .msg{overflow-wrap:anywhere}.reply{min-width:0}.reply textarea{min-width:0}
+    @media(max-width:900px){.ticket-layout{grid-template-columns:1fr}.ticket-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:640px){
+      .tickets-head{align-items:stretch;flex-direction:column;gap:.7rem}.tickets-head .btn{width:100%}
+      .ticket-tools{grid-template-columns:1fr;padding:.9rem}.ticket-tools .btn{width:100%}
+      .ticket-form{grid-template-columns:1fr;padding:1rem}.ticket-form .form-action .btn{width:100%}
+      .ticket-list{grid-template-columns:1fr}.ticket-thread{padding:1rem}
+      .thread-head{flex-direction:column}.thread-head .btn{width:100%}
+      .msg{max-width:94%}.reply{flex-direction:column;align-items:stretch}.reply .btn{width:100%}
+    }
+
   `],
 })
 export class TicketsComponent implements OnInit {
