@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import type {
-  AnnouncementRow, AttendanceStatus, GradeRow, HomeworkRow, PrincipalDashboard,
+  AnnouncementRow, AttendanceStatus, AuditRow, BackupData, CalendarEventRow, CalendarEventType, GradeRow, HomeworkRow, PrincipalDashboard,
   Role, StudentRow,
 } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
@@ -39,6 +39,10 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   attendancePage=1; karnamePage=1; detailPage=1; readonly pageSize=15;
   attendanceSort='name'; attendanceSortDir=1; karnameSort='name'; karnameSortDir=1;
   calendarYear=isoToJalali(todayIso()).jy; calendarMonth=isoToJalali(todayIso()).jm;
+  eventId:number|null=null; eventTitle=''; eventDescription=''; eventType:CalendarEventType='exam'; eventDate=todayIso(); eventClass:number|null=null; eventSearch=''; eventTypeFilter='all';
+  auditSearch=''; auditAction='all';
+  reportKind='report-card'; reportStudentId:number|null=null; reportClassId:number|null=null; reportMonth=''; printTitle='';
+  backupBusy=false; restoreFileName=''; restorePreview:BackupData|null=null; restoreSummary='';
 
   get todayLabel(){return jalaliDate()}
   get todayIsoValue(){return todayIso()}
@@ -90,8 +94,42 @@ return rows;
   }
   get upcoming(){
     if(!this.data)return[];
-    return this.data.announcements.slice(0,5).map(a=>({date:a.createdAt,title:a.title,detail:`اطلاعیه ${this.audienceLabel(a.audience)}`}));
+    return [...(this.data.calendarEvents??[])].filter(e=>e.date>=todayIso()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5)
+      .map(e=>({date:e.date,title:e.title,detail:`${this.eventTypeLabel(e.type)}${e.classId?' · '+(this.data?.classes.find(c=>c.id===e.classId)?.name??''):''}`}));
   }
+  get eventTypeOptions():FancyOption[]{return [{value:'exam',label:'امتحان'},{value:'meeting',label:'جلسه'},{value:'holiday',label:'تعطیلی'},{value:'occasion',label:'مناسبت'}]}
+  get eventFilterOptions():FancyOption[]{return [{value:'all',label:'همه رویدادها'},...this.eventTypeOptions]}
+  get eventClassOptions():FancyOption[]{return [{value:null,label:'همه مدرسه'},...(this.data?.classes??[]).map(c=>({value:c.id,label:c.name}))]}
+  className(id:number|null){return id?(this.data?.classes.find(c=>c.id===id)?.name??''):''}
+  eventTypeLabel(type:CalendarEventType){return {exam:'امتحان',meeting:'جلسه',holiday:'تعطیلی',occasion:'مناسبت'}[type]}
+  get filteredEvents(){const term=this.norm(this.eventSearch);return [...(this.data?.calendarEvents??[])]
+    .filter(e=>(this.eventTypeFilter==='all'||e.type===this.eventTypeFilter)&&(!term||this.norm(`${e.title} ${e.description}`).includes(term)))
+    .sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)}
+  get auditActionOptions():FancyOption[]{const actions=[...new Set((this.data?.auditLog??[]).map(a=>a.action))];
+    return [{value:'all',label:'همه تغییرات'},...actions.map(a=>({value:a,label:this.auditActionLabel(a)}))]}
+  auditActionLabel(action:string){return {'grade.create':'ثبت نمره','grade.update':'ویرایش نمره','attendance.save':'حضور و غیاب','announcement.create':'ساخت اطلاعیه','announcement.delete':'حذف اطلاعیه','calendar.create':'ساخت رویداد','calendar.update':'ویرایش رویداد','calendar.delete':'حذف رویداد','backup.restore':'بازیابی پشتیبان'}[action]??action}
+  get filteredAudit(){const term=this.norm(this.auditSearch);return (this.data?.auditLog??[])
+    .filter(a=>(this.auditAction==='all'||a.action===this.auditAction)&&(!term||this.norm(`${a.actorName} ${a.details} ${this.auditActionLabel(a.action)}`).includes(term)))}
+  get reportKindOptions():FancyOption[]{return [{value:'report-card',label:'کارنامه دانش‌آموز'},{value:'attendance-month',label:'حضور ماهانه'},{value:'class-performance',label:'عملکرد کلاس'}]}
+  get reportStudentOptions():FancyOption[]{return [...(this.data?.students??[])].sort((a,b)=>naturalCompare(a.name,b.name)).map(s=>({value:s.userId,label:s.name,sub:`${s.className} · کد ${this.fa(s.studentCode)}`}))}
+  get reportClassOptions():FancyOption[]{return (this.data?.classes??[]).map(c=>({value:c.id,label:c.name}))}
+  get reportStudent(){return (this.data?.students??[]).find(s=>s.userId===this.reportStudentId)??this.selectedStudent??(this.data?.students??[])[0]??null}
+  get reportClass(){return (this.data?.classes??[]).find(c=>c.id===this.reportClassId)??(this.data?.classes??[])[0]??null}
+  get reportMonthValue(){return this.reportMonth||todayIso().slice(0,7)}
+  get monthlyAttendanceRows(){
+    const month=this.reportMonthValue; const students=(this.data?.students??[]).filter(s=>this.reportClassId===null||s.classId===this.reportClassId);
+    return students.map(student=>{const rows=(this.data?.attendance??[]).filter(a=>a.studentId===student.userId&&a.date.startsWith(month));
+      return {student,present:rows.filter(a=>a.status==='present').length,absent:rows.filter(a=>a.status==='absent').length,late:rows.filter(a=>a.status==='late').length,total:rows.length,
+        rate:rows.length?Math.round(rows.filter(a=>a.status!=='absent').length/rows.length*100):0};});
+  }
+  get classPerformanceRows(){
+    return this.classPerformance.filter(row=>this.reportClassId===null||row.classId===this.reportClassId).map(row=>{
+      const students=(this.data?.students??[]).filter(s=>s.classId===row.classId);
+      const finals=students.flatMap(s=>(this.data?.subjects??[]).map(sub=>this.subjectFinal(s.userId,sub.id))).filter((v):v is number=>v!==null);
+      return {...row,below10:finals.filter(v=>v<10).length,excellent:finals.filter(v=>v>=18).length};
+    });
+  }
+
   get attendanceStudents(){
     if(!this.data)return[];
     const term=this.norm(this.attendanceSearch);
@@ -241,7 +279,7 @@ return rows;
     if(section&&['overview','attendance','people','communication'].includes(section))this.section=section;
     if(tab==='grades'||tab==='attendance')this.classTab=tab;
     if(tab==='students'||tab==='teachers')this.peopleTab=tab;
-    if(tab==='tickets'||tab==='news'||tab==='calendar')this.commTab=tab;
+    if(tab==='tickets'||tab==='news'||tab==='calendar'||tab==='reports'||tab==='audit'||tab==='backup')this.commTab=tab;
     this.gradeTerm=this.secondTermStarted?'مستمر نیمسال دوم':'مستمر نیمسال اول';
     if(isFridayIso(this.attendanceDate))this.attendanceDate=schoolDayIsos(1,this.isoOffset(-1))[0];
     this.load();
@@ -262,6 +300,8 @@ return rows;
       next:data=>{this.data=data;this.loading=false;
         const studentId=Number(this.route.snapshot.queryParamMap.get('student'));
         if(studentId&&!this.selectedStudent)this.selectedStudent=data.students.find(s=>s.userId===studentId)??null;
+        if(!this.reportStudentId&&data.students.length)this.reportStudentId=data.students[0].userId;
+        if(!this.reportClassId&&data.classes.length)this.reportClassId=data.classes[0].id;
         if(announce)this.toast.success('اطلاعات پنل تازه شد.')},
       error:e=>{this.loading=false;this.error=errorMessage(e,'بارگذاری پنل مدیر انجام نشد.')}});
   }
@@ -276,7 +316,7 @@ return rows;
     if(section==='students'){this.peopleTab='students';section='people'}
     else if(section==='teachers'){this.peopleTab='teachers';section='people'}
     else if(section==='reports'){this.peopleTab='students';section='people'}
-    else if(section==='news'||section==='tickets'||section==='calendar'){this.commTab=section;section='communication'}
+    else if(section==='news'||section==='tickets'||section==='calendar'||section==='reports'||section==='audit'||section==='backup'){this.commTab=section;section='communication'}
     if(section==='grades'){this.classTab='grades';section='attendance'}
     else if(section==='attendance'){this.classTab='attendance'}
     this.clearFilters('all');
@@ -407,12 +447,15 @@ return rows;
   get calendarCells(){
     const first=jalaliToIso(this.calendarYear,this.calendarMonth,1);
     const lead=(new Date(`${first}T00:00:00Z`).getUTCDay()+1)%7;
-    const cells:{day:number|null;iso:string;isToday:boolean;isFriday:boolean;items:string[]}[]=[];
+    const cells:{day:number|null;iso:string;isToday:boolean;isFriday:boolean;items:{title:string;type:string}[]}[]=[];
     for(let i=0;i<lead;i++)cells.push({day:null,iso:'',isToday:false,isFriday:false,items:[]});
     for(let day=1;day<=jalaliMonthLength(this.calendarYear,this.calendarMonth);day++){
       const iso=jalaliToIso(this.calendarYear,this.calendarMonth,day);
       cells.push({day,iso,isToday:iso===todayIso(),isFriday:isFridayIso(iso),
-        items:(this.data?.announcements??[]).filter(a=>a.createdAt===iso).map(a=>a.title)});
+        items:[
+          ...(this.data?.calendarEvents??[]).filter(e=>e.date===iso).map(e=>({title:`${this.eventTypeLabel(e.type)}: ${e.title}`,type:e.type})),
+          ...(this.data?.announcements??[]).filter(a=>a.createdAt===iso).map(a=>({title:`اطلاعیه: ${a.title}`,type:'announcement'})),
+        ]});
     }
     return cells;
   }
@@ -420,6 +463,72 @@ return rows;
     this.calendarMonth+=step;
     if(this.calendarMonth>12){this.calendarMonth=1;this.calendarYear++}
     if(this.calendarMonth<1){this.calendarMonth=12;this.calendarYear--}
+  }
+  editEvent(event:CalendarEventRow){
+    this.eventId=event.id;this.eventTitle=event.title;this.eventDescription=event.description;
+    this.eventType=event.type;this.eventDate=event.date;this.eventClass=event.classId;
+    document.getElementById('event-form')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  resetEventForm(){this.eventId=null;this.eventTitle='';this.eventDescription='';this.eventType='exam';this.eventDate=todayIso();this.eventClass=null}
+  submitEvent(){
+    if(this.eventTitle.trim().length<3||!this.eventDate)return;
+    this.saving=true;
+    this.api.saveCalendarEvent({id:this.eventId??undefined,title:this.eventTitle.trim(),description:this.eventDescription.trim(),type:this.eventType,date:this.eventDate,classId:this.eventClass}).subscribe({
+      next:()=>{this.saving=false;this.resetEventForm();this.toast.success('رویداد تقویم ذخیره شد.');this.load()},
+      error:e=>{this.saving=false;this.toast.error(errorMessage(e,'ذخیره رویداد انجام نشد.'))}});
+  }
+  removeEvent(event:CalendarEventRow){
+    if(!confirm(`رویداد «${event.title}» حذف شود؟`))return;
+    this.api.deleteCalendarEvent(event.id).subscribe({
+      next:()=>{if(this.eventId===event.id)this.resetEventForm();this.toast.success('رویداد حذف شد.');this.load()},
+      error:e=>this.toast.error(errorMessage(e,'حذف رویداد انجام نشد.'))});
+  }
+  auditDateTime(iso:string){
+    const date=new Date(iso);
+    return `${jalaliDate(iso.slice(0,10))} · ${this.fa(String(date.getHours()).padStart(2,'0'))}:${this.fa(String(date.getMinutes()).padStart(2,'0'))}`;
+  }
+  printReport(kind?:string,studentId?:number){
+    if(kind)this.reportKind=kind;
+    if(studentId)this.reportStudentId=studentId;
+    this.printTitle=this.reportKind==='report-card'?`کارنامه ${this.reportStudent?.name??''}`:this.reportKind==='attendance-month'?'گزارش حضور ماهانه':'گزارش عملکرد کلاس';
+    document.body.classList.add('printing-report');
+    window.setTimeout(()=>{window.print();window.setTimeout(()=>document.body.classList.remove('printing-report'),300)},80);
+  }
+  downloadBackup(){
+    this.backupBusy=true;
+    this.api.exportBackup().subscribe({
+      next:({backup})=>{
+        this.backupBusy=false;
+        const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+        const url=URL.createObjectURL(blob); const link=document.createElement('a');
+        link.href=url; link.download=`proje-daneshgah-backup-${todayIso()}.json`; link.click();
+        window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+        this.toast.success('فایل پشتیبان ساخته شد؛ رمز عبور و هش رمز در آن نیست.');
+      },
+      error:e=>{this.backupBusy=false;this.toast.error(errorMessage(e,'ساخت پشتیبان انجام نشد.'))}});
+  }
+  async chooseRestoreFile(event:Event){
+    const input=event.target as HTMLInputElement; const file=input.files?.[0];
+    this.restorePreview=null;this.restoreSummary='';this.restoreFileName=file?.name??'';
+    if(!file)return;
+    try{
+      const parsed=JSON.parse(await file.text()) as BackupData;
+      if(parsed.version!==1||!Array.isArray(parsed.users)||!Array.isArray(parsed.students)||JSON.stringify(parsed).includes('passwordHash')||JSON.stringify(parsed).includes('password_hash')){
+        throw new Error('invalid');
+      }
+      this.restorePreview=parsed;
+      this.restoreSummary=`${this.fa(parsed.users.length)} کاربر، ${this.fa(parsed.students.length)} دانش‌آموز، ${this.fa(parsed.grades.length)} نمره، ${this.fa(parsed.attendance.length)} رکورد حضور، ${this.fa(parsed.calendarEvents?.length??0)} رویداد و ${this.fa(parsed.tickets?.length??0)} تیکت`;
+    }catch{
+      this.toast.error('فایل پشتیبان معتبر نیست یا رمز عبور دارد.');
+    }finally{input.value=''}
+  }
+  restoreBackup(){
+    if(!this.restorePreview)return;
+    if(!confirm('بازیابی انجام شود؟ رکوردهای هم‌شناسه به‌روزرسانی می‌شوند، رکوردهای فعلی حذف نمی‌شوند و رمزها تغییر نمی‌کنند.'))return;
+    this.backupBusy=true;
+    this.api.restoreBackup(this.restorePreview).subscribe({
+      next:()=>{this.backupBusy=false;this.restorePreview=null;this.restoreSummary='';this.restoreFileName='';this.toast.success('پشتیبان بازیابی شد.');this.load()},
+      error:e=>{this.backupBusy=false;this.toast.error(errorMessage(e,'بازیابی انجام نشد.'))}});
   }
   private average(values:number[]){return values.length?values.reduce((a,b)=>a+b,0)/values.length:0}
   private dayDiff(iso:string){return Math.round((Date.parse(`${iso}T00:00:00Z`)-Date.parse(`${todayIso()}T00:00:00Z`))/86400000)}

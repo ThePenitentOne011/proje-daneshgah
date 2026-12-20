@@ -109,6 +109,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     clean.push({ studentId, status });
   }
-  await store.saveAttendance(date, clean);
+  await store.saveAttendance(date, clean, auth.sub);
   send(res, 200, { saved: clean.length, date });
 }

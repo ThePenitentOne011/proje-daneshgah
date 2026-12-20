@@ -3,6 +3,10 @@ import { getDemoDb } from './demo-data';
 import { isoDaysFromToday, shiftIso, todayIso } from './http';
 import type {
   AnnouncementRow,
+  AuditRow,
+  BackupData,
+  CalendarEventRow,
+  CalendarEventType,
   DirectoryUser,
   AttendanceRow,
   AttendanceStatus,
@@ -31,6 +35,7 @@ export interface Store {
   saveAttendance(
     date: string,
     records: { studentId: number; status: AttendanceStatus }[],
+    actorId?: number,
   ): Promise<void>;
   grades(studentId: number): Promise<GradeRow[]>;
   addGrade(
@@ -46,12 +51,20 @@ export interface Store {
     title: string,
     body: string,
     audience: string,
+    actorId?: number,
   ): Promise<AnnouncementRow>;
   directory(): Promise<DirectoryUser[]>;
   allGrades(): Promise<GradeRow[]>;
   allAnnouncements(): Promise<AnnouncementRow[]>;
   addHomework(classId: number, subjectId: number, title: string, dueDate: string): Promise<HomeworkRow>;
-  deleteAnnouncement(id: number): Promise<boolean>;
+  deleteAnnouncement(id: number, actorId?: number): Promise<boolean>;
+  calendarEvents(): Promise<CalendarEventRow[]>;
+  saveCalendarEvent(input: {id?:number;title:string;description:string;type:CalendarEventType;date:string;classId:number|null}, actorId:number): Promise<CalendarEventRow>;
+  deleteCalendarEvent(id:number, actorId:number): Promise<boolean>;
+  auditLog(limit?:number): Promise<AuditRow[]>;
+  recordAudit(actorId:number|null, action:string, entity:string, entityId:string|number|null, details:string): Promise<void>;
+  exportBackup(): Promise<BackupData>;
+  restoreBackup(data:BackupData, actorId:number): Promise<Record<string,number>>;
   ticketsFor(userId: number): Promise<TicketRow[]>;
   createTicket(senderId: number, recipientId: number, subject: string, body: string): Promise<TicketRow>;
   replyTicket(ticketId: number, senderId: number, body: string): Promise<TicketRow | null>;
@@ -150,8 +163,12 @@ class MemoryStore implements Store {
   async saveAttendance(
     date: string,
     records: { studentId: number; status: AttendanceStatus }[],
+    actorId?: number,
   ): Promise<void> {
+    const changes: string[] = [];
     for (const record of records) {
+      const before = this.db.attendance.find((row) => row.studentId === record.studentId && row.date === date)?.status;
+      if (before !== record.status) changes.push(`${this.db.students.find(x=>x.userId===record.studentId)?.name ?? record.studentId}: ${before ?? 'ثبت‌نشده'} ← ${record.status}`);
       const existing = this.db.attendance.find(
         (row) => row.studentId === record.studentId && row.date === date,
       );
@@ -166,6 +183,7 @@ class MemoryStore implements Store {
         });
       }
     }
+    if (changes.length) await this.recordAudit(actorId ?? null, 'attendance.save', 'attendance', date, `حضور ${date}: ${changes.join('؛ ')}`);
   }
 
   async grades(studentId: number): Promise<GradeRow[]> {
@@ -178,18 +196,19 @@ class MemoryStore implements Store {
     studentId: number,
     subjectId: number,
     score: number,
-    _recordedBy: number,
+    recordedBy: number,
     term = 'مستمر نیمسال دوم',
   ): Promise<GradeRow> {
     const subject = this.db.subjects.find((row) => row.id === subjectId);
     const existing = this.db.grades.find((g) => g.studentId === studentId && g.subjectId === subjectId && g.term === term);
-    if (existing) { existing.score = score; existing.recordedAt = todayIso(); return existing; }
+    if (existing) { const old=existing.score; existing.score = score; existing.recordedAt = todayIso(); if(old!==score) await this.recordAudit(recordedBy,'grade.update','grade',existing.id,`نمره ${subject?.name??subjectId} برای ${this.db.students.find(x=>x.userId===studentId)?.name??studentId} (${term}): ${old} ← ${score}`); return existing; }
     const grade: GradeRow = {
       id: this.db.nextGradeId, studentId, subjectId,
       subjectName: subject ? subject.name : '', score, term, recordedAt: todayIso(),
     };
     this.db.nextGradeId += 1;
     this.db.grades.push(grade);
+    await this.recordAudit(recordedBy,'grade.create','grade',grade.id,`نمره ${subject?.name??subjectId} برای ${this.db.students.find(x=>x.userId===studentId)?.name??studentId} (${term}): ${score}`);
     return grade;
   }
 
@@ -209,6 +228,7 @@ class MemoryStore implements Store {
     title: string,
     body: string,
     audience: string,
+    actorId?: number,
   ): Promise<AnnouncementRow> {
     const row: AnnouncementRow = {
       id: this.db.nextAnnouncementId,
@@ -219,6 +239,7 @@ class MemoryStore implements Store {
     };
     this.db.nextAnnouncementId += 1;
     this.db.announcements.push(row);
+    await this.recordAudit(actorId ?? null,'announcement.create','announcement',row.id,`اطلاعیه «${title}» برای ${audience}`);
     return row;
   }
 
@@ -241,8 +262,65 @@ class MemoryStore implements Store {
     const row={id:this.db.nextHomeworkId++,classId,className:this.db.classes.find(c=>c.id===classId)?.name??'',subjectId,subjectName:this.db.subjects.find(x=>x.id===subjectId)?.name??'',title,dueDate};
     this.db.homework.push(row); return row;
   }
-  async deleteAnnouncement(id:number): Promise<boolean> {
-    const before=this.db.announcements.length; this.db.announcements=this.db.announcements.filter(a=>a.id!==id); return this.db.announcements.length<before;
+  async deleteAnnouncement(id:number, actorId?:number): Promise<boolean> {
+    const row=this.db.announcements.find(a=>a.id===id); const before=this.db.announcements.length; this.db.announcements=this.db.announcements.filter(a=>a.id!==id);
+    const deleted=this.db.announcements.length<before;
+    if(deleted) await this.recordAudit(actorId ?? null,'announcement.delete','announcement',id,`اطلاعیه «${row?.title??id}» حذف شد`);
+    return deleted;
+  }
+  async calendarEvents(): Promise<CalendarEventRow[]> { return [...this.db.calendarEvents].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id); }
+  async saveCalendarEvent(input:{id?:number;title:string;description:string;type:CalendarEventType;date:string;classId:number|null}, actorId:number): Promise<CalendarEventRow> {
+    const now=new Date().toISOString();
+    if(input.id){ const row=this.db.calendarEvents.find(e=>e.id===input.id); if(!row) throw new Error('event-not-found');
+      Object.assign(row,input,{updatedAt:now}); await this.recordAudit(actorId,'calendar.update','calendar_event',row.id,`رویداد «${row.title}» در ${row.date} ویرایش شد`); return row; }
+    const row:CalendarEventRow={id:this.db.nextCalendarEventId++,title:input.title,description:input.description,type:input.type,date:input.date,classId:input.classId,createdBy:actorId,createdAt:now,updatedAt:now};
+    this.db.calendarEvents.push(row); await this.recordAudit(actorId,'calendar.create','calendar_event',row.id,`رویداد «${row.title}» در ${row.date} ساخته شد`); return row;
+  }
+  async deleteCalendarEvent(id:number, actorId:number): Promise<boolean> {
+    const row=this.db.calendarEvents.find(e=>e.id===id); const before=this.db.calendarEvents.length;
+    this.db.calendarEvents=this.db.calendarEvents.filter(e=>e.id!==id); const deleted=this.db.calendarEvents.length<before;
+    if(deleted) await this.recordAudit(actorId,'calendar.delete','calendar_event',id,`رویداد «${row?.title??id}» حذف شد`); return deleted;
+  }
+  async auditLog(limit=200): Promise<AuditRow[]> { return [...this.db.auditLog].sort((a,b)=>b.id-a.id).slice(0,limit); }
+  async recordAudit(actorId:number|null, action:string, entity:string, entityId:string|number|null, details:string): Promise<void> {
+    const actor=actorId?this.db.users.find(u=>u.id===actorId):null;
+    this.db.auditLog.push({id:this.db.nextAuditId++,actorId,actorName:actor?.name??'سامانه',actorRole:actor?.role??null,action,entity,entityId:entityId===null?null:String(entityId),details,createdAt:new Date().toISOString()});
+  }
+  async exportBackup(): Promise<BackupData> {
+    return {version:1,exportedAt:new Date().toISOString(),
+      users:this.db.users.map(({passwordHash:_ignored,...u})=>u),classes:[...this.db.classes],subjects:[...this.db.subjects],
+      students:this.db.students.map(s=>({userId:s.userId,classId:s.classId,studentCode:s.studentCode})),
+      teacherClasses:[...this.db.teacherClasses],parentStudents:[...this.db.parentStudents],attendance:[...this.db.attendance],
+      grades:this.db.grades.map(g=>({id:g.id,studentId:g.studentId,subjectId:g.subjectId,score:g.score,term:g.term,recordedBy:null,recordedAt:g.recordedAt})),
+      homework:this.db.homework.map(h=>({id:h.id,classId:h.classId,subjectId:h.subjectId,title:h.title,dueDate:h.dueDate})),
+      announcements:[...this.db.announcements],calendarEvents:[...this.db.calendarEvents],
+      tickets:JSON.parse(JSON.stringify(this.db.tickets)),auditLog:[...this.db.auditLog]};
+  }
+  async restoreBackup(data:BackupData, actorId:number): Promise<Record<string,number>> {
+    const counts:Record<string,number>={};
+    const upsert=<T,>(rows:T[], incoming:T[], key:(r:T)=>string)=>{const map=new Map(rows.map(r=>[key(r),r])); for(const row of incoming)map.set(key(row),row); return [...map.values()];};
+    const oldUsers=new Map(this.db.users.map(u=>[u.id,u]));
+    this.db.users=upsert(this.db.users,data.users.map(u=>({...u,passwordHash:oldUsers.get(u.id)?.passwordHash??null})),u=>String(u.id)); counts.users=data.users.length;
+    this.db.classes=upsert(this.db.classes,data.classes,c=>String(c.id)); counts.classes=data.classes.length;
+    this.db.subjects=upsert(this.db.subjects,data.subjects,s=>String(s.id)); counts.subjects=data.subjects.length;
+    const className=(id:number)=>this.db.classes.find(c=>c.id===id)?.name??''; const userName=(id:number)=>this.db.users.find(u=>u.id===id)?.name??'';
+    this.db.students=upsert(this.db.students,data.students.map(s=>({...s,name:userName(s.userId),className:className(s.classId)})),s=>String(s.userId)); counts.students=data.students.length;
+    this.db.teacherClasses=upsert(this.db.teacherClasses,data.teacherClasses,r=>`${r.teacherId}:${r.classId}`); counts.teacherClasses=data.teacherClasses.length;
+    this.db.parentStudents=upsert(this.db.parentStudents,data.parentStudents,r=>`${r.parentId}:${r.studentId}`); counts.parentStudents=data.parentStudents.length;
+    this.db.attendance=upsert(this.db.attendance,data.attendance,r=>`${r.studentId}:${r.date}`); counts.attendance=data.attendance.length;
+    this.db.grades=upsert(this.db.grades,data.grades.map(g=>({...g,subjectName:this.db.subjects.find(s=>s.id===g.subjectId)?.name??''})),g=>String(g.id)); counts.grades=data.grades.length;
+    this.db.homework=upsert(this.db.homework,data.homework.map(h=>({...h,className:className(h.classId),subjectName:this.db.subjects.find(s=>s.id===h.subjectId)?.name??''})),h=>String(h.id)); counts.homework=data.homework.length;
+    this.db.announcements=upsert(this.db.announcements,data.announcements,a=>String(a.id)); counts.announcements=data.announcements.length;
+    this.db.calendarEvents=upsert(this.db.calendarEvents,data.calendarEvents,e=>String(e.id)); counts.calendarEvents=data.calendarEvents.length;
+    this.db.tickets=upsert(this.db.tickets,JSON.parse(JSON.stringify(data.tickets)),t=>String(t.id)); counts.tickets=data.tickets.length;
+    this.db.auditLog=upsert(this.db.auditLog,data.auditLog,a=>String(a.id)); counts.auditLog=data.auditLog.length;
+    const max=(rows:{id:number}[])=>rows.reduce((m,r)=>Math.max(m,r.id),0);
+    this.db.nextGradeId=max(this.db.grades)+1; this.db.nextAnnouncementId=max(this.db.announcements)+1;
+    this.db.nextHomeworkId=max(this.db.homework)+1; this.db.nextTicketId=max(this.db.tickets)+1;
+    this.db.nextTicketMessageId=max(this.db.tickets.flatMap(t=>t.messages))+1;
+    this.db.nextCalendarEventId=max(this.db.calendarEvents)+1; this.db.nextAuditId=max(this.db.auditLog)+1;
+    await this.recordAudit(actorId,'backup.restore','backup',null,`پشتیبان ${data.exportedAt} بازیابی شد؛ رکوردهای موجود حذف نشدند و رمزها تغییر نکردند`);
+    return counts;
   }
 async ticketsFor(userId: number): Promise<TicketRow[]> {
     return this.db.tickets
@@ -481,13 +559,23 @@ class NeonStore implements Store {
   async saveAttendance(
     date: string,
     records: { studentId: number; status: AttendanceStatus }[],
+    actorId?: number,
   ): Promise<void> {
+    await this.ensureSchema();
+    const ids=records.map(r=>r.studentId);
+    const beforeRows=await this.sql`SELECT a.student_id,a.status,u.name FROM attendance a JOIN users u ON u.id=a.student_id WHERE a.date=${date} AND a.student_id=ANY(${ids})`;
+    const names=await this.sql`SELECT id,name FROM users WHERE id=ANY(${ids})`;
+    const before=new Map(beforeRows.map(r=>[Number(r.student_id),String(r.status)]));
+    const nameById=new Map(names.map(r=>[Number(r.id),String(r.name)]));
+    const changes=records.filter(r=>before.get(r.studentId)!==r.status)
+      .map(r=>`${nameById.get(r.studentId)??r.studentId}: ${before.get(r.studentId)??'ثبت‌نشده'} ← ${r.status}`);
     for (const record of records) {
       await this.sql`
         INSERT INTO attendance (student_id, date, status)
         VALUES (${record.studentId}, ${date}, ${record.status})
         ON CONFLICT (student_id, date) DO UPDATE SET status = EXCLUDED.status`;
     }
+    if(changes.length) await this.recordAudit(actorId??null,'attendance.save','attendance',date,`حضور ${date}: ${changes.join('؛ ')}`);
   }
 
   async grades(studentId: number): Promise<GradeRow[]> {
@@ -516,6 +604,9 @@ class NeonStore implements Store {
     recordedBy: number,
     term = 'مستمر نیمسال دوم',
   ): Promise<GradeRow> {
+    await this.ensureSchema();
+    const oldRows=await this.sql`SELECT score FROM grades WHERE student_id=${studentId} AND subject_id=${subjectId} AND term=${term} ORDER BY id DESC LIMIT 1`;
+    const oldScore=oldRows.length?Number(oldRows[0].score):null;
     let rows = await this.sql`
       UPDATE grades SET score = ${score}, recorded_by = ${recordedBy}, recorded_at = CURRENT_DATE
       WHERE id = (SELECT id FROM grades WHERE student_id = ${studentId} AND subject_id = ${subjectId} AND term = ${term} ORDER BY id DESC LIMIT 1)
@@ -528,6 +619,11 @@ class NeonStore implements Store {
     }
     const subjects = await this.subjects();
     const subject = subjects.find((row) => row.id === subjectId);
+    if(oldScore!==score){
+      const student=await this.studentById(studentId);
+      await this.recordAudit(recordedBy,oldScore===null?'grade.create':'grade.update','grade',Number(rows[0].id),
+        `نمره ${subject?.name??subjectId} برای ${student?.name??studentId} (${term}): ${oldScore===null?score:`${oldScore} ← ${score}`}`);
+    }
     return {
       id: Number(rows[0].id),
       studentId,
@@ -593,12 +689,14 @@ class NeonStore implements Store {
     title: string,
     body: string,
     audience: string,
+    actorId?: number,
   ): Promise<AnnouncementRow> {
     await this.ensureSchema();
     const rows = await this.sql`
       INSERT INTO announcements (title, body, audience)
       VALUES (${title}, ${body}, ${audience})
       RETURNING id, created_at`;
+    await this.recordAudit(actorId??null,'announcement.create','announcement',Number(rows[0].id),`اطلاعیه «${title}» برای ${audience}`);
     return {
       id: Number(rows[0].id),
       title,
@@ -633,8 +731,11 @@ class NeonStore implements Store {
     const classes=await this.classes(); const subjects=await this.subjects();
     return {id:Number(rows[0].id),classId,className:classes.find(c=>c.id===classId)?.name??'',subjectId,subjectName:subjects.find(x=>x.id===subjectId)?.name??'',title,dueDate};
   }
-  async deleteAnnouncement(id:number): Promise<boolean> {
-    const rows=await this.sql`DELETE FROM announcements WHERE id=${id} RETURNING id`; return rows.length>0;
+  async deleteAnnouncement(id:number, actorId?:number): Promise<boolean> {
+    await this.ensureSchema();
+    const rows=await this.sql`DELETE FROM announcements WHERE id=${id} RETURNING id,title`;
+    if(rows.length) await this.recordAudit(actorId??null,'announcement.delete','announcement',id,`اطلاعیه «${String(rows[0].title)}» حذف شد`);
+    return rows.length>0;
   }
 private schemaReady: Promise<void> | null = null;
   private ensureSchema(): Promise<void> {
@@ -659,6 +760,16 @@ private schemaReady: Promise<void> | null = null;
           body TEXT NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`;
+        await this.sql`CREATE TABLE IF NOT EXISTS calendar_events (
+          id SERIAL PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+          type TEXT NOT NULL CHECK (type IN ('exam','meeting','holiday','occasion')),
+          date DATE NOT NULL, class_id INT REFERENCES classes(id) ON DELETE SET NULL,
+          created_by INT REFERENCES users(id) ON DELETE SET NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+        await this.sql`CREATE TABLE IF NOT EXISTS audit_log (
+          id SERIAL PRIMARY KEY, actor_id INT REFERENCES users(id) ON DELETE SET NULL,
+          action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, details TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
 
         // Roster v2: 30 students per class named «دانش‌آموز N» (class 1: 1-30,
         // class 2: 31-60), one parent per student named «والدین دانش‌آموز N»,
@@ -865,6 +976,111 @@ private schemaReady: Promise<void> | null = null;
       recipient_read_at = CASE WHEN recipient_id = ${userId} THEN now() ELSE recipient_read_at END
       WHERE id = ${ticketId} AND (sender_id = ${userId} OR recipient_id = ${userId})`;
   }
+
+  private mapEvent(r:Record<string,unknown>):CalendarEventRow{return{id:Number(r.id),title:String(r.title),description:String(r.description??''),type:r.type as CalendarEventType,date:dateOnly(r.date),classId:r.class_id===null?null:Number(r.class_id),createdBy:r.created_by===null?null:Number(r.created_by),createdAt:new Date(r.created_at as string).toISOString(),updatedAt:new Date(r.updated_at as string).toISOString()};}
+  async calendarEvents(): Promise<CalendarEventRow[]> {
+    await this.ensureSchema();
+    const rows=await this.sql`SELECT * FROM calendar_events ORDER BY date,id`;
+    return rows.map(r=>this.mapEvent(r as Record<string,unknown>));
+  }
+  async saveCalendarEvent(input:{id?:number;title:string;description:string;type:CalendarEventType;date:string;classId:number|null},actorId:number): Promise<CalendarEventRow> {
+    await this.ensureSchema();
+    const rows=input.id
+      ? await this.sql`UPDATE calendar_events SET title=${input.title},description=${input.description},type=${input.type},date=${input.date},class_id=${input.classId},updated_at=now() WHERE id=${input.id} RETURNING *`
+      : await this.sql`INSERT INTO calendar_events(title,description,type,date,class_id,created_by) VALUES(${input.title},${input.description},${input.type},${input.date},${input.classId},${actorId}) RETURNING *`;
+    if(!rows.length) throw new Error('event-not-found');
+    const row=this.mapEvent(rows[0] as Record<string,unknown>);
+    await this.recordAudit(actorId,input.id?'calendar.update':'calendar.create','calendar_event',row.id,`رویداد «${row.title}» در ${row.date} ${input.id?'ویرایش':'ساخته'} شد`);
+    return row;
+  }
+  async deleteCalendarEvent(id:number,actorId:number): Promise<boolean> {
+    await this.ensureSchema();
+    const rows=await this.sql`DELETE FROM calendar_events WHERE id=${id} RETURNING id,title`;
+    if(rows.length) await this.recordAudit(actorId,'calendar.delete','calendar_event',id,`رویداد «${String(rows[0].title)}» حذف شد`);
+    return rows.length>0;
+  }
+  async auditLog(limit=200): Promise<AuditRow[]> {
+    await this.ensureSchema();
+    const rows=await this.sql`SELECT a.*,u.name AS actor_name,u.role AS actor_role FROM audit_log a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT ${Math.min(Math.max(limit,1),500)}`;
+    return rows.map(r=>({id:Number(r.id),actorId:r.actor_id===null?null:Number(r.actor_id),actorName:String(r.actor_name??'سامانه'),actorRole:(r.actor_role as Role|null)??null,action:String(r.action),entity:String(r.entity),entityId:(r.entity_id as string|null)??null,details:String(r.details),createdAt:new Date(r.created_at as string).toISOString()}));
+  }
+  async recordAudit(actorId:number|null,action:string,entity:string,entityId:string|number|null,details:string): Promise<void> {
+    await this.ensureSchema();
+    await this.sql`INSERT INTO audit_log(actor_id,action,entity,entity_id,details) VALUES(${actorId},${action},${entity},${entityId===null?null:String(entityId)},${details})`;
+  }
+  async exportBackup(): Promise<BackupData> {
+    await this.ensureSchema();
+    const [users,classes,subjects,students,teacherClasses,parentStudents,attendance,grades,homework,announcements,calendarEvents,tickets,auditLog]=await Promise.all([
+      this.sql`SELECT id,role,name,username,phone FROM users ORDER BY id`,
+      this.sql`SELECT id,name,grade_level FROM classes ORDER BY id`,
+      this.sql`SELECT id,name FROM subjects ORDER BY id`,
+      this.sql`SELECT user_id,class_id,student_code FROM students ORDER BY user_id`,
+      this.sql`SELECT teacher_id,class_id FROM teacher_classes ORDER BY teacher_id,class_id`,
+      this.sql`SELECT parent_id,student_id FROM parent_students ORDER BY parent_id,student_id`,
+      this.sql`SELECT student_id,date,status,excuse_reason FROM attendance ORDER BY date,student_id`,
+      this.sql`SELECT id,student_id,subject_id,score,term,recorded_by,recorded_at FROM grades ORDER BY id`,
+      this.sql`SELECT id,class_id,subject_id,title,due_date FROM homework ORDER BY id`,
+      this.sql`SELECT id,title,body,audience,created_at FROM announcements ORDER BY id`,
+      this.calendarEvents(), this.sql`SELECT * FROM tickets ORDER BY id`, this.auditLog(500),
+    ]);
+    return {version:1,exportedAt:new Date().toISOString(),
+      users:users.map(r=>({id:Number(r.id),role:r.role as Role,name:String(r.name),username:(r.username as string|null)??null,phone:(r.phone as string|null)??null})),
+      classes:classes.map(r=>({id:Number(r.id),name:String(r.name),gradeLevel:Number(r.grade_level)})),
+      subjects:subjects.map(r=>({id:Number(r.id),name:String(r.name)})),
+      students:students.map(r=>({userId:Number(r.user_id),classId:Number(r.class_id),studentCode:String(r.student_code)})),
+      teacherClasses:teacherClasses.map(r=>({teacherId:Number(r.teacher_id),classId:Number(r.class_id)})),
+      parentStudents:parentStudents.map(r=>({parentId:Number(r.parent_id),studentId:Number(r.student_id)})),
+      attendance:attendance.map(r=>({studentId:Number(r.student_id),date:dateOnly(r.date),status:r.status as AttendanceStatus,excuseReason:(r.excuse_reason as string|null)??null})),
+      grades:grades.map(r=>({id:Number(r.id),studentId:Number(r.student_id),subjectId:Number(r.subject_id),score:Number(r.score),term:String(r.term),recordedBy:r.recorded_by===null?null:Number(r.recorded_by),recordedAt:dateOnly(r.recorded_at)})),
+      homework:homework.map(r=>({id:Number(r.id),classId:Number(r.class_id),subjectId:Number(r.subject_id),title:String(r.title),dueDate:dateOnly(r.due_date)})),
+      announcements:announcements.map(r=>({id:Number(r.id),title:String(r.title),body:String(r.body),audience:String(r.audience),createdAt:dateOnly(r.created_at)})),
+      calendarEvents,tickets:await this.mapTickets(tickets as Record<string,unknown>[]),auditLog:[...auditLog].reverse()};
+  }
+  async restoreBackup(data:BackupData,actorId:number): Promise<Record<string,number>> {
+    await this.ensureSchema();
+    const j=(v:unknown)=>JSON.stringify(v);
+    // Upsert-only restore: existing rows/password hashes are preserved, nothing is deleted.
+    await this.sql`INSERT INTO users(id,role,name,username,phone) SELECT id,role,name,username,phone FROM jsonb_to_recordset(${j(data.users)}::jsonb) AS x(id int,role text,name text,username text,phone text)
+      ON CONFLICT(id) DO UPDATE SET role=EXCLUDED.role,name=EXCLUDED.name,username=EXCLUDED.username,phone=EXCLUDED.phone`;
+    await this.sql`INSERT INTO classes(id,name,grade_level) SELECT id,name,"gradeLevel" FROM jsonb_to_recordset(${j(data.classes)}::jsonb) AS x(id int,name text,"gradeLevel" int)
+      ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,grade_level=EXCLUDED.grade_level`;
+    await this.sql`INSERT INTO subjects(id,name) SELECT id,name FROM jsonb_to_recordset(${j(data.subjects)}::jsonb) AS x(id int,name text)
+      ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name`;
+    await this.sql`INSERT INTO students(user_id,class_id,student_code) SELECT "userId","classId","studentCode" FROM jsonb_to_recordset(${j(data.students)}::jsonb) AS x("userId" int,"classId" int,"studentCode" text)
+      ON CONFLICT(user_id) DO UPDATE SET class_id=EXCLUDED.class_id,student_code=EXCLUDED.student_code`;
+    await this.sql`INSERT INTO teacher_classes(teacher_id,class_id) SELECT "teacherId","classId" FROM jsonb_to_recordset(${j(data.teacherClasses)}::jsonb) AS x("teacherId" int,"classId" int) ON CONFLICT DO NOTHING`;
+    await this.sql`INSERT INTO parent_students(parent_id,student_id) SELECT "parentId","studentId" FROM jsonb_to_recordset(${j(data.parentStudents)}::jsonb) AS x("parentId" int,"studentId" int) ON CONFLICT DO NOTHING`;
+    await this.sql`INSERT INTO attendance(student_id,date,status,excuse_reason) SELECT "studentId",date,status,"excuseReason" FROM jsonb_to_recordset(${j(data.attendance)}::jsonb) AS x("studentId" int,date date,status text,"excuseReason" text)
+      ON CONFLICT(student_id,date) DO UPDATE SET status=EXCLUDED.status,excuse_reason=EXCLUDED.excuse_reason`;
+    await this.sql`INSERT INTO grades(id,student_id,subject_id,score,term,recorded_by,recorded_at) SELECT id,"studentId","subjectId",score,term,"recordedBy","recordedAt" FROM jsonb_to_recordset(${j(data.grades)}::jsonb) AS x(id int,"studentId" int,"subjectId" int,score numeric,term text,"recordedBy" int,"recordedAt" date)
+      ON CONFLICT(id) DO UPDATE SET student_id=EXCLUDED.student_id,subject_id=EXCLUDED.subject_id,score=EXCLUDED.score,term=EXCLUDED.term,recorded_by=EXCLUDED.recorded_by,recorded_at=EXCLUDED.recorded_at`;
+    await this.sql`INSERT INTO homework(id,class_id,subject_id,title,due_date) SELECT id,"classId","subjectId",title,"dueDate" FROM jsonb_to_recordset(${j(data.homework)}::jsonb) AS x(id int,"classId" int,"subjectId" int,title text,"dueDate" date)
+      ON CONFLICT(id) DO UPDATE SET class_id=EXCLUDED.class_id,subject_id=EXCLUDED.subject_id,title=EXCLUDED.title,due_date=EXCLUDED.due_date`;
+    await this.sql`INSERT INTO announcements(id,title,body,audience,created_at) SELECT id,title,body,audience,"createdAt" FROM jsonb_to_recordset(${j(data.announcements)}::jsonb) AS x(id int,title text,body text,audience text,"createdAt" date)
+      ON CONFLICT(id) DO UPDATE SET title=EXCLUDED.title,body=EXCLUDED.body,audience=EXCLUDED.audience,created_at=EXCLUDED.created_at`;
+    await this.sql`INSERT INTO calendar_events(id,title,description,type,date,class_id,created_by,created_at,updated_at) SELECT id,title,description,type,date,"classId","createdBy","createdAt","updatedAt" FROM jsonb_to_recordset(${j(data.calendarEvents)}::jsonb) AS x(id int,title text,description text,type text,date date,"classId" int,"createdBy" int,"createdAt" timestamptz,"updatedAt" timestamptz)
+      ON CONFLICT(id) DO UPDATE SET title=EXCLUDED.title,description=EXCLUDED.description,type=EXCLUDED.type,date=EXCLUDED.date,class_id=EXCLUDED.class_id,created_by=EXCLUDED.created_by,created_at=EXCLUDED.created_at,updated_at=EXCLUDED.updated_at`;
+    await this.sql`INSERT INTO tickets(id,sender_id,recipient_id,subject,status,created_at,updated_at,sender_read_at,recipient_read_at) SELECT id,"senderId","recipientId",subject,status,"createdAt","updatedAt","senderReadAt","recipientReadAt" FROM jsonb_to_recordset(${j(data.tickets)}::jsonb) AS x(id int,"senderId" int,"recipientId" int,subject text,status text,"createdAt" timestamptz,"updatedAt" timestamptz,"senderReadAt" timestamptz,"recipientReadAt" timestamptz)
+      ON CONFLICT(id) DO UPDATE SET sender_id=EXCLUDED.sender_id,recipient_id=EXCLUDED.recipient_id,subject=EXCLUDED.subject,status=EXCLUDED.status,created_at=EXCLUDED.created_at,updated_at=EXCLUDED.updated_at,sender_read_at=EXCLUDED.sender_read_at,recipient_read_at=EXCLUDED.recipient_read_at`;
+    const messages=data.tickets.flatMap(t=>t.messages.map(m=>({id:m.id,ticketId:t.id,senderId:m.senderId,body:m.body,createdAt:m.createdAt})));
+    await this.sql`INSERT INTO ticket_messages(id,ticket_id,sender_id,body,created_at) SELECT id,"ticketId","senderId",body,"createdAt" FROM jsonb_to_recordset(${j(messages)}::jsonb) AS x(id int,"ticketId" int,"senderId" int,body text,"createdAt" timestamptz)
+      ON CONFLICT(id) DO UPDATE SET ticket_id=EXCLUDED.ticket_id,sender_id=EXCLUDED.sender_id,body=EXCLUDED.body,created_at=EXCLUDED.created_at`;
+    await this.sql`INSERT INTO audit_log(id,actor_id,action,entity,entity_id,details,created_at) SELECT id,"actorId",action,entity,"entityId",details,"createdAt" FROM jsonb_to_recordset(${j(data.auditLog)}::jsonb) AS x(id int,"actorId" int,action text,entity text,"entityId" text,details text,"createdAt" timestamptz)
+      ON CONFLICT(id) DO UPDATE SET actor_id=EXCLUDED.actor_id,action=EXCLUDED.action,entity=EXCLUDED.entity,entity_id=EXCLUDED.entity_id,details=EXCLUDED.details,created_at=EXCLUDED.created_at`;
+    await this.sql`SELECT setval(pg_get_serial_sequence('users','id'),COALESCE((SELECT MAX(id) FROM users),1),true)`;
+    await this.sql`SELECT setval(pg_get_serial_sequence('classes','id'),COALESCE((SELECT MAX(id) FROM classes),1),true)`;
+    await this.sql`SELECT setval(pg_get_serial_sequence('subjects','id'),COALESCE((SELECT MAX(id) FROM subjects),1),true)`;
+    await this.sql`SELECT setval(pg_get_serial_sequence('grades','id'),COALESCE((SELECT MAX(id) FROM grades),1),true)`;
+    await this.sql`SELECT setval(pg_get_serial_sequence('homework','id'),COALESCE((SELECT MAX(id) FROM homework),1),true)`;
+    await this.sql`SELECT setval(pg_get_serial_sequence('announcements','id'),COALESCE((SELECT MAX(id) FROM announcements),1),true)`;
+    await this.sql`SELECT setval(pg_get_serial_sequence('calendar_events','id'),COALESCE((SELECT MAX(id) FROM calendar_events),1),true)`;
+    await this.sql`SELECT setval(pg_get_serial_sequence('tickets','id'),COALESCE((SELECT MAX(id) FROM tickets),1),true)`;
+    await this.sql`SELECT setval(pg_get_serial_sequence('ticket_messages','id'),COALESCE((SELECT MAX(id) FROM ticket_messages),1),true)`;
+    await this.sql`SELECT setval(pg_get_serial_sequence('audit_log','id'),COALESCE((SELECT MAX(id) FROM audit_log),1),true)`;
+    await this.recordAudit(actorId,'backup.restore','backup',null,`پشتیبان ${data.exportedAt} بازیابی شد؛ رکوردهای موجود حذف نشدند و رمزها تغییر نکردند`);
+    return {users:data.users.length,classes:data.classes.length,subjects:data.subjects.length,students:data.students.length,teacherClasses:data.teacherClasses.length,parentStudents:data.parentStudents.length,attendance:data.attendance.length,grades:data.grades.length,homework:data.homework.length,announcements:data.announcements.length,calendarEvents:data.calendarEvents.length,tickets:data.tickets.length,auditLog:data.auditLog.length};
+  }
+
   async counts(): Promise<{
     students: number;
     classes: number;

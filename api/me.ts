@@ -23,6 +23,7 @@ async function enrich(userId: number, tickets: TicketRow[]) {
       createdAt: ticket.createdAt,
       updatedAt: ticket.updatedAt,
       unread,
+      direction: ticket.senderId === userId ? 'sent' : 'inbox',
       other: other
         ? { id: other.id, name: other.name, role: other.role }
         : { id: otherId, name: 'کاربر حذف‌شده', role: 'student' },

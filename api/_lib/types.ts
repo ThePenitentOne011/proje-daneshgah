@@ -108,3 +108,27 @@ export interface TicketRow {
   recipientReadAt: string | null;
   messages: TicketMessageRow[];
 }
+
+export type CalendarEventType = 'exam' | 'meeting' | 'holiday' | 'occasion';
+export interface CalendarEventRow {
+  id: number; title: string; description: string; type: CalendarEventType;
+  date: string; classId: number | null; createdBy: number | null;
+  createdAt: string; updatedAt: string;
+}
+export interface AuditRow {
+  id: number; actorId: number | null; actorName: string; actorRole: Role | null;
+  action: string; entity: string; entityId: string | null; details: string; createdAt: string;
+}
+export interface BackupData {
+  version: 1; exportedAt: string;
+  users: {id:number;role:Role;name:string;username:string|null;phone:string|null}[];
+  classes: SchoolClass[]; subjects: SubjectRow[];
+  students: {userId:number;classId:number;studentCode:string}[];
+  teacherClasses: {teacherId:number;classId:number}[];
+  parentStudents: {parentId:number;studentId:number}[];
+  attendance: AttendanceRow[];
+  grades: {id:number;studentId:number;subjectId:number;score:number;term:string;recordedBy:number|null;recordedAt:string}[];
+  homework: {id:number;classId:number;subjectId:number;title:string;dueDate:string}[];
+  announcements: AnnouncementRow[]; calendarEvents: CalendarEventRow[];
+  tickets: TicketRow[]; auditLog: AuditRow[];
+}

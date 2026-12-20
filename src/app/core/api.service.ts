@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import type {
   AnnouncementRow,
   AttendanceRow,
+  BackupData,
+  CalendarEventRow,
   AttendanceStatus,
   GradeRow,
   HomeworkRow,
@@ -187,6 +189,18 @@ export class ApiService {
   }
   deleteAnnouncement(id:number): Observable<{deleted:number}> {
     return this.http.delete<{deleted:number}>('/api/announcements',{params:new HttpParams().set('id',String(id))});
+  }
+  saveCalendarEvent(event:{id?:number;title:string;description:string;type:string;date:string;classId:number|null}): Observable<{event:CalendarEventRow}> {
+    return this.http.post<{event:CalendarEventRow}>('/api/announcements?events=1',event);
+  }
+  deleteCalendarEvent(id:number): Observable<{deleted:number}> {
+    return this.http.delete<{deleted:number}>('/api/announcements',{params:new HttpParams().set('events','1').set('id',String(id))});
+  }
+  exportBackup(): Observable<{backup:BackupData}> {
+    return this.http.get<{backup:BackupData}>('/api/stats',{params:new HttpParams().set('backup','1')});
+  }
+  restoreBackup(backup:BackupData): Observable<{restored:boolean;counts:Record<string,number>}> {
+    return this.http.post<{restored:boolean;counts:Record<string,number>}>('/api/stats?backup=1',{confirm:'RESTORE',backup});
   }
 }
 

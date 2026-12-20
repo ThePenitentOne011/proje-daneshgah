@@ -32,14 +32,18 @@ const ROLE_LABEL: Record<Role, string> = {
       <small class="hint" *ngIf="!saving&&(!recipientId||subject.trim().length<3||body.trim().length<2)">برای فعال‌شدن دکمه، گیرنده، موضوع و متن پیام را کامل کنید.</small></div>
     </form>
 
+    <div class="segmented ticket-boxes" role="tablist" aria-label="صندوق تیکت‌ها">
+      <button type="button" [class.active]="box==='inbox'" (click)="setBox('inbox')">دریافت‌شده <b>{{ fa(inboxCount) }}</b><span class="unread" *ngIf="inboxUnread">{{ fa(inboxUnread) }}</span></button>
+      <button type="button" [class.active]="box==='sent'" (click)="setBox('sent')">ارسال‌شده <b>{{ fa(sentCount) }}</b><span class="unread" *ngIf="sentUnread">{{ fa(sentUnread) }}</span></button>
+    </div>
     <div *ngIf="loading" class="panel empty">در حال بارگذاری تیکت‌ها…</div>
-    <div class="toolbar panel ticket-tools" *ngIf="!loading && tickets.length">
+    <div class="toolbar panel ticket-tools" *ngIf="!loading && boxTickets.length">
       <div class="field"><label>جستجو</label><app-fancy-search [value]="search" (valueChange)="search=$event" placeholder="موضوع، نام یا متن پیام"></app-fancy-search></div>
       <div class="field"><label>وضعیت</label><app-fancy-select [options]="statusOptions" [value]="statusFilter" (valueChange)="statusFilter=$any($event)"></app-fancy-select></div>
       <button *ngIf="search||statusFilter!=='all'" type="button" class="btn btn-ghost btn-small" (click)="search='';statusFilter='all'">پاک‌کردن فیلترها</button>
     </div>
-    <div *ngIf="!loading && !tickets.length && !composing" class="panel empty">{{ emptyCopy }}</div>
-    <div *ngIf="!loading && tickets.length && !visibleTickets.length" class="panel empty">تیکتی با این جستجو و فیلتر پیدا نشد.</div>
+    <div *ngIf="!loading && !boxTickets.length && !composing" class="panel empty">{{ boxEmptyCopy }}</div>
+    <div *ngIf="!loading && boxTickets.length && !visibleTickets.length" class="panel empty">در بخش {{ box==='inbox' ? 'دریافت‌شده' : 'ارسال‌شده' }} تیکتی با این جستجو و فیلتر پیدا نشد.</div>
 
     <div class="ticket-layout" *ngIf="visibleTickets.length">
       <div class="ticket-list">
@@ -48,14 +52,14 @@ const ROLE_LABEL: Record<Role, string> = {
             <strong>{{ ticket.subject }}</strong>
             <span class="unread" *ngIf="ticket.unread">{{ fa(ticket.unread) }}</span>
           </span>
-          <small>{{ ticket.other.name }} · {{ roleLabel(ticket.other.role) }} · {{ dateLabel(ticket.updatedAt) }}</small>
+          <small>{{ ticket.direction==='inbox' ? 'از' : 'به' }} {{ ticket.other.name }} · {{ roleLabel(ticket.other.role) }} · {{ dateLabel(ticket.updatedAt) }}</small>
           <span class="ticket-status" [class.closed]="ticket.status==='closed'">{{ ticket.status==='closed' ? 'بسته' : 'باز' }}</span>
         </button>
       </div>
 
       <article class="panel ticket-thread" *ngIf="selected">
         <div class="thread-head">
-          <div><h3>{{ selected.subject }}</h3><small>گفتگو با {{ selected.other.name }} ({{ roleLabel(selected.other.role) }})</small></div>
+          <div><h3>{{ selected.subject }}</h3><small>{{ selected.direction==='inbox' ? 'دریافت‌شده از' : 'ارسال‌شده به' }} {{ selected.other.name }} ({{ roleLabel(selected.other.role) }})</small></div>
           <button type="button" class="btn btn-ghost btn-small" (click)="toggleStatus()">
             {{ selected.status==='closed' ? 'باز کردن دوباره' : 'بستن تیکت' }}
           </button>
@@ -73,7 +77,7 @@ const ROLE_LABEL: Record<Role, string> = {
     </div>
   </div>`,
   styles: [`
-    .tickets{display:grid;gap:1rem}
+    .tickets{display:grid;gap:1rem}.ticket-boxes{display:flex;gap:.5rem;flex-wrap:wrap}.ticket-boxes button{display:inline-flex;align-items:center;gap:.45rem}
     .tickets-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
     .tickets-head h2{margin:0}
     .tickets-head p{margin:.25rem 0 0;color:#595c63}.required{color:#b23a48}.hint{color:#595c63}.ticket-tools{display:grid;grid-template-columns:1.4fr 1fr auto;gap:1rem;align-items:end}.ticket-tools .field{margin:0}.form-action{display:grid;gap:.35rem;align-content:end}
@@ -126,6 +130,7 @@ export class TicketsComponent implements OnInit {
   replyBody = '';
   search = '';
   statusFilter = 'all';
+  box: 'inbox' | 'sent' = 'inbox';
 
   ngOnInit() { this.load(); }
   fa(v: number) { return faNum(v); }
@@ -156,11 +161,24 @@ export class TicketsComponent implements OnInit {
       { value: 'unread', label: 'فقط خوانده‌نشده' },
     ];
   }
+  get boxTickets() { return this.tickets.filter((t) => t.direction === this.box); }
+  get inboxCount() { return this.tickets.filter((t) => t.direction === 'inbox').length; }
+  get sentCount() { return this.tickets.filter((t) => t.direction === 'sent').length; }
+  get inboxUnread() { return this.tickets.filter((t) => t.direction === 'inbox').reduce((sum, t) => sum + t.unread, 0); }
+  get sentUnread() { return this.tickets.filter((t) => t.direction === 'sent').reduce((sum, t) => sum + t.unread, 0); }
+  get boxEmptyCopy() {
+    if (this.box === 'inbox') return 'تیکت دریافت‌شده‌ای ندارید.';
+    return 'هنوز تیکتی ارسال نکرده‌اید. با «+ تیکت تازه» پیام بفرستید.';
+  }
+  setBox(box: 'inbox' | 'sent') {
+    this.box = box;
+    if (this.selected && this.selected.direction !== box) this.selected = null;
+  }
   get visibleTickets() {
     const norm = (v: string) => v.trim().toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک')
       .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
     const term = norm(this.search);
-    return [...this.tickets]
+    return [...this.boxTickets]
       .filter((t) => this.statusFilter === 'all'
         || (this.statusFilter === 'unread' ? t.unread > 0 : t.status === this.statusFilter))
       .filter((t) => !term || norm(`${t.subject} ${t.other.name} ${t.messages.map((m) => m.body).join(' ')}`).includes(term))
@@ -203,6 +221,7 @@ export class TicketsComponent implements OnInit {
         this.composing = false;
         this.subject = ''; this.body = ''; this.recipientId = null;
         this.tickets = [data.ticket, ...this.tickets];
+        this.box = 'sent';
         this.selected = data.ticket;
         this.toast.success('تیکت فرستاده شد.');
       },

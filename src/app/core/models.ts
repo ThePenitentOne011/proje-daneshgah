@@ -102,6 +102,7 @@ export interface PrincipalDashboard extends StatsResponse {
   classes: SchoolClass[]; students: StudentRow[]; subjects: SubjectRow[];
   directory: DirectoryUser[]; attendance: AttendanceRow[]; grades: GradeRow[];
   homework: HomeworkRow[]; announcements: AnnouncementRow[];
+  calendarEvents: CalendarEventRow[]; auditLog: AuditRow[];
 }
 
 export interface TicketMessage {
@@ -118,6 +119,7 @@ export interface Ticket {
   createdAt: string;
   updatedAt: string;
   unread: number;
+  direction: 'inbox' | 'sent';
   other: { id: number; name: string; role: Role };
   messages: TicketMessage[];
 }
@@ -126,4 +128,28 @@ export interface TicketRecipient {
   id: number;
   name: string;
   role: Role;
+}
+
+export type CalendarEventType = 'exam' | 'meeting' | 'holiday' | 'occasion';
+export interface CalendarEventRow {
+  id:number; title:string; description:string; type:CalendarEventType; date:string;
+  classId:number|null; createdBy:number|null; createdAt:string; updatedAt:string;
+}
+export interface AuditRow {
+  id:number; actorId:number|null; actorName:string; actorRole:Role|null;
+  action:string; entity:string; entityId:string|null; details:string; createdAt:string;
+}
+export interface BackupData {
+  version:1; exportedAt:string;
+  users:{id:number;role:Role;name:string;username:string|null;phone:string|null}[];
+  classes:SchoolClass[]; subjects:SubjectRow[];
+  students:{userId:number;classId:number;studentCode:string}[];
+  teacherClasses:{teacherId:number;classId:number}[];
+  parentStudents:{parentId:number;studentId:number}[];
+  attendance:AttendanceRow[];
+  grades:{id:number;studentId:number;subjectId:number;score:number;term:string;recordedBy:number|null;recordedAt:string}[];
+  homework:{id:number;classId:number;subjectId:number;title:string;dueDate:string}[];
+  announcements:AnnouncementRow[]; calendarEvents:CalendarEventRow[];
+  tickets:{id:number;senderId:number;recipientId:number;subject:string;status:'open'|'closed';createdAt:string;updatedAt:string;senderReadAt:string|null;recipientReadAt:string|null;messages:{id:number;senderId:number;body:string;createdAt:string}[]}[];
+  auditLog:AuditRow[];
 }

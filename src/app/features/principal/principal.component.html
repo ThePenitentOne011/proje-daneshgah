@@ -333,6 +333,9 @@
         <button type="button" [class.active]="commTab==='tickets'" (click)="setCommTab('tickets')">تیکت‌ها</button>
         <button type="button" [class.active]="commTab==='news'" (click)="setCommTab('news')">اطلاعیه‌ها</button>
         <button type="button" [class.active]="commTab==='calendar'" (click)="setCommTab('calendar')">تقویم و برنامه</button>
+        <button type="button" [class.active]="commTab==='reports'" (click)="setCommTab('reports')">گزارش و چاپ</button>
+        <button type="button" [class.active]="commTab==='audit'" (click)="setCommTab('audit')">سابقه تغییرات</button>
+        <button type="button" [class.active]="commTab==='backup'" (click)="setCommTab('backup')">پشتیبان‌گیری</button>
       </div>
       <section *ngIf="section==='communication' && commTab==='news'" class="stack comm-stack">
         <div class="section-head"><div><h2>اطلاعیه‌ها</h2><p>ارسال هدفمند و مدیریت اطلاعیه‌های مدرسه.</p></div></div>
@@ -356,7 +359,7 @@
       <section *ngIf="section==='communication' && commTab==='tickets'" class="stack comm-stack"><app-tickets></app-tickets></section>
 
       <section *ngIf="section==='communication' && commTab==='calendar'" class="stack comm-stack">
-        <div class="section-head"><div><h2>تقویم مدرسه</h2><p>روزهای ماه و اطلاعیه‌های ثبت‌شده در هر روز؛ جمعه‌ها تعطیل‌اند.</p></div></div>
+        <div class="section-head"><div><h2>تقویم مدرسه</h2><p>امتحان، جلسه، تعطیلی و مناسبت؛ جمعه‌ها تعطیل‌اند.</p></div></div>
         <article class="panel calendar-panel">
           <div class="calendar-head">
             <button type="button" class="btn btn-ghost btn-small" (click)="moveCalendar(-1)" aria-label="ماه قبل">ماه قبل</button>
@@ -368,15 +371,102 @@
             <div *ngFor="let cell of calendarCells" class="calendar-day" [class.empty-cell]="cell.day===null" [class.today]="cell.isToday" [class.friday]="cell.isFriday">
               <strong *ngIf="cell.day!==null">{{ fa(cell.day) }}</strong>
               <small *ngIf="cell.isToday">امروز</small>
-              <span *ngFor="let item of cell.items" class="calendar-item">{{ item }}</span>
+              <span *ngFor="let item of cell.items" class="calendar-item" [attr.data-type]="item.type">{{ item.title }}</span>
             </div>
           </div>
-          <p class="hint">نقطه شروع هر اطلاعیه، تاریخ ثبت آن در سامانه است.</p>
+          <p class="hint">رویدادها در تاریخ برگزاری و اطلاعیه‌ها در تاریخ ثبتشان دیده می‌شوند.</p>
+        </article>
+
+        <form class="panel form-grid" id="event-form" (ngSubmit)="submitEvent()">
+          <h2>{{ eventId ? 'ویرایش رویداد' : 'رویداد تازه' }}</h2>
+          <div class="field wide"><label>عنوان <span class="required" aria-hidden="true">*</span></label><input name="eventTitle" [(ngModel)]="eventTitle" maxlength="120" required placeholder="مثلاً امتحان ریاضی"></div>
+          <div class="field"><label>نوع <span class="required" aria-hidden="true">*</span></label><app-fancy-select [options]="eventTypeOptions" [value]="eventType" (valueChange)="eventType=$any($event)"></app-fancy-select></div>
+          <div class="field"><label>کلاس</label><app-fancy-select [options]="eventClassOptions" [value]="eventClass" (valueChange)="eventClass=$any($event)"></app-fancy-select></div>
+          <div class="field"><label>تاریخ <span class="required" aria-hidden="true">*</span></label><app-date-picker [value]="eventDate" (valueChange)="eventDate=$event"></app-date-picker></div>
+          <div class="field wide"><label>توضیح</label><textarea name="eventDescription" [(ngModel)]="eventDescription" maxlength="500" placeholder="توضیح کوتاه رویداد…"></textarea></div>
+          <div class="form-action"><button class="btn btn-primary" [disabled]="saving||eventTitle.trim().length<3||!eventDate">{{ eventId ? 'ذخیره ویرایش' : 'ثبت رویداد' }}</button>
+          <button *ngIf="eventId" type="button" class="btn btn-ghost" (click)="resetEventForm()">انصراف از ویرایش</button></div>
+        </form>
+        <div class="toolbar panel"><div class="field"><label>جستجوی رویداد</label><app-fancy-search [value]="eventSearch" (valueChange)="eventSearch=$event" placeholder="عنوان یا توضیح رویداد"></app-fancy-search></div>
+        <div class="field"><label>نوع رویداد</label><app-fancy-select [options]="eventFilterOptions" [value]="eventTypeFilter" (valueChange)="eventTypeFilter=$any($event)"></app-fancy-select></div></div>
+        <article class="panel"><div class="panel-head"><div><h2>رویدادها</h2><p>{{fa(filteredEvents.length)}} رویداد</p></div></div>
+          <div *ngFor="let event of filteredEvents" class="event-row">
+            <span class="date-badge">{{shortDate(event.date)}}</span>
+            <span><strong>{{event.title}}</strong><small>{{eventTypeLabel(event.type)}} · {{jalali(event.date)}}{{event.classId ? ' · '+className(event.classId) : ' · همه مدرسه'}}{{event.description ? ' · '+event.description : ''}}</small></span>
+            <span class="row-actions"><button type="button" class="btn btn-ghost btn-small" (click)="editEvent(event)">ویرایش</button><button type="button" class="btn btn-ghost btn-small danger-btn" (click)="removeEvent(event)">حذف</button></span>
+          </div>
+          <div *ngIf="!filteredEvents.length" class="empty">رویدادی با این جستجو و فیلتر پیدا نشد.</div>
         </article>
         <article class="panel"><div class="panel-head"><div><h2>اطلاعیه‌های اخیر</h2><p>آخرین اطلاعیه‌ها با تاریخ ثبت</p></div></div>
           <div *ngFor="let item of upcoming" class="event-row"><span class="date-badge">{{shortDate(item.date)}}</span><span><strong>{{item.title}}</strong><small>{{item.detail}} · {{jalali(item.date)}}</small></span></div>
           <div *ngIf="!upcoming.length" class="empty">اطلاعیه‌ای ثبت‌نشده است.</div>
         </article>
+      </section>
+
+      <section *ngIf="section==='communication' && commTab==='reports'" class="stack comm-stack">
+        <div class="section-head"><div><h2>گزارش و چاپ</h2><p>کارنامه، حضور ماهانه و عملکرد کلاس؛ برای PDF از «ذخیره به‌صورت PDF» در پنجره چاپ استفاده کنید.</p></div></div>
+        <article class="panel form-grid">
+          <div class="field"><label>نوع گزارش</label><app-fancy-select [options]="reportKindOptions" [value]="reportKind" (valueChange)="reportKind=$any($event)"></app-fancy-select></div>
+          <div class="field" *ngIf="reportKind==='report-card'"><label>دانش‌آموز</label><app-fancy-select [options]="reportStudentOptions" [value]="reportStudentId" (valueChange)="reportStudentId=$any($event)" placeholder="انتخاب دانش‌آموز"></app-fancy-select></div>
+          <div class="field" *ngIf="reportKind!=='report-card'"><label>کلاس</label><app-fancy-select [options]="reportClassOptions" [value]="reportClassId" (valueChange)="reportClassId=$any($event)"></app-fancy-select></div>
+          <div class="field" *ngIf="reportKind==='attendance-month'"><label>ماه</label><input type="month" name="reportMonth" [(ngModel)]="reportMonth"></div>
+          <div class="form-action"><button type="button" class="btn btn-primary" (click)="printReport()">چاپ / ساخت PDF</button></div>
+        </article>
+        <article class="panel report-preview">
+          <h2>{{ reportKind==='report-card' ? 'پیش‌نمایش کارنامه' : reportKind==='attendance-month' ? 'پیش‌نمایش حضور ماهانه' : 'پیش‌نمایش عملکرد کلاس' }}</h2>
+          <p *ngIf="reportKind==='report-card' && reportStudent">{{reportStudent.name}} · {{reportStudent.className}} · میانگین {{faScore(studentStats(reportStudent.userId).average)}}</p>
+          <p *ngIf="reportKind==='attendance-month'">{{reportClass?.name}} · {{fa(monthlyAttendanceRows.length)}} دانش‌آموز · ماه {{fa(reportMonthValue)}}</p>
+          <p *ngIf="reportKind==='class-performance'">{{reportClass?.name}} · میانگین نمره نهایی و حضور آخرین روز مدرسه</p>
+        </article>
+      </section>
+
+      <section *ngIf="section==='communication' && commTab==='audit'" class="stack comm-stack">
+        <div class="section-head"><div><h2>سابقه تغییرات</h2><p>چه کسی، چه چیزی را و چه زمانی تغییر داده است.</p></div></div>
+        <div class="toolbar panel"><div class="field"><label>جستجو</label><app-fancy-search [value]="auditSearch" (valueChange)="auditSearch=$event" placeholder="نام، دانش‌آموز، درس یا شرح تغییر"></app-fancy-search></div>
+        <div class="field"><label>نوع تغییر</label><app-fancy-select [options]="auditActionOptions" [value]="auditAction" (valueChange)="auditAction=$any($event)"></app-fancy-select></div></div>
+        <article class="panel">
+          <div *ngFor="let row of filteredAudit" class="event-row audit-row">
+            <span class="date-badge">{{auditActionLabel(row.action)}}</span>
+            <span><strong>{{row.actorName}}{{row.actorRole ? ' · '+roleLabel(row.actorRole) : ''}}</strong><small>{{row.details}} · {{auditDateTime(row.createdAt)}}</small></span>
+          </div>
+          <div *ngIf="!filteredAudit.length" class="empty">تغییری با این جستجو و فیلتر پیدا نشد.</div>
+        </article>
+      </section>
+
+      <section *ngIf="section==='communication' && commTab==='backup'" class="stack comm-stack">
+        <div class="section-head"><div><h2>پشتیبان‌گیری و بازیابی</h2><p>فقط مدیر؛ فایل پشتیبان رمز عبور و هش رمز ندارد.</p></div></div>
+        <article class="panel">
+          <h2>ساخت پشتیبان کامل</h2>
+          <p>کاربران، کلاس‌ها، دانش‌آموزان، حضور، نمره‌ها، اطلاعیه‌ها، تقویم، تیکت‌ها و سابقه تغییرات در یک فایل JSON ذخیره می‌شود.</p>
+          <button type="button" class="btn btn-primary" [disabled]="backupBusy" (click)="downloadBackup()">{{backupBusy ? 'در حال ساخت…' : 'دانلود پشتیبان'}}</button>
+        </article>
+        <article class="panel">
+          <h2>بازیابی پشتیبان</h2>
+          <p>بازیابی رکوردهای هم‌شناسه را به‌روزرسانی می‌کند، داده فعلی را حذف نمی‌کند و رمزهای موجود را تغییر نمی‌دهد. تکرار بازیابی همان فایل نتیجه را دوباره خراب نمی‌کند.</p>
+          <div class="field"><label>فایل پشتیبان JSON</label><input type="file" accept="application/json,.json" (change)="chooseRestoreFile($event)"></div>
+          <p *ngIf="restoreFileName"><strong>{{restoreFileName}}</strong></p>
+          <p *ngIf="restoreSummary">{{restoreSummary}}</p>
+          <button type="button" class="btn btn-primary" [disabled]="backupBusy||!restorePreview" (click)="restoreBackup()">{{backupBusy ? 'در حال بازیابی…' : 'بازیابی با تأیید نهایی'}}</button>
+        </article>
+      </section>
+
+      <section class="print-report" aria-hidden="true">
+        <header><h1>سامانه مدیریت مدرسه</h1><h2>{{printTitle || 'گزارش'}}</h2><p>{{todayLabel}}</p></header>
+        <ng-container *ngIf="reportKind==='report-card' && reportStudent">
+          <p><strong>{{reportStudent.name}}</strong> · {{reportStudent.className}} · کد دانش‌آموزی {{fa(reportStudent.studentCode)}}</p>
+          <table><thead><tr><th>درس</th><th *ngFor="let kind of availableGradeKinds">{{kind.label}}</th><th>نمره نهایی</th></tr></thead>
+          <tbody><tr *ngFor="let row of studentSubjectGrades(reportStudent.userId)"><td>{{row.subject.name}}</td><td *ngFor="let c of row.components">{{c.score===null?'—':faScore(c.score)}}</td><td>{{row.final===null?'—':faScore(row.final)}}</td></tr></tbody></table>
+          <p>میانگین نهایی: <strong>{{faScore(studentStats(reportStudent.userId).average)}}</strong></p>
+        </ng-container>
+        <ng-container *ngIf="reportKind==='attendance-month'">
+          <p>{{reportClass?.name}} · ماه {{fa(reportMonthValue)}}</p>
+          <table><thead><tr><th>دانش‌آموز</th><th>حاضر</th><th>غایب</th><th>با تأخیر</th><th>روز ثبت‌شده</th><th>درصد حضور و تأخیر</th></tr></thead>
+          <tbody><tr *ngFor="let row of monthlyAttendanceRows"><td>{{row.student.name}}</td><td>{{fa(row.present)}}</td><td>{{fa(row.absent)}}</td><td>{{fa(row.late)}}</td><td>{{fa(row.total)}}</td><td>{{fa(row.rate)}}٪</td></tr></tbody></table>
+        </ng-container>
+        <ng-container *ngIf="reportKind==='class-performance'">
+          <table><thead><tr><th>کلاس</th><th>دانش‌آموز</th><th>میانگین نمره نهایی</th><th>حضور و تأخیر آخرین روز</th><th>زیر ۱۰</th><th>۱۸ و بالاتر</th></tr></thead>
+          <tbody><tr *ngFor="let row of classPerformanceRows"><td>{{row.className}}</td><td>{{fa(row.students)}}</td><td>{{faScore(row.average)}}</td><td>{{fa(row.rate)}}٪</td><td>{{fa(row.below10)}}</td><td>{{fa(row.excellent)}}</td></tr></tbody></table>
+        </ng-container>
       </section>
 
     </ng-container>

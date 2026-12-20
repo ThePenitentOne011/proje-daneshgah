@@ -2,7 +2,9 @@ import { hashPassword } from './auth';
 import { isoDaysFromToday } from './http';
 import type {
   AnnouncementRow,
+  AuditRow,
   AttendanceRow,
+  CalendarEventRow,
   GradeRow,
   HomeworkRow,
   SchoolClass,
@@ -24,11 +26,15 @@ export interface DemoDb {
   homework: HomeworkRow[];
   announcements: AnnouncementRow[];
   tickets: TicketRow[];
+  calendarEvents: CalendarEventRow[];
+  auditLog: AuditRow[];
   nextGradeId: number;
   nextAnnouncementId: number;
   nextHomeworkId: number;
   nextTicketId: number;
   nextTicketMessageId: number;
+  nextCalendarEventId: number;
+  nextAuditId: number;
 }
 
 const faNum = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
@@ -229,9 +235,16 @@ function buildDemoDb(): DemoDb {
     nextGradeId: gradeId,
     nextAnnouncementId: 4,
     tickets: [],
+    calendarEvents: [
+      {id:1,title:'جلسه اولیا و مربیان',description:'سالن مدرسه، ساعت ۱۶',type:'meeting',date:isoDaysFromToday(3),classId:null,createdBy:1,createdAt:isoDaysFromToday(-1),updatedAt:isoDaysFromToday(-1)},
+      {id:2,title:'امتحان ریاضی هفتم الف',description:'فصل‌های اول تا سوم',type:'exam',date:isoDaysFromToday(7),classId:1,createdBy:1,createdAt:isoDaysFromToday(-1),updatedAt:isoDaysFromToday(-1)},
+    ],
+    auditLog: [],
     nextTicketId: 1,
     nextTicketMessageId: 1,
     nextHomeworkId: 5,
+    nextCalendarEventId: 3,
+    nextAuditId: 1,
   };
 }
 
