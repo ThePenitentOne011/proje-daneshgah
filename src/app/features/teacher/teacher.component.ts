@@ -23,7 +23,6 @@ import {
   STATUS_LABEL,
   faNum,
   greeting,
-  initials,
   isoOffset,
   jalaliDate,
   jalaliShort,
@@ -126,7 +125,6 @@ import {
                 class="attendance-row"
                 [ngClass]="statusOf(student.userId)"
               >
-                <span class="avatar" aria-hidden="true">{{ initialsOf(student.name) }}</span>
                 <div style="flex: 1 1 160px">
                   <strong>{{ student.name }}</strong>
                   <div class="muted">کد {{ fa(student.studentCode) }}</div>
@@ -519,10 +517,6 @@ export class TeacherComponent implements OnInit {
 
   statusLabel(status: AttendanceStatus): string {
     return STATUS_LABEL[status];
-  }
-
-  initialsOf(name: string): string {
-    return initials(name);
   }
 
   shiftDate(offset: number): void {

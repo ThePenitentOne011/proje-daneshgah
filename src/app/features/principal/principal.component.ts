@@ -13,7 +13,7 @@ import { DatePickerComponent, isoToJalali, jalaliMonthLength, jalaliToIso } from
 import { FancySearchComponent, FancySelectComponent, type FancyOption } from '../../shared/fancy-controls.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
 import { TicketsComponent } from '../../shared/tickets.component';
-import { STATUS_LABEL, faNum, faScore, initials, isFridayIso, jalaliDate, jalaliShort, naturalCompare, normalizeDigits, relativeDue, schoolDayIsos, todayIso } from '../../shared/ui';
+import { STATUS_LABEL, faNum, faScore, isFridayIso, jalaliDate, jalaliShort, naturalCompare, normalizeDigits, relativeDue, schoolDayIsos, todayIso } from '../../shared/ui';
 
 interface StudentStat { absent:number; late:number; present:number; average:number; risk:number; reasons:string[] }
 interface Person { id:number; name:string; role:Role; meta:string; detail:string; risk:number; average:number; absent:number }
@@ -421,7 +421,7 @@ return rows;
     const finals=(this.data?.subjects??[]).map(sub=>this.subjectFinal(id,sub.id)).filter((v):v is number=>v!==null);
     return this.average(finals);
   }
-  initialsOf(name:string){return initials(name)} teacherNumber(name:string){return name.replace(/^معلم\s*/,'') || 'م'} shortDate(iso:string){return jalaliShort(iso)}
+  shortDate(iso:string){return jalaliShort(iso)}
   jalali(iso:string){return jalaliDate(iso)} relative(iso:string){return relativeDue(iso)}
   private trend(days:number){
     if(!this.data)return[];

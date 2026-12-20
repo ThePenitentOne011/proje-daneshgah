@@ -272,7 +272,7 @@
           <div class="grid-2">
             <article class="panel"><div class="panel-head"><div><h2>والدین و تماس</h2><p>اطلاعات تماس فقط داخل پرونده دانش‌آموز</p></div></div>
               <div *ngFor="let parent of studentParents(selectedStudent.userId)" class="parent-row">
-                <span class="avatar small" aria-hidden="true">{{initialsOf(parent.name)}}</span><span><strong>{{parent.name}}</strong><small>{{parent.phone ? fa(parent.phone) : 'شماره تماس ثبت‌نشده'}}</small></span>
+<span><strong>{{parent.name}}</strong><small>{{parent.phone ? fa(parent.phone) : 'شماره تماس ثبت‌نشده'}}</small></span>
                 <a *ngIf="parent.phone" class="btn btn-primary btn-small" [href]="'tel:'+parent.phone">تماس</a>
               </div>
               <div *ngIf="!studentParents(selectedStudent.userId).length" class="empty">والدی برای این دانش‌آموز ثبت‌نشده است.</div>
@@ -318,7 +318,7 @@
         </div>
         <div class="people-grid teacher-grid">
           <article *ngFor="let teacher of teachers" class="person-card teacher-card">
-            <div class="person-top teacher-top"><span class="avatar teacher-avatar" aria-hidden="true">{{teacherNumber(teacher.name)}}</span><div class="teacher-title"><strong>{{teacher.name}}</strong><small>{{teacher.subjectNames.join('، ') || 'درس ثبت‌نشده'}}</small></div><span class="teacher-subject">{{teacher.subjectNames.join('، ') || 'ثبت‌نشده'}}</span></div>
+            <div class="person-top teacher-top"><div class="teacher-title"><strong>{{teacher.name}}</strong><small>{{teacher.subjectNames.join('، ') || 'درس ثبت‌نشده'}}</small></div><span class="teacher-subject">{{teacher.subjectNames.join('، ') || 'ثبت‌نشده'}}</span></div>
             <p class="teacher-classes">کلاس‌ها: <b>{{teacher.classNames.join('، ') || 'ثبت‌نشده'}}</b></p>
             <div class="person-metrics"><span>دانش‌آموز<b>{{fa(teacher.studentCount)}}</b></span><span>حاضر آخرین روز<b>{{fa(teacher.presentToday)}}</b></span><span>میانگین درس<b>{{faScore(teacher.average)}}</b></span></div>
             <div class="person-metrics"><span>غایب آخرین روز<b>{{fa(teacher.absentToday)}}</b></span><span>تکلیف<b>{{fa(teacher.homeworkCount)}}</b></span><span>کلاس<b>{{fa(teacher.classIds.length)}}</b></span></div>

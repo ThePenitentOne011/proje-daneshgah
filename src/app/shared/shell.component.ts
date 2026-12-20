@@ -34,7 +34,6 @@ export interface ShellSection {
         </div>
 
         <div class="side-user" *ngIf="user">
-          <span class="avatar" *ngIf="user.role!=='principal'" aria-hidden="true">{{ initial }}</span>
           <div>
             <strong>{{ user.name }}</strong>
             <span *ngIf="user.name !== roleLabel">{{ roleLabel }}</span>
@@ -106,10 +105,6 @@ export class ShellComponent {
 
   get roleLabel(): string {
     return this.user ? ROLE_LABELS[this.user.role] : '';
-  }
-
-  get initial(): string {
-    return this.user?.name?.trim().charAt(0) ?? '';
   }
 
   choose(id: string): void {
