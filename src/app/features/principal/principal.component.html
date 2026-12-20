@@ -1,12 +1,5 @@
 <app-shell [sections]="sections" [active]="section" (sectionChange)="go($event)">
   <div class="principal">
-    <header class="command-head" *ngIf="section==='communication' && commTab==='news'">
-      <div><h1>ارتباط مدرسه</h1><p class="head-sub">{{ todayLabel }}</p></div>
-      <div class="head-actions">
-        <button class="btn btn-primary btn-small" type="button" (click)="scrollToAnnouncementForm()">+ اطلاعیه تازه</button>
-      </div>
-    </header>
-
     <div *ngIf="loading && !data" class="skeleton" aria-label="در حال بارگذاری"></div>
     <div *ngIf="error" class="error-box" role="alert">{{ error }} <button class="btn btn-ghost btn-small" (click)="load()">تلاش دوباره</button></div>
 
@@ -343,11 +336,11 @@
         <button type="button" [class.active]="commTab==='audit'" (click)="setCommTab('audit')">سابقه تغییرات</button>
         <button type="button" [class.active]="commTab==='backup'" (click)="setCommTab('backup')">پشتیبان‌گیری</button>
       </div>
-      <section *ngIf="section==='communication' && commTab==='news'" class="stack comm-stack">
-        <div class="section-head"><div><h2>اطلاعیه‌ها</h2><p>ارسال هدفمند و مدیریت اطلاعیه‌های مدرسه.</p></div></div>
+      <section *ngIf="section==='communication' && commTab==='news'" class="stack comm-stack comm-news">
+        <div class="section-head"><div><h2>اطلاعیه‌ها</h2><p>ارسال هدفمند و مدیریت اطلاعیه‌های مدرسه.</p></div><button class="btn btn-primary btn-small" type="button" (click)="scrollToAnnouncementForm()">+ اطلاعیه تازه</button></div>
         <form class="panel form-grid" id="announcement-form" (ngSubmit)="submitAnnouncement()">
           <h2>اطلاعیه تازه</h2>
-          <div class="field wide"><label>عنوان <span class="required" aria-hidden="true">*</span></label><input name="at" [(ngModel)]="annTitle" maxlength="120" required placeholder="مثلاً جلسه اولیا و مربیان"></div>
+          <div class="field"><label>عنوان <span class="required" aria-hidden="true">*</span></label><input name="at" [(ngModel)]="annTitle" maxlength="120" required placeholder="مثلاً جلسه اولیا و مربیان"></div>
           <div class="field"><label>مخاطب <span class="required" aria-hidden="true">*</span></label><app-fancy-select [options]="audienceOptions" [value]="annAudience" (valueChange)="annAudience=$any($event)"></app-fancy-select></div>
           <div class="field" *ngIf="annAudience==='personal'"><label>شخص <span class="required" aria-hidden="true">*</span></label><app-fancy-select [options]="personOptions" [value]="annPersonId" (valueChange)="annPersonId=$any($event)" placeholder="انتخاب شخص"></app-fancy-select></div>
           <div class="field wide"><label>متن <span class="required" aria-hidden="true">*</span></label><textarea name="ab" [(ngModel)]="annBody" maxlength="800" required placeholder="متن اطلاعیه را روشن و کوتاه بنویسید…"></textarea><span class="hint">{{fa(annBody.length)}} از {{fa(800)}}</span></div>
@@ -355,11 +348,12 @@
           <small class="hint" *ngIf="!saving&&(annTitle.trim().length<3||annBody.trim().length<5||(annAudience==='personal'&&!annPersonId))">برای فعال‌شدن دکمه، عنوان، متن و مخاطب را کامل کنید.</small></div>
         </form>
         <div class="toolbar panel"><div class="field"><label>جستجو</label><app-fancy-search [value]="annSearch" (valueChange)="annSearch=$event" placeholder="عنوان یا متن اطلاعیه"></app-fancy-search></div>
-        <div class="field"><label>مخاطب <span class="required" aria-hidden="true">*</span></label><app-fancy-select [options]="annFilterOptions" [value]="annFilter" (valueChange)="annFilter=$any($event)"></app-fancy-select></div></div>
+        <div class="field"><label>مخاطب</label><app-fancy-select [options]="annFilterOptions" [value]="annFilter" (valueChange)="annFilter=$any($event)"></app-fancy-select></div></div>
         <article *ngFor="let item of filteredAnnouncements" class="panel announcement-card">
-          <div><span class="tag">{{audienceLabel(item.audience)}}</span><span class="muted"> {{jalali(item.createdAt)}}</span><h3>{{item.title}}</h3><p>{{item.body}}</p></div>
+          <div><div class="announcement-meta"><span class="tag">{{audienceLabel(item.audience)}}</span><span class="muted">{{jalali(item.createdAt)}}</span></div><h3>{{item.title}}</h3><p>{{item.body}}</p></div>
           <button class="btn btn-ghost btn-small danger-btn" (click)="removeAnnouncement(item.id)">حذف</button>
         </article>
+        <div *ngIf="!filteredAnnouncements.length" class="panel empty">اطلاعیه‌ای با این جستجو و فیلتر پیدا نشد.</div>
       </section>
 
       <section *ngIf="section==='communication' && commTab==='tickets'" class="stack comm-stack"><app-tickets></app-tickets></section>

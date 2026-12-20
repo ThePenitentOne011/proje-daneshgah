@@ -1809,3 +1809,21 @@ h1,h2,h3{scroll-margin-top:5.75rem}
   .mobile-bar .btn{min-height:40px;flex:0 0 auto;padding-inline:.85rem}
   .page{padding-top:1rem}
 }
+
+/* Announcements alignment: same container/head/form/card rhythm as other communication tabs */
+.comm-stack{width:100%;box-sizing:border-box}
+.comm-stack>*{width:100%;box-sizing:border-box}
+.comm-stack .section-head{min-height:3.6rem}
+.comm-news .section-head>div{min-width:0}
+.comm-news .section-head .btn{flex:0 0 auto;white-space:nowrap}
+.comm-news .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.comm-news .form-grid>h2,.comm-news .form-grid .wide,.comm-news .form-action{grid-column:1/-1}
+.comm-news .toolbar{grid-template-columns:minmax(0,1.5fr) minmax(180px,.8fr)}
+.comm-news .announcement-card{width:100%;box-sizing:border-box}
+.comm-news .announcement-meta{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;line-height:1.6}
+.comm-news .announcement-card h3{margin-top:.5rem}
+@media(max-width:640px){
+  .comm-news .section-head{align-items:stretch;flex-direction:column;gap:.7rem}
+  .comm-news .section-head .btn{width:100%}
+  .comm-news .form-grid,.comm-news .toolbar{grid-template-columns:minmax(0,1fr)}
+}
