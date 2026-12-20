@@ -135,7 +135,18 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       level:row.risk>=3?'danger':'warn'});
 return rows;
   }
-  get upcoming(){
+  get allAnnouncements(){
+    const byId=new Map<number,AnnouncementRow>();
+    for(const item of this.data?.announcements??[]){
+      const normalized={...item,createdAt:String(item.createdAt).slice(0,10)};
+      if(!byId.has(normalized.id))byId.set(normalized.id,normalized);
+    }
+    return [...byId.values()].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||b.id-a.id);
+  }
+  get latestAnnouncements(){
+    return this.allAnnouncements.slice(0,5).map(item=>({date:item.createdAt,title:item.title,detail:this.audienceLabel(item.audience)}));
+  }
+  get upcomingEvents(){
     if(!this.data)return[];
     return [...(this.data.calendarEvents??[])].filter(e=>e.date>=todayIso()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5)
       .map(e=>({date:e.date,title:e.title,detail:`${this.eventTypeLabel(e.type)}${e.classId?' · '+(this.data?.classes.find(c=>c.id===e.classId)?.name??''):''}`}));
@@ -295,7 +306,7 @@ return rows;
   get audienceOptions():FancyOption[]{return [{value:'all',label:'همه'},{value:'parent',label:'والدین'},{value:'student',label:'دانش‌آموزان'},{value:'teacher',label:'معلم‌ها'},{value:'personal',label:'شخصی',sub:'فقط یک نفر'}]}
   get annFilterOptions():FancyOption[]{return [{value:'all-filter',label:'همه اطلاعیه‌ها'},{value:'all',label:'همه'},{value:'parent',label:'والدین'},{value:'student',label:'دانش‌آموزان'},{value:'teacher',label:'معلم‌ها'},{value:'personal',label:'شخصی'}]}
   get personOptions():FancyOption[]{return [...(this.data?.directory??[])].filter(u=>u.role!=='principal').sort((a,b)=>naturalCompare(a.name,b.name)).map(u=>({value:u.id,label:u.name,sub:this.roleLabel(u.role)}))}
-  get filteredAnnouncements(){const term=this.norm(this.annSearch);return (this.data?.announcements??[])
+  get filteredAnnouncements(){const term=this.norm(this.annSearch);return this.allAnnouncements
     .filter(a=>(this.annFilter==='all-filter'||(this.annFilter==='personal'?a.audience.startsWith('user:'):a.audience===this.annFilter))&&(!term||this.norm(`${a.title} ${a.body}`).includes(term)))}
   get topStudents(){return (this.data?.students??[]).map(student=>({student,average:this.studentStats(student.userId).average})).sort((a,b)=>b.average-a.average).slice(0,5)}
   get worstGrades(){return [...(this.data?.grades??[])].sort((a,b)=>a.score-b.score||b.recordedAt.localeCompare(a.recordedAt)).slice(0,10)}
@@ -425,7 +436,7 @@ return rows;
   submitAnnouncement(){
     this.saving=true;
     this.api.addAnnouncement(this.annTitle.trim(),this.annBody.trim(),this.annAudience==='personal'?`user:${this.annPersonId}`:this.annAudience).subscribe({
-      next:()=>{this.saving=false;this.annTitle='';this.annBody='';this.annPersonId=null;this.toast.success('اطلاعیه فرستاده شد.');this.load()},
+      next:()=>{this.saving=false;this.annTitle='';this.annBody='';this.annPersonId=null;this.annSearch='';this.annFilter='all-filter';this.toast.success('اطلاعیه فرستاده شد.');this.load()},
       error:e=>{this.saving=false;this.toast.error(errorMessage(e,'فرستادن اطلاعیه انجام نشد.'))}});
   }
   removeAnnouncement(id:number){
@@ -504,7 +515,7 @@ return rows;
       cells.push({day,iso,isToday:iso===todayIso(),isFriday:isFridayIso(iso),
         items:[
           ...(this.data?.calendarEvents??[]).filter(e=>e.date===iso).map(e=>({title:`${this.eventTypeLabel(e.type)}: ${e.title}`,type:e.type})),
-          ...(this.data?.announcements??[]).filter(a=>a.createdAt===iso).map(a=>({title:`اطلاعیه: ${a.title}`,type:'announcement'})),
+          ...this.allAnnouncements.filter(a=>a.createdAt===iso).map(a=>({title:`اطلاعیه: ${a.title}`,type:'announcement'})),
         ]});
     }
     return cells;

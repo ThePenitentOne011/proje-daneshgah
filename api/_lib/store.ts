@@ -251,8 +251,8 @@ class MemoryStore implements Store {
 
   async announcements(role: Role, userId?: number): Promise<AnnouncementRow[]> {
     return this.db.announcements
-      .filter((row) => row.audience === 'all' || row.audience === role || row.audience === `user:${userId}`)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      .filter((row) => role === 'principal' || row.audience === 'all' || row.audience === role || row.audience === `user:${userId}`)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
   }
 
   async addAnnouncement(
@@ -734,7 +734,7 @@ class NeonStore implements Store {
     const rows = await this.sql`
       SELECT id, title, body, audience, created_at
       FROM announcements
-      WHERE audience = 'all' OR audience = ${role} OR audience = ${personal}
+      WHERE ${role} = 'principal' OR audience = 'all' OR audience = ${role} OR audience = ${personal}
       ORDER BY created_at DESC, id DESC`;
     return rows.map((row) => ({
       id: Number(row.id),

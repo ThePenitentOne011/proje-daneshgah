@@ -1836,8 +1836,8 @@ h1,h2,h3{scroll-margin-top:5.75rem}
 .annual-insights strong{font-size:1rem;line-height:1.6}
 .annual-stats small,.annual-insights small{color:var(--muted);font-weight:700}
 .annual-subtitle{margin:1.2rem 0 .4rem;font-size:1rem}
-.annual-chart .column-wrap{min-width:3.2rem}
-@media(max-width:760px){.annual-stats,.annual-insights{grid-template-columns:repeat(2,minmax(0,1fr))}.annual-chart .column-wrap{min-width:2.6rem}.annual-chart .column-wrap span{display:block;font-size:.68rem}}
+.annual-chart{justify-content:center;gap:clamp(1rem,5vw,4rem);padding-inline:clamp(.5rem,4vw,3rem)}.annual-chart .column-wrap{flex:0 1 6.5rem;min-width:3.2rem;max-width:7rem}.annual-chart .column-wrap i{width:min(44px,72%)}
+@media(max-width:760px){.annual-stats,.annual-insights{grid-template-columns:repeat(2,minmax(0,1fr))}.annual-chart{gap:clamp(.7rem,6vw,2rem);padding-inline:.25rem}.annual-chart .column-wrap{flex-basis:4.2rem;min-width:2.6rem}.annual-chart .column-wrap span{display:block;font-size:.68rem}}
 @media(max-width:420px){.annual-stats>div,.annual-insights>div{min-height:5.6rem;padding:.65rem .35rem}.annual-stats strong{font-size:1.35rem}.annual-insights strong{font-size:.9rem}}
 
 /* Grade score control: isolated Latin numerals, separated maximum label. */

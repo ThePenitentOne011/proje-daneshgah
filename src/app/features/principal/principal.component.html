@@ -46,11 +46,11 @@
           </article>
           <article class="panel">
             <div class="panel-head"><div><h2>اطلاعیه‌های اخیر</h2><p>آخرین اطلاعیه‌های ثبت‌شده</p></div><button class="link-btn" (click)="go('calendar')">تقویم</button></div>
-            <div *ngFor="let item of upcoming.slice(0,5)" class="event-row">
+            <div *ngFor="let item of latestAnnouncements" class="event-row">
               <span class="date-badge">{{ shortDate(item.date) }}</span>
               <span><strong>{{ item.title }}</strong><small>{{ item.detail }} · {{ jalali(item.date) }}</small></span>
             </div>
-            <div *ngIf="!upcoming.length" class="empty">اطلاعیه‌ای ثبت‌نشده است.</div>
+            <div *ngIf="!latestAnnouncements.length" class="empty">اطلاعیه‌ای ثبت‌نشده است.</div>
           </article>
         </div>
 
@@ -429,8 +429,8 @@
           <div *ngIf="!filteredEvents.length" class="empty">رویدادی با این جستجو و فیلتر پیدا نشد.</div>
         </article>
         <article class="panel"><div class="panel-head"><div><h2>اطلاعیه‌های اخیر</h2><p>آخرین اطلاعیه‌ها با تاریخ ثبت</p></div></div>
-          <div *ngFor="let item of upcoming" class="event-row"><span class="date-badge">{{shortDate(item.date)}}</span><span><strong>{{item.title}}</strong><small>{{item.detail}} · {{jalali(item.date)}}</small></span></div>
-          <div *ngIf="!upcoming.length" class="empty">اطلاعیه‌ای ثبت‌نشده است.</div>
+          <div *ngFor="let item of latestAnnouncements" class="event-row"><span class="date-badge">{{shortDate(item.date)}}</span><span><strong>{{item.title}}</strong><small>{{item.detail}} · {{jalali(item.date)}}</small></span></div>
+          <div *ngIf="!latestAnnouncements.length" class="empty">اطلاعیه‌ای ثبت‌نشده است.</div>
         </article>
       </section>
 
