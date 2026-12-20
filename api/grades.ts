@@ -38,6 +38,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const studentId = Number(body.studentId);
   const subjectId = Number(body.subjectId);
   const score = Number(body.score);
+  const term = typeof body.term === 'string' ? body.term : 'مستمر نیمسال دوم';
+  const allowedTerms = ['مستمر نیمسال اول','امتحان نیمسال اول','مستمر نیمسال دوم','امتحان نیمسال دوم'];
   if (!Number.isInteger(studentId) || !Number.isInteger(subjectId)) {
     fail(res, 400, 'دانش‌آموز و درس را انتخاب کنید.');
     return;
@@ -46,6 +48,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     fail(res, 400, 'نمره باید بین ۰ تا ۲۰ باشد.');
     return;
   }
+  if (!allowedTerms.includes(term)) { fail(res, 400, 'نوع نمره معتبر نیست.'); return; }
   if (!(await store.canAccessStudent(auth.sub, auth.role, studentId))) {
     fail(res, 403, 'به این دانش‌آموز دسترسی ندارید.');
     return;
@@ -55,6 +58,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     fail(res, 400, 'درس انتخاب‌شده معتبر نیست.');
     return;
   }
-  const grade = await store.addGrade(studentId, subjectId, score, auth.sub);
+  const grade = await store.addGrade(studentId, subjectId, score, auth.sub, term);
   send(res, 201, { grade });
 }

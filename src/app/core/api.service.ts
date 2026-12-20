@@ -129,11 +129,13 @@ export class ApiService {
     studentId: number,
     subjectId: number,
     score: number,
+    term = 'مستمر نیمسال دوم',
   ): Observable<{ grade: GradeRow }> {
     return this.http.post<{ grade: GradeRow }>('/api/grades', {
       studentId,
       subjectId,
       score,
+      term,
     });
   }
 

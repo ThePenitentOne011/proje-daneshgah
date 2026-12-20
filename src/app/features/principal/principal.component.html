@@ -51,12 +51,12 @@
             </button>
           </article>
           <article class="panel">
-            <div class="panel-head"><div><h2>برنامه پیش‌رو</h2><p>اطلاعیه‌های نزدیک</p></div><button class="link-btn" (click)="go('calendar')">تقویم</button></div>
+            <div class="panel-head"><div><h2>اطلاعیه‌های اخیر</h2><p>آخرین اطلاعیه‌های ثبت‌شده</p></div><button class="link-btn" (click)="go('calendar')">تقویم</button></div>
             <div *ngFor="let item of upcoming.slice(0,5)" class="event-row">
               <span class="date-badge">{{ shortDate(item.date) }}</span>
-              <span><strong>{{ item.title }}</strong><small>{{ item.detail }} · {{ relative(item.date) }}</small></span>
+              <span><strong>{{ item.title }}</strong><small>{{ item.detail }} · {{ jalali(item.date) }}</small></span>
             </div>
-            <div *ngIf="!upcoming.length" class="empty">رویداد پیش‌رویی ثبت نشده است.</div>
+            <div *ngIf="!upcoming.length" class="empty">اطلاعیه‌ای ثبت نشده است.</div>
           </article>
         </div>
 
@@ -83,7 +83,8 @@
         <div class="toolbar panel">
           <div class="field"><label>تاریخ</label><app-date-picker [value]="attendanceDate" (valueChange)="attendanceDate=$event"></app-date-picker></div>
           <div class="field"><label>کلاس</label><app-fancy-select [options]="classOptions" [value]="attendanceClass" (valueChange)="attendanceClass=$any($event)"></app-fancy-select></div>
-          <div class="field"><label>جستجو</label><app-fancy-search [value]="attendanceSearch" (valueChange)="attendanceSearch=$event" placeholder="نام دانش‌آموز"></app-fancy-search></div>
+          <div class="field"><label>جستجو</label><app-fancy-search [value]="attendanceSearch" (valueChange)="attendanceSearch=$event" placeholder="نام، کد یا کلاس"></app-fancy-search></div>
+          <div class="field"><label>وضعیت</label><app-fancy-select [options]="attendanceStatusOptions" [value]="attendanceStatus" (valueChange)="attendanceStatus=$any($event)"></app-fancy-select></div>
         </div>
         <div class="kpi-grid small">
           <article class="kpi"><span>حاضر</span><strong>{{fa(attendanceSummary.present)}}</strong></article>
@@ -92,7 +93,7 @@
           <article class="kpi"><span>ثبت‌نشده</span><strong>{{fa(attendanceSummary.unrecorded)}}</strong></article>
         </div>
         <article class="panel chart-panel">
-          <div class="panel-head"><div><h2>روند ۳۰ روزه</h2><p>هر ستون یک روز مدرسه است</p></div></div>
+          <div class="panel-head"><div><h2>روند ۳۰ روزه</h2><p>درصد حاضر و با تأخیر از کل دانش‌آموزان؛ سابقه ۶۰ روزه در پرونده هر دانش‌آموز است</p></div></div>
           <div class="column-chart dense"><div *ngFor="let day of attendanceTrend30" class="column-wrap" [title]="shortDate(day.date)+' · '+fa(day.rate)+'٪'"><i [style.height.%]="day.rate||3"></i><small>{{day.label}}</small></div></div>
         </article>
         <div class="table-wrap panel"><table>
@@ -112,8 +113,11 @@
           <div class="grade-steps">
             <div class="grade-step">
               <span class="step-num">۱</span>
-              <div class="field"><label>دانش‌آموز</label>
-                <app-fancy-select [options]="studentOptions" [value]="gradeStudentId" (valueChange)="gradeStudentId=$any($event)" placeholder="انتخاب دانش‌آموز"></app-fancy-select>
+              <div class="field"><label>کلاس و دانش‌آموز</label>
+                <div class="grade-filter-row">
+                  <app-fancy-select [options]="classOptions" [value]="gradeClass" (valueChange)="gradeClass=$any($event);gradeStudentId=null"></app-fancy-select>
+                  <app-fancy-select [options]="studentOptions" [value]="gradeStudentId" (valueChange)="gradeStudentId=$any($event)" placeholder="جستجو و انتخاب دانش‌آموز"></app-fancy-select>
+                </div>
                 <small class="hint" *ngIf="gradeStudent">میانگین فعلی {{gradeStudent.name}}: {{faScore(studentStats(gradeStudent.userId).average)}}</small>
               </div>
             </div>
@@ -123,6 +127,8 @@
                 <div class="subject-chips">
                   <button *ngFor="let subject of data.subjects" type="button" [class.on]="gradeSubjectId===subject.id" (click)="gradeSubjectId=subject.id">{{subject.name}}</button>
                 </div>
+                <label class="sub-label">نوع نمره</label>
+                <app-fancy-select [options]="gradeTermOptions" [value]="gradeTerm" (valueChange)="gradeTerm=$any($event)"></app-fancy-select>
               </div>
             </div>
             <div class="grade-step">
@@ -131,13 +137,13 @@
                 <div class="score-row">
                   <button type="button" class="score-btn" (click)="bumpScore(-1)" aria-label="یک نمره کم">−۱</button>
                   <button type="button" class="score-btn" (click)="bumpScore(-0.25)" aria-label="یک چهارم نمره کم">−¼</button>
-                  <label class="score-input-wrap"><input class="score-input" type="number" inputmode="decimal" min="0" max="20" step="0.25" name="gv" [ngModel]="gradeScore" (ngModelChange)="setGradeScore($event)" placeholder="۰ تا ۲۰" aria-label="نمره از ۲۰"><span>از ۲۰</span></label>
+                  <label class="score-input-wrap"><input class="score-input" type="text" inputmode="decimal" autocomplete="off" name="gv" [ngModel]="gradeScoreText" (ngModelChange)="setGradeScore($event)" placeholder="۰ تا ۲۰" aria-label="نمره از ۲۰"><span>از ۲۰</span></label>
                   <button type="button" class="score-btn" (click)="bumpScore(0.25)" aria-label="یک چهارم نمره زیاد">+¼</button>
                   <button type="button" class="score-btn" (click)="bumpScore(1)" aria-label="یک نمره زیاد">+۱</button>
                 </div>
                 <small class="hint score-error" *ngIf="gradeScore!==null&&!gradeScoreValid">نمره باید بین ۰ تا ۲۰ و با گام ۰٫۲۵ باشد.</small>
                 <div class="score-quick">
-                  <button *ngFor="let q of [10,12,15,17,19,20]" type="button" [class.on]="gradeScore===q" (click)="gradeScore=q">{{fa(q)}}</button>
+                  <button *ngFor="let q of [10,12,15,17,19,20]" type="button" [class.on]="gradeScore===q" (click)="gradeScore=q;gradeScoreText=faScore(q)">{{fa(q)}}</button>
                 </div>
               </div>
             </div>
@@ -168,6 +174,10 @@
           </button>
         </div>
         <article class="panel"><div class="panel-head"><div><h2>کارنامه کلاس‌ها</h2><p>مدل متوسطه اول با دقت دو رقم اعشار؛ نمره هر نوبت = میانگین مستمر و پایانی، نمره سالانه = (نوبت اول + ۲×نوبت دوم) ÷ ۳. تست و فعالیت کلاسی جزئی از نمره مستمر است. برای دیدن جزئیات، روی کارت یک درس بزنید</p></div></div>
+          <div class="toolbar karname-tools">
+            <div class="field"><label>جستجو</label><app-fancy-search [value]="karnameSearch" (valueChange)="karnameSearch=$event" placeholder="نام، کد یا کلاس"></app-fancy-search></div>
+            <div class="field"><label>کلاس</label><app-fancy-select [options]="classOptions" [value]="karnameClass" (valueChange)="karnameClass=$any($event)"></app-fancy-select></div>
+          </div>
           <div class="table-wrap karname"><table>
             <thead><tr><th>دانش‌آموز</th><th>کلاس</th><th *ngFor="let subject of data.subjects" [class.col-on]="gradeSubject===subject.id">{{subject.name}}</th><th>میانگین</th></tr></thead>
             <tbody><tr *ngFor="let row of karnameRows">
@@ -200,8 +210,9 @@
         <button *ngIf="selectedStudent" class="btn btn-ghost btn-small" (click)="closeStudent()">بازگشت به فهرست دانش‌آموزان</button></div>
         <ng-container *ngIf="!selectedStudent">
         <div class="toolbar panel">
-          <div class="field"><label>جستجو</label><app-fancy-search [value]="peopleSearch" (valueChange)="peopleSearch=$event" placeholder="نام یا کد دانش‌آموز"></app-fancy-search></div>
+          <div class="field"><label>جستجو</label><app-fancy-search [value]="peopleSearch" (valueChange)="peopleSearch=$event" placeholder="نام، کد یا کلاس دانش‌آموز"></app-fancy-search></div>
           <div class="field"><label>کلاس</label><app-fancy-select [options]="classOptions" [value]="peopleClass" (valueChange)="peopleClass=$any($event)"></app-fancy-select></div>
+          <div class="field"><label>وضعیت</label><app-fancy-select [options]="peopleRiskOptions" [value]="peopleRisk" (valueChange)="peopleRisk=$any($event)"></app-fancy-select></div>
           <div class="field"><label>مرتب‌سازی</label><app-fancy-select [options]="sortOptions" [value]="peopleSort" (valueChange)="peopleSort=$any($event)"></app-fancy-select></div>
         </div>
         <div class="people-grid">
@@ -219,10 +230,10 @@
             <div class="file-tags"><span>امروز: {{statusText(selectedStudent.userId)}}</span><span *ngIf="studentStats(selectedStudent.userId).risk" class="risk-badge">{{fa(studentStats(selectedStudent.userId).risk)}} هشدار فعال</span><span *ngIf="!studentStats(selectedStudent.userId).risk">بدون هشدار فعال</span></div></div>
           </article>
           <div class="kpi-grid small">
-            <article class="kpi"><span>میانگین</span><strong>{{faScore(studentStats(selectedStudent.userId).average)}}</strong><small>{{fa(studentGrades(selectedStudent.userId).length)}} نمره ثبت‌شده</small></article>
-            <article class="kpi"><span>حاضر ۳۰ روز</span><strong>{{fa(studentStats(selectedStudent.userId).present)}}</strong></article>
-            <article class="kpi"><span>غیبت ۳۰ روز</span><strong>{{fa(studentStats(selectedStudent.userId).absent)}}</strong></article>
-            <article class="kpi"><span>تأخیر ۳۰ روز</span><strong>{{fa(studentStats(selectedStudent.userId).late)}}</strong></article>
+            <article class="kpi"><span>میانگین</span><strong>{{faScore(studentStats(selectedStudent.userId).average)}}</strong><small>{{fa(studentSubjectGrades(selectedStudent.userId).length)}} درس با نمره نهایی</small></article>
+            <article class="kpi"><span>حاضر ۶۰ روز</span><strong>{{fa(attendance60(selectedStudent.userId).present)}}</strong></article>
+            <article class="kpi"><span>غیبت ۶۰ روز</span><strong>{{fa(attendance60(selectedStudent.userId).absent)}}</strong></article>
+            <article class="kpi"><span>تأخیر ۶۰ روز</span><strong>{{fa(attendance60(selectedStudent.userId).late)}}</strong></article>
           </div>
           <article class="panel file-alerts"><div class="panel-head"><div><h2>هشدار و پیگیری</h2><p>مواردی که مدیر باید دنبال کند</p></div></div>
             <div *ngIf="studentStats(selectedStudent.userId).reasons.length" class="alert-list"><span *ngFor="let reason of studentStats(selectedStudent.userId).reasons">⚠ {{reason}}</span></div>
@@ -236,21 +247,18 @@
               </div>
               <div *ngIf="!studentParents(selectedStudent.userId).length" class="empty">والدی برای این دانش‌آموز ثبت نشده است.</div>
             </article>
-            <article class="panel"><div class="panel-head"><div><h2>نمره‌ها</h2><p>همه نمره‌های ثبت‌شده</p></div><button class="link-btn" (click)="go('grades')">تحلیل نمره‌ها</button></div>
-              <div *ngFor="let grade of studentGrades(selectedStudent.userId)" class="rank-row"><span><strong>{{grade.subjectName}}</strong><small>{{jalali(grade.recordedAt)}}</small></span><strong [class.danger-text]="grade.score<10">{{faScore(grade.score)}}</strong></div>
-              <div *ngIf="!studentGrades(selectedStudent.userId).length" class="empty">نمره‌ای ثبت نشده است.</div>
+            <article class="panel"><div class="panel-head"><div><h2>نمره‌های همین دانش‌آموز</h2><p>فقط درس‌ها و مؤلفه‌های {{selectedStudent.name}}</p></div><button class="link-btn" (click)="go('grades')">ثبت نمره</button></div>
+              <div *ngFor="let row of studentSubjectGrades(selectedStudent.userId)" class="file-grade-row">
+                <span><strong>{{row.subject.name}}</strong><small><ng-container *ngFor="let c of row.components">{{c.label}}: {{c.score===null?'—':faScore(c.score)}} · </ng-container></small></span>
+                <strong [class.danger-text]="(row.final??20)<10">{{row.final===null?'—':faPrecise(row.final)}}</strong>
+              </div>
+              <div *ngIf="!studentSubjectGrades(selectedStudent.userId).length" class="empty">برای این دانش‌آموز نمره‌ای ثبت نشده است.</div>
             </article>
           </div>
-          <div class="grid-2">
-            <article class="panel"><div class="panel-head"><div><h2>سابقه حضور و غیاب</h2><p>۳۰ روز اخیر</p></div><button class="link-btn" (click)="go('attendance')">مدیریت حضور</button></div>
-              <div class="attendance-history"><div *ngFor="let row of studentAttendance(selectedStudent.userId).slice(0,30)" class="rank-row"><span>{{jalali(row.date)}}</span><strong>{{attendanceLabel(row.status)}}</strong></div></div>
+          <article class="panel"><div class="panel-head"><div><h2>سابقه حضور و غیاب</h2><p>۶۰ روز اخیر · {{fa(attendance60(selectedStudent.userId).total)}} رکورد</p></div><button class="link-btn" (click)="go('attendance')">مدیریت حضور</button></div>
+              <div class="attendance-history"><div *ngFor="let row of studentAttendance(selectedStudent.userId).slice(0,60)" class="rank-row"><span>{{jalali(row.date)}}</span><strong>{{attendanceLabel(row.status)}}</strong></div></div>
               <div *ngIf="!studentAttendance(selectedStudent.userId).length" class="empty">سابقه حضوری ثبت نشده است.</div>
-            </article>
-            <article class="panel"><div class="panel-head"><div><h2>تکلیف‌های کلاس</h2><p>تکلیف‌های {{selectedStudent.className}}</p></div></div>
-              <div *ngFor="let hw of studentHomework(selectedStudent)" class="event-row"><span class="date-badge">{{shortDate(hw.dueDate)}}</span><span><strong>{{hw.title}}</strong><small>{{hw.subjectName}} · تحویل {{jalali(hw.dueDate)}} · {{relative(hw.dueDate)}}</small></span></div>
-              <div *ngIf="!studentHomework(selectedStudent).length" class="empty">تکلیفی برای کلاس ثبت نشده است.</div>
-            </article>
-          </div>
+          </article>
         </ng-container>
       </section>
 
@@ -291,13 +299,12 @@
       </section>
 
       <!-- COMMUNICATION -->
-      <div *ngIf="section==='communication'" class="segmented" role="tablist" aria-label="ارتباط و گزارش">
+      <div *ngIf="section==='communication'" class="segmented comm-segmented" role="tablist" aria-label="ارتباط">
         <button type="button" [class.active]="commTab==='tickets'" (click)="commTab='tickets'">تیکت‌ها</button>
         <button type="button" [class.active]="commTab==='news'" (click)="commTab='news'">اطلاعیه‌ها</button>
-        <button type="button" [class.active]="commTab==='reports'" (click)="commTab='reports'">گزارش و هشدار</button>
         <button type="button" [class.active]="commTab==='calendar'" (click)="commTab='calendar'">تقویم و برنامه</button>
       </div>
-      <section *ngIf="section==='communication' && commTab==='news'" class="stack">
+      <section *ngIf="section==='communication' && commTab==='news'" class="stack comm-stack">
         <div class="section-head"><div><h2>اطلاعیه‌ها</h2><p>ارسال هدفمند و مدیریت اطلاعیه‌های مدرسه.</p></div></div>
         <form class="panel form-grid" (ngSubmit)="submitAnnouncement()">
           <h2>اطلاعیه تازه</h2>
@@ -315,45 +322,13 @@
         </article>
       </section>
 
-      <section *ngIf="section==='communication' && commTab==='tickets'" class="stack"><app-tickets></app-tickets></section>
+      <section *ngIf="section==='communication' && commTab==='tickets'" class="stack comm-stack"><app-tickets></app-tickets></section>
 
-      <section *ngIf="section==='communication' && commTab==='reports'" class="stack printable">
-        <div class="section-head"><div><h2>گزارش و هشدار</h2><p>هشدارها و وضعیت کلی مدرسه در یک نگاه.</p></div></div>
-        <article class="panel report-summary">
-          <h2>خلاصه وضعیت مدرسه</h2><p>{{todayLabel}} · حضور امروز {{fa(data.today.rate)}}٪ · میانگین نمره {{faScore(schoolAverage)}} · {{fa(atRisk.length)}} دانش‌آموز نیازمند پیگیری</p>
-          <div class="report-grid">
-            <span>حضور ۳۰ روز<b>{{fa(attendanceRate30)}}٪</b></span><span>غیبت امروز<b>{{fa(data.today.absent)}}</b></span>
-            <span>نمره زیر ۱۰<b>{{fa(below10Count)}}</b></span>
-          </div>
-        </article>
-        <article class="panel"><div class="panel-head"><div><h2>دانش‌آموزان در معرض خطر</h2><p>غیبت زیاد، تأخیر یا میانگین پایین</p></div></div>
-          <div *ngIf="!atRisk.length" class="empty">دانش‌آموزی در فهرست خطر نیست.</div>
-          <button *ngFor="let row of atRisk" class="alert-row" (click)="openStudent(row.student.userId)">
-            <span><strong>{{row.student.name}} · {{row.student.className}}</strong><small>{{row.reasons.join(' · ')}}</small></span><b>پرونده ›</b>
-          </button>
-        </article>
-        <article class="panel"><div class="panel-head"><div><h2>بدترین نمره‌ها</h2><p>کمترین نمره‌های ثبت‌شده؛ برای دیدن پرونده روی هر ردیف بزنید</p></div></div>
-          <div *ngIf="!worstGrades.length" class="empty">نمره‌ای ثبت نشده است.</div>
-          <button *ngFor="let grade of worstGrades" class="alert-row" type="button" (click)="openStudent(grade.studentId)">
-            <span><strong>{{studentName(grade.studentId)}} · {{studentClass(grade.studentId)}}</strong><small>{{grade.subjectName}} · {{jalali(grade.recordedAt)}}</small></span>
-            <b class="danger-text">{{faScore(grade.score)}}</b>
-          </button>
-        </article>
-        <div class="grid-2">
-          <article class="panel"><h2>بهترین عملکرد</h2><div *ngFor="let row of topStudents" class="rank-row"><span><strong>{{row.student.name}}</strong><small>{{row.student.className}}</small></span><strong>{{faScore(row.average)}}</strong></div></article>
-          <article class="panel"><h2>بیشترین غیبت</h2><div *ngFor="let row of mostAbsent" class="rank-row"><span><strong>{{row.student.name}}</strong><small>{{row.student.className}}</small></span><strong>{{fa(row.absent)}} روز</strong></div></article>
-        </div>
-      </section>
-
-      <section *ngIf="section==='communication' && commTab==='calendar'" class="stack">
-        <div class="section-head"><div><h2>تقویم و برنامه</h2><p>اطلاعیه‌ها و برنامه هفتگی کلاس‌ها.</p></div></div>
-        <article class="panel"><div class="panel-head"><div><h2>رویدادهای پیش‌رو</h2><p>بر اساس داده واقعی سامانه</p></div></div>
-          <div *ngFor="let item of upcoming" class="event-row"><span class="date-badge">{{shortDate(item.date)}}</span><span><strong>{{item.title}}</strong><small>{{item.detail}} · {{jalali(item.date)}} · {{relative(item.date)}}</small></span></div>
-          <div *ngIf="!upcoming.length" class="empty">رویدادی پیش‌رو نیست.</div>
-        </article>
-        <article class="panel"><div class="panel-head"><div><h2>برنامه هفتگی پیشنهادی کلاس‌ها</h2><p>چیدمان درس‌ها برای دید مدیریتی؛ قابل ویرایش در نسخه‌های بعدی</p></div></div>
-          <div class="table-wrap"><table><thead><tr><th>روز</th><th *ngFor="let c of data.classes">{{c.name}}</th></tr></thead>
-          <tbody><tr *ngFor="let day of weekSchedule"><td><strong>{{day.day}}</strong></td><td *ngFor="let cell of day.cells">{{cell}}</td></tr></tbody></table></div>
+      <section *ngIf="section==='communication' && commTab==='calendar'" class="stack comm-stack">
+        <div class="section-head"><div><h2>تقویم و برنامه</h2><p>اطلاعیه‌های اخیر بر اساس تاریخ واقعی ثبت.</p></div></div>
+        <article class="panel"><div class="panel-head"><div><h2>اطلاعیه‌های اخیر</h2><p>بر اساس تاریخ واقعی ثبت اطلاعیه</p></div></div>
+          <div *ngFor="let item of upcoming" class="event-row"><span class="date-badge">{{shortDate(item.date)}}</span><span><strong>{{item.title}}</strong><small>{{item.detail}} · {{jalali(item.date)}}</small></span></div>
+          <div *ngIf="!upcoming.length" class="empty">اطلاعیه‌ای ثبت نشده است.</div>
         </article>
       </section>
 

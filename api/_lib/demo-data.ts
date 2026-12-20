@@ -110,9 +110,10 @@ function buildDemoDb(): DemoDb {
 
   const attendance: AttendanceRow[] = [];
   for (const student of students) {
-    for (let offset = -6; offset <= 0; offset += 1) {
-      const absent = (student.userId * 2 + offset) % 13 === 5;
-      const late = !absent && (student.userId - offset) % 7 === 0;
+    for (let offset = -59; offset <= 0; offset += 1) {
+      const roll = Math.abs(Math.sin(student.userId * 127.1 + offset * 311.7) * 10000) % 100;
+      const absent = roll >= 95;
+      const late = !absent && roll >= 88;
       attendance.push({
         studentId: student.userId,
         date: isoDaysFromToday(offset),

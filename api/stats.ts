@@ -15,7 +15,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       store.directory(), store.allGrades(), store.allAnnouncements(),
     ]);
   const today = todayIso();
-  const from = isoDaysFromToday(-29);
+  const from = isoDaysFromToday(-59);
   const attendance = await store.attendance(students.map((s) => s.userId), from, today);
   const homework = await store.homework(classes.map((row) => row.id));
   const todayRows = attendance.filter((row) => row.date === today);
@@ -28,7 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return { classId: schoolClass.id, className: schoolClass.name, gradeLevel: schoolClass.gradeLevel,
       students: members.length, present, absent, late,
       unrecorded: members.length - present - absent - late,
-      rate: members.length ? Math.round((present / members.length) * 100) : 0 };
+      rate: members.length ? Math.round(((present + late) / members.length) * 100) : 0 };
   });
   const present = todayRows.filter((row) => row.status === 'present').length;
   send(res, 200, {
@@ -37,7 +37,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       absent: todayRows.filter((row) => row.status === 'absent').length,
       late: todayRows.filter((row) => row.status === 'late').length,
       unrecorded: students.length - todayRows.length,
-      rate: students.length ? Math.round((present / students.length) * 100) : 0 },
+      rate: students.length ? Math.round(((present + todayRows.filter((row) => row.status === 'late').length) / students.length) * 100) : 0 },
     classStats, classes, students, subjects, directory, attendance, grades, homework, announcements,
   });
 }

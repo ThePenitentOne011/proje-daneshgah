@@ -38,6 +38,7 @@ export interface Store {
     subjectId: number,
     score: number,
     recordedBy: number,
+    term?: string,
   ): Promise<GradeRow>;
   homework(classIds: number[]): Promise<HomeworkRow[]>;
   announcements(role: Role, userId?: number): Promise<AnnouncementRow[]>;
@@ -178,16 +179,14 @@ class MemoryStore implements Store {
     subjectId: number,
     score: number,
     _recordedBy: number,
+    term = 'مستمر نیمسال دوم',
   ): Promise<GradeRow> {
     const subject = this.db.subjects.find((row) => row.id === subjectId);
+    const existing = this.db.grades.find((g) => g.studentId === studentId && g.subjectId === subjectId && g.term === term);
+    if (existing) { existing.score = score; existing.recordedAt = todayIso(); return existing; }
     const grade: GradeRow = {
-      id: this.db.nextGradeId,
-      studentId,
-      subjectId,
-      subjectName: subject ? subject.name : '',
-      score,
-      term: 'نیمسال اول',
-      recordedAt: todayIso(),
+      id: this.db.nextGradeId, studentId, subjectId,
+      subjectName: subject ? subject.name : '', score, term, recordedAt: todayIso(),
     };
     this.db.nextGradeId += 1;
     this.db.grades.push(grade);
@@ -429,6 +428,7 @@ class NeonStore implements Store {
     to: string,
   ): Promise<AttendanceRow[]> {
     if (studentIds.length === 0) return [];
+    await this.ensureSchema();
     const rows = await this.sql`
       SELECT student_id, date, status, excuse_reason
       FROM attendance
@@ -514,11 +514,18 @@ class NeonStore implements Store {
     subjectId: number,
     score: number,
     recordedBy: number,
+    term = 'مستمر نیمسال دوم',
   ): Promise<GradeRow> {
-    const rows = await this.sql`
-      INSERT INTO grades (student_id, subject_id, score, recorded_by)
-      VALUES (${studentId}, ${subjectId}, ${score}, ${recordedBy})
+    let rows = await this.sql`
+      UPDATE grades SET score = ${score}, recorded_by = ${recordedBy}, recorded_at = CURRENT_DATE
+      WHERE id = (SELECT id FROM grades WHERE student_id = ${studentId} AND subject_id = ${subjectId} AND term = ${term} ORDER BY id DESC LIMIT 1)
       RETURNING id, recorded_at`;
+    if (!rows.length) {
+      rows = await this.sql`
+        INSERT INTO grades (student_id, subject_id, score, term, recorded_by, recorded_at)
+        VALUES (${studentId}, ${subjectId}, ${score}, ${term}, ${recordedBy}, CURRENT_DATE)
+        RETURNING id, recorded_at`;
+    }
     const subjects = await this.subjects();
     const subject = subjects.find((row) => row.id === subjectId);
     return {
@@ -527,7 +534,7 @@ class NeonStore implements Store {
       subjectId,
       subjectName: subject ? subject.name : '',
       score,
-      term: 'نیمسال اول',
+      term,
       recordedAt: dateOnly(rows[0].recorded_at),
     };
   }
@@ -756,6 +763,21 @@ private schemaReady: Promise<void> | null = null;
             FROM students s CROSS JOIN (SELECT generate_series(-6, 0) AS offset_days) d
             ON CONFLICT (student_id, date) DO NOTHING`;
         }
+
+
+        // Attendance history: deterministic pseudo-random 60 days for every
+        // student. ON CONFLICT DO NOTHING keeps manual/teacher records.
+        await this.sql`
+          INSERT INTO attendance (student_id, date, status, excuse_reason)
+          SELECT s.user_id, CURRENT_DATE + d.offset_days,
+                 CASE WHEN roll >= 95 THEN 'absent' WHEN roll >= 88 THEN 'late' ELSE 'present' END,
+                 CASE WHEN roll >= 95 AND d.offset_days < 0 THEN 'بیماری' END
+          FROM students s
+          CROSS JOIN generate_series(-59, 0) AS d(offset_days)
+          CROSS JOIN LATERAL (
+            SELECT (('x' || substr(md5(s.user_id::text || ':' || (CURRENT_DATE + d.offset_days)::text), 1, 8))::bit(32)::int & 2147483647) % 100 AS roll
+          ) r
+          ON CONFLICT (student_id, date) DO NOTHING`;
 
         // Grade components: مستمر و پایانی نوبت اول و دوم (مدل متوسطه اول) per subject.
         const compCheck = await this.sql`
