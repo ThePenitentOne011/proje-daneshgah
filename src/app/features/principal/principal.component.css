@@ -98,7 +98,7 @@
 .grade-preview.weak{color:#ff9aa8}.grade-preview.strong{color:#8fe3b0}
 .grade-steps{display:grid;gap:1rem}
 .grade-step{display:flex;gap:.85rem;align-items:flex-start}
-.grade-step .field{flex:1}
+.grade-step .field{flex:1;min-width:0}
 .step-num{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#fdd05b;color:#2a2c31;font-weight:900;margin-top:1.55rem}
 .subject-chips{display:flex;flex-wrap:wrap;gap:.45rem}
 .subject-chips button{padding:.5rem 1rem;border:1.5px solid #e7e0cd;border-radius:999px;background:#fffdf7;font:inherit;font-size:.9rem;cursor:pointer;transition:all .15s}
@@ -136,12 +136,12 @@
 /* 2026-12-20 principal fixes */
 .grade-filter-row{display:grid;grid-template-columns:minmax(150px,.7fr) 1.3fr;gap:.7rem}
 .sub-label{display:block;margin:.85rem 0 .4rem;font-weight:800}
-.score-row{display:grid;grid-template-columns:52px 52px minmax(150px,1fr) 52px 52px;align-items:center;gap:.55rem;direction:ltr}
+.score-row{display:grid;width:min(100%,620px);margin-inline:auto;grid-template-columns:52px 52px 190px 52px 52px;justify-content:center;align-items:center;gap:.55rem;direction:ltr;box-sizing:border-box}
 .score-btn{width:52px;min-width:52px;height:52px;padding:0;transition:background .12s,color .12s}
 .score-btn:hover{transform:none}
-.score-input-wrap{min-width:0;height:56px;box-sizing:border-box}
-.score-input{width:100%;min-width:0;font-variant-numeric:tabular-nums;direction:ltr}
-.score-quick{display:grid;grid-template-columns:repeat(6,1fr)}
+.score-input-wrap{width:190px;max-width:190px;justify-self:center;height:56px;box-sizing:border-box;overflow:hidden}
+.score-input{flex:0 1 96px;width:96px;max-width:96px;min-width:0;font-variant-numeric:tabular-nums;direction:ltr}.score-input-wrap span{flex:none}
+.score-quick{display:grid;width:min(100%,620px);margin-inline:auto;grid-template-columns:repeat(6,minmax(0,1fr))}.score-quick button{min-width:0}
 .file-grade-row{display:flex;justify-content:space-between;gap:1rem;align-items:center;border-top:1px solid var(--line);padding:.75rem .1rem}
 .file-grade-row span{min-width:0}.file-grade-row small{display:block;color:var(--muted);line-height:1.8}
 .karname-tools{margin-bottom:1rem}
@@ -154,12 +154,13 @@
 .comm-stack .announcement-card>div{min-width:0;flex:1}
 @media(max-width:640px){
  .grade-filter-row{grid-template-columns:1fr}
- .score-row{grid-template-columns:46px 46px minmax(104px,1fr) 46px 46px;gap:.35rem}
- .score-btn{width:46px;min-width:46px;height:46px;font-size:1.05rem}
- .score-input-wrap{order:initial;flex-basis:auto;padding:.25rem .4rem}
- .score-input{font-size:1.35rem}
+ .grade-step{gap:.5rem}.step-num{width:30px;height:30px}.score-row{grid-template-columns:40px 40px minmax(92px,128px) 40px 40px;gap:.3rem}
+ .score-btn{width:40px;min-width:40px;height:40px;font-size:.95rem}
+ .score-input-wrap{order:initial;width:100%;max-width:128px;height:48px;padding:.2rem .35rem;gap:.25rem}.score-input-wrap span{font-size:.72rem}.score-quick{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .score-input{flex-basis:58px;width:58px;max-width:58px;font-size:1.2rem}
  .comm-segmented{border-radius:22px}
  .comm-segmented button{padding:.55rem .25rem;font-size:.9rem}
  .comm-stack .form-grid{grid-template-columns:1fr}
  .file-grade-row{align-items:flex-start}
 }
+
