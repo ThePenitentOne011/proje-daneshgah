@@ -13,11 +13,8 @@ import type {
 } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { RevealDirective } from '../../shared/fx';
-import {
-  GreetingBannerComponent,
-  ServiceGridComponent,
-} from '../../shared/lms.component';
-import { ShellComponent, type ShellSection } from '../../shared/shell.component';
+import { GreetingBannerComponent } from '../../shared/lms.component';
+import { ShellComponent } from '../../shared/shell.component';
 import { TicketsComponent } from '../../shared/tickets.component';
 import {
   STATUS_LABEL,
@@ -38,15 +35,10 @@ import {
     ShellComponent,
     RevealDirective,
     GreetingBannerComponent,
-    ServiceGridComponent,
     TicketsComponent,
   ],
   template: `
-    <app-shell
-      [sections]="sections"
-      [active]="section"
-      (sectionChange)="section = $event"
-    >
+    <app-shell>
       <div class="stack">
         <app-greeting-banner
           [title]="greetingText + '، ' + userName"
@@ -85,11 +77,7 @@ import {
             </button>
           </div>
 
-          <section *ngIf="section === 'attendance'" class="stack">
-            <app-service-grid
-              [sections]="sections"
-              (choose)="section = $event"
-            ></app-service-grid>
+          <section class="stack">
             <div class="toolbar panel panel-glass">
               <div class="field">
                 <label for="att-date">تاریخ حضور و غیاب</label>
@@ -171,7 +159,7 @@ import {
             </div>
           </section>
 
-          <section *ngIf="section === 'grades'" class="hero-grid">
+          <section class="hero-grid">
             <form class="panel" reveal (ngSubmit)="submitGrade()" novalidate>
               <span class="badge-float">نمره تازه</span>
               <h2 class="section-title">ثبت نمره</h2>
@@ -228,9 +216,9 @@ import {
             </article>
           </section>
 
-          <section *ngIf="section === 'tickets'" class="stack"><app-tickets></app-tickets></section>
+          <section class="stack"><app-tickets></app-tickets></section>
 
-          <section *ngIf="section === 'news'" class="stack">
+          <section class="stack">
             <form class="panel offset-end" reveal (ngSubmit)="submitAnnouncement()" novalidate>
               <span class="badge-float end">اطلاعیه تازه</span>
               <h2 class="section-title">فرستادن اطلاعیه</h2>
@@ -282,16 +270,7 @@ export class TeacherComponent implements OnInit {
   private api = inject(ApiService);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
-
-  readonly sections: ShellSection[] = [
-    { id: 'attendance', label: 'حضور و غیاب' },
-    { id: 'grades', label: 'نمره‌ها' },
-    { id: 'news', label: 'اطلاعیه‌ها' },
-    { id: 'tickets', label: 'تیکت‌ها' },
-  ];
   readonly statuses: AttendanceStatus[] = ['present', 'absent', 'late'];
-
-  section = 'attendance';
   loading = true;
   error = '';
   classes: SchoolClass[] = [];

@@ -40,7 +40,7 @@ export interface ShellSection {
           </div>
         </div>
 
-        <nav class="side-nav" aria-label="ناوبری اصلی پنل">
+        <nav *ngIf="sections.length" class="side-nav" aria-label="ناوبری اصلی پنل">
           <button
             *ngFor="let section of sections"
             type="button"
@@ -77,7 +77,7 @@ export interface ShellSection {
       </div>
     </div>
 
-    <nav class="bottom-nav" aria-label="ناوبری موبایل پنل">
+    <nav *ngIf="sections.length" class="bottom-nav" aria-label="ناوبری موبایل پنل">
       <button
         *ngFor="let section of sections"
         type="button"

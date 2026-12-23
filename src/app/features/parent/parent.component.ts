@@ -12,11 +12,8 @@ import type {
 } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { RevealDirective } from '../../shared/fx';
-import {
-  GreetingBannerComponent,
-  ServiceGridComponent,
-} from '../../shared/lms.component';
-import { ShellComponent, type ShellSection } from '../../shared/shell.component';
+import { GreetingBannerComponent } from '../../shared/lms.component';
+import { ShellComponent } from '../../shared/shell.component';
 import { TicketsComponent } from '../../shared/tickets.component';
 import {
   STATUS_LABEL,
@@ -42,15 +39,10 @@ import {
     ShellComponent,
     RevealDirective,
     GreetingBannerComponent,
-    ServiceGridComponent,
     TicketsComponent,
   ],
   template: `
-    <app-shell
-      [sections]="sections"
-      [active]="section"
-      (sectionChange)="section = $event"
-    >
+    <app-shell>
       <div class="page-narrow stack">
         <app-greeting-banner
           [title]="greetingText + '، ' + userName"
@@ -95,7 +87,7 @@ import {
               </button>
             </div>
 
-            <section *ngIf="section === 'today'" class="stack">
+            <section class="stack">
               <article
                 class="panel today-panel"
                 [ngClass]="todayPanelClass"
@@ -141,14 +133,9 @@ import {
                   </div>
                 </div>
               </article>
-
-              <app-service-grid
-                [sections]="sections"
-                (choose)="section = $event"
-              ></app-service-grid>
             </section>
 
-            <section *ngIf="section === 'grades'" class="panel" reveal>
+            <section class="panel" reveal>
               <h2 class="section-title">نمره‌های {{ selected.name }}</h2>
               <div *ngIf="subjects.length === 0" class="empty-state">
                 <p>هنوز نمره‌ای ثبت نشده است.</p>
@@ -172,7 +159,7 @@ import {
               </div>
             </section>
 
-            <section *ngIf="section === 'homework'" class="stack">
+            <section class="stack">
               <h2 class="section-title">تکلیف‌های پیش رو</h2>
               <div *ngIf="homework.length === 0" class="panel empty-state">
                 <p>تکلیف تازه‌ای ثبت نشده است.</p>
@@ -193,9 +180,9 @@ import {
               </article>
             </section>
 
-            <section *ngIf="section === 'tickets'" class="stack"><app-tickets></app-tickets></section>
+            <section class="stack"><app-tickets></app-tickets></section>
 
-            <section *ngIf="section === 'news'" class="stack">
+            <section class="stack">
               <h2 class="section-title">اطلاعیه‌های مدرسه</h2>
               <div *ngIf="announcements.length === 0" class="panel empty-state">
                 <p>اطلاعیه تازه‌ای نیست.</p>
@@ -220,16 +207,6 @@ export class ParentComponent implements OnInit {
   private api = inject(ApiService);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
-
-  readonly sections: ShellSection[] = [
-    { id: 'today', label: 'امروز' },
-    { id: 'grades', label: 'نمره‌ها' },
-    { id: 'homework', label: 'تکلیف‌ها' },
-    { id: 'news', label: 'اطلاعیه‌ها' },
-    { id: 'tickets', label: 'تیکت‌ها' },
-  ];
-
-  section = 'today';
   loading = true;
   error = '';
   children: StudentRow[] = [];
