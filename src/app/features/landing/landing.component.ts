@@ -23,6 +23,7 @@ import { RouterLink } from '@angular/router';
       </header>
 
       <section class="hero">
+        <p class="test-badge">این سامانه یک پروژهٔ دانشگاهی و نسخهٔ آزمایشی (تست) است.</p>
         <h1>سامانه مدیریت مدرسه</h1>
         <p class="lead">
           سامانه‌ای یکپارچه برای مدیریت امور روزانهٔ مدرسه: حضور و غیاب، نمره و
@@ -115,6 +116,17 @@ import { RouterLink } from '@angular/router';
         border-radius: 28px;
         padding: clamp(1.6rem, 5vw, 3rem);
         box-shadow: var(--shadow);
+      }
+      .test-badge {
+        display: inline-block;
+        background: #fff;
+        color: var(--violet-dark);
+        border: 2px dashed var(--violet);
+        font-weight: 900;
+        font-size: 0.98rem;
+        padding: 0.35rem 1rem;
+        border-radius: 999px;
+        margin-bottom: 1rem;
       }
       .hero h1 {
         font-size: clamp(1.9rem, 5vw, 3rem);
