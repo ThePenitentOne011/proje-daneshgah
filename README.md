@@ -27,16 +27,6 @@ Angular 16، فارسی و راست‌چین، API سرورلس روی Vercel و
 
 شماره `09120000001` دو فرزند دارد.
 
-## اجرا
-
-```bash
-npm install
-npm run build
-npm run typecheck:api
-```
-
-برای اجرای کامل محلی با API از `vercel dev` استفاده کنید.
-
 ## دیتابیس
 
 در Neon روی دیتابیس خالی، اول `db/schema.sql` و بعد `db/seed.sql` را اجرا کنید.
