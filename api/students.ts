@@ -1,5 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { bodyOf, fail, methodGuard, queryString, requireAuth, send } from './_lib/http';
+import {
+  bodyOf,
+  fail,
+  methodGuard,
+  queryString,
+  requireAuth,
+  send,
+  isPositiveId,
+} from './_lib/http';
 import { getStore } from './_lib/store';
 
 function normalizePhone(value: unknown): string {
@@ -28,7 +36,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!auth) return;
     const body = bodyOf(req);
     const parentId = Number(body.parentId);
-    if (!Number.isInteger(parentId) || parentId <= 0) {
+    if (!isPositiveId(parentId)) {
       fail(res, 400, 'والدین انتخاب‌شده معتبر نیست.');
       return;
     }
@@ -54,7 +62,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!auth) return;
   const rawClassId = queryString(req, 'classId');
   const classId = rawClassId ? Number(rawClassId) : undefined;
-  if (classId !== undefined && (!Number.isInteger(classId) || classId <= 0)) {
+  if (classId !== undefined && !isPositiveId(classId)) {
     fail(res, 400, 'کلاس انتخاب‌شده معتبر نیست.');
     return;
   }
@@ -66,9 +74,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const lists = await Promise.all(own.map((id) => store.students(id)));
     send(res, 200, {
-      students: lists.flat().filter(
-        (student) => classId === undefined || student.classId === classId,
-      ),
+      students: lists
+        .flat()
+        .filter((student) => classId === undefined || student.classId === classId),
     });
     return;
   }

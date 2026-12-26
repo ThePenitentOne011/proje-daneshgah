@@ -13,7 +13,6 @@ import type {
   ScheduleLessonRow,
   SchoolClass,
   PrincipalDashboard,
-  StatsResponse,
   StudentRow,
   SubjectRow,
   Ticket,
@@ -33,11 +32,7 @@ export class ApiService {
     return this.http.get<{ ok: boolean }>('/api/health');
   }
 
-  login(
-    username: string,
-    password: string,
-    turnstileToken: string,
-  ): Observable<LoginResponse> {
+  login(username: string, password: string, turnstileToken: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>('/api/auth/login', {
       username,
       password,
@@ -48,18 +43,21 @@ export class ApiService {
   requestOtp(
     phone: string,
     turnstileToken: string,
-  ): Observable<{ message: string; demoCode?: string; expiresInSeconds: number; resendAfterSeconds: number }> {
-    return this.http.post<{ message: string; demoCode?: string; expiresInSeconds: number; resendAfterSeconds: number }>(
-      '/api/auth/otp',
-      { phone, turnstileToken },
-    );
+  ): Observable<{
+    message: string;
+    demoCode?: string;
+    expiresInSeconds: number;
+    resendAfterSeconds: number;
+  }> {
+    return this.http.post<{
+      message: string;
+      demoCode?: string;
+      expiresInSeconds: number;
+      resendAfterSeconds: number;
+    }>('/api/auth/otp', { phone, turnstileToken });
   }
 
-  verifyOtp(
-    phone: string,
-    code: string,
-    turnstileToken: string,
-  ): Observable<LoginResponse> {
+  verifyOtp(phone: string, code: string, turnstileToken: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>('/api/auth/otp', {
       phone,
       code,
@@ -67,15 +65,20 @@ export class ApiService {
     });
   }
 
-  me(): Observable<{ user: PublicUser }> {
-    return this.http.get<{ user: PublicUser }>('/api/me');
+  schedule(): Observable<{
+    lessons: ScheduleLessonRow[];
+    classes: SchoolClass[];
+    subjects: SubjectRow[];
+  }> {
+    return this.http.get<{
+      lessons: ScheduleLessonRow[];
+      classes: SchoolClass[];
+      subjects: SubjectRow[];
+    }>('/api/classes', { params: new HttpParams().set('schedule', '1') });
   }
-
-  schedule(): Observable<{ lessons: ScheduleLessonRow[]; classes: SchoolClass[]; subjects: SubjectRow[] }> {
-    return this.http.get<{ lessons: ScheduleLessonRow[]; classes: SchoolClass[]; subjects: SubjectRow[] }>(
-      '/api/classes', { params: new HttpParams().set('schedule', '1') });
-  }
-  saveSchedule(lessons: { id: number; day: number; period: number }[]): Observable<{ lessons: ScheduleLessonRow[] }> {
+  saveSchedule(
+    lessons: { id: number; day: number; period: number }[],
+  ): Observable<{ lessons: ScheduleLessonRow[] }> {
     return this.http.post<{ lessons: ScheduleLessonRow[] }>('/api/classes?schedule=1', { lessons });
   }
   classes(): Observable<{ classes: SchoolClass[] }> {
@@ -92,27 +95,28 @@ export class ApiService {
     return this.http.get<{ students: StudentRow[] }>('/api/students', { params });
   }
 
-  updateParentPhone(parentId: number, phone: string): Observable<{ ok: boolean; parentId: number; phone: string }> {
-    return this.http.post<{ ok: boolean; parentId: number; phone: string }>('/api/students?parentPhone=1', { parentId, phone });
+  updateParentPhone(
+    parentId: number,
+    phone: string,
+  ): Observable<{ ok: boolean; parentId: number; phone: string }> {
+    return this.http.post<{ ok: boolean; parentId: number; phone: string }>(
+      '/api/students?parentPhone=1',
+      { parentId, phone },
+    );
   }
 
   children(): Observable<{ children: StudentRow[] }> {
     return this.http.get<{ children: StudentRow[] }>('/api/parent/children');
   }
 
-  attendanceForStudent(
-    studentId: number,
-  ): Observable<{ attendance: AttendanceRow[] }> {
+  attendanceForStudent(studentId: number): Observable<{ attendance: AttendanceRow[] }> {
     const params = new HttpParams().set('studentId', String(studentId));
     return this.http.get<{ attendance: AttendanceRow[] }>('/api/attendance', {
       params,
     });
   }
 
-  attendanceForClass(
-    classId: number,
-    date: string,
-  ): Observable<{ attendance: AttendanceRow[] }> {
+  attendanceForClass(classId: number, date: string): Observable<{ attendance: AttendanceRow[] }> {
     const params = new HttpParams()
       .set('classId', String(classId))
       .set('from', date)
@@ -173,44 +177,84 @@ export class ApiService {
     });
   }
 
-  stats(): Observable<StatsResponse> {
-    return this.http.get<StatsResponse>('/api/stats');
-  }
   principalDashboard(): Observable<PrincipalDashboard> {
     return this.http.get<PrincipalDashboard>('/api/stats');
   }
-  addHomework(classId:number,subjectId:number,title:string,dueDate:string): Observable<{homework:HomeworkRow}> {
-    return this.http.post<{homework:HomeworkRow}>('/api/homework',{classId,subjectId,title,dueDate});
+  addHomework(
+    classId: number,
+    subjectId: number,
+    title: string,
+    dueDate: string,
+  ): Observable<{ homework: HomeworkRow }> {
+    return this.http.post<{ homework: HomeworkRow }>('/api/homework', {
+      classId,
+      subjectId,
+      title,
+      dueDate,
+    });
   }
-  tickets(): Observable<{tickets:Ticket[];recipients:TicketRecipient[]}> {
-    return this.http.get<{tickets:Ticket[];recipients:TicketRecipient[]}>('/api/me',{params:new HttpParams().set('tickets','1')});
+  tickets(): Observable<{ tickets: Ticket[]; recipients: TicketRecipient[] }> {
+    return this.http.get<{ tickets: Ticket[]; recipients: TicketRecipient[] }>('/api/me', {
+      params: new HttpParams().set('tickets', '1'),
+    });
   }
-  createTicket(recipientId:number,subject:string,body:string): Observable<{ticket:Ticket}> {
-    return this.http.post<{ticket:Ticket}>('/api/me?tickets=1',{action:'create',recipientId,subject,body});
+  createTicket(recipientId: number, subject: string, body: string): Observable<{ ticket: Ticket }> {
+    return this.http.post<{ ticket: Ticket }>('/api/me?tickets=1', {
+      action: 'create',
+      recipientId,
+      subject,
+      body,
+    });
   }
-  replyTicket(ticketId:number,body:string): Observable<{ticket:Ticket}> {
-    return this.http.post<{ticket:Ticket}>('/api/me?tickets=1',{action:'reply',ticketId,body});
+  replyTicket(ticketId: number, body: string): Observable<{ ticket: Ticket }> {
+    return this.http.post<{ ticket: Ticket }>('/api/me?tickets=1', {
+      action: 'reply',
+      ticketId,
+      body,
+    });
   }
-  setTicketStatus(ticketId:number,status:'open'|'closed'): Observable<{ticket:Ticket}> {
-    return this.http.post<{ticket:Ticket}>('/api/me?tickets=1',{action:'status',ticketId,status});
+  setTicketStatus(ticketId: number, status: 'open' | 'closed'): Observable<{ ticket: Ticket }> {
+    return this.http.post<{ ticket: Ticket }>('/api/me?tickets=1', {
+      action: 'status',
+      ticketId,
+      status,
+    });
   }
-  markTicketRead(ticketId:number): Observable<{ok:boolean}> {
-    return this.http.post<{ok:boolean}>('/api/me?tickets=1',{action:'read',ticketId});
+  markTicketRead(ticketId: number): Observable<{ ok: boolean }> {
+    return this.http.post<{ ok: boolean }>('/api/me?tickets=1', { action: 'read', ticketId });
   }
-  deleteAnnouncement(id:number): Observable<{deleted:number}> {
-    return this.http.delete<{deleted:number}>('/api/announcements',{params:new HttpParams().set('id',String(id))});
+  deleteAnnouncement(id: number): Observable<{ deleted: number }> {
+    return this.http.delete<{ deleted: number }>('/api/announcements', {
+      params: new HttpParams().set('id', String(id)),
+    });
   }
-  saveCalendarEvent(event:{id?:number;title:string;description:string;type:string;date:string;classId:number|null}): Observable<{event:CalendarEventRow}> {
-    return this.http.post<{event:CalendarEventRow}>('/api/announcements?events=1',event);
+  saveCalendarEvent(event: {
+    id?: number;
+    title: string;
+    description: string;
+    type: string;
+    date: string;
+    classId: number | null;
+  }): Observable<{ event: CalendarEventRow }> {
+    return this.http.post<{ event: CalendarEventRow }>('/api/announcements?events=1', event);
   }
-  deleteCalendarEvent(id:number): Observable<{deleted:number}> {
-    return this.http.delete<{deleted:number}>('/api/announcements',{params:new HttpParams().set('events','1').set('id',String(id))});
+  deleteCalendarEvent(id: number): Observable<{ deleted: number }> {
+    return this.http.delete<{ deleted: number }>('/api/announcements', {
+      params: new HttpParams().set('events', '1').set('id', String(id)),
+    });
   }
-  exportBackup(): Observable<{backup:BackupData}> {
-    return this.http.get<{backup:BackupData}>('/api/stats',{params:new HttpParams().set('backup','1')});
+  exportBackup(): Observable<{ backup: BackupData }> {
+    return this.http.get<{ backup: BackupData }>('/api/stats', {
+      params: new HttpParams().set('backup', '1'),
+    });
   }
-  restoreBackup(backup:BackupData): Observable<{restored:boolean;counts:Record<string,number>}> {
-    return this.http.post<{restored:boolean;counts:Record<string,number>}>('/api/stats?backup=1',{confirm:'RESTORE',backup});
+  restoreBackup(
+    backup: BackupData,
+  ): Observable<{ restored: boolean; counts: Record<string, number> }> {
+    return this.http.post<{ restored: boolean; counts: Record<string, number> }>(
+      '/api/stats?backup=1',
+      { confirm: 'RESTORE', backup },
+    );
   }
 }
 
@@ -220,9 +264,7 @@ export function errorMessage(error: unknown, fallback: string): string {
     error?: { error?: unknown } | string;
   } | null;
   const serverText =
-    candidate && typeof candidate.error === 'object'
-      ? candidate.error?.error
-      : undefined;
+    candidate && typeof candidate.error === 'object' ? candidate.error?.error : undefined;
   if (typeof serverText === 'string' && serverText.trim()) {
     return serverText;
   }

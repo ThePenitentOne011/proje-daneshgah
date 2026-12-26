@@ -81,12 +81,7 @@ import {
             <div class="toolbar panel panel-glass">
               <div class="field">
                 <label for="att-date">تاریخ حضور و غیاب</label>
-                <input
-                  id="att-date"
-                  type="date"
-                  [(ngModel)]="date"
-                  (change)="loadAttendance()"
-                />
+                <input id="att-date" type="date" [(ngModel)]="date" (change)="loadAttendance()" />
                 <span class="hint">{{ jalali(date) }}</span>
               </div>
               <div class="field">
@@ -117,18 +112,14 @@ import {
                   <strong>{{ student.name }}</strong>
                   <div class="muted">کد {{ fa(student.studentCode) }}</div>
                 </div>
-                <div
-                  class="status-toggle"
-                  role="group"
-                  [attr.aria-label]="'وضعیت ' + student.name"
-                >
+                <div class="status-toggle" role="group" [attr.aria-label]="'وضعیت ' + student.name">
                   <button
                     *ngFor="let status of statuses"
                     type="button"
                     [ngClass]="{
                       'sel-present': status === 'present' && statusOf(student.userId) === status,
                       'sel-absent': status === 'absent' && statusOf(student.userId) === status,
-                      'sel-late': status === 'late' && statusOf(student.userId) === status
+                      'sel-late': status === 'late' && statusOf(student.userId) === status,
                     }"
                     [attr.aria-pressed]="statusOf(student.userId) === status"
                     (click)="setStatus(student.userId, status)"
@@ -141,8 +132,8 @@ import {
 
             <div class="sticky-save">
               <strong>
-                حاضر {{ fa(counts.present) }}، غایب {{ fa(counts.absent) }}، با
-                تأخیر {{ fa(counts.late) }}
+                حاضر {{ fa(counts.present) }}، غایب {{ fa(counts.absent) }}، با تأخیر
+                {{ fa(counts.late) }}
               </strong>
               <span *ngIf="dirty" class="tag tag-pink">تغییر ذخیره‌نشده</span>
               <span class="muted">ثبت‌کننده: {{ userName }}، {{ jalali(date) }}</span>
@@ -192,15 +183,14 @@ import {
                   step="0.25"
                   [(ngModel)]="gradeScore"
                 />
-                <span class="hint" *ngIf="gradeScore !== null && (gradeScore < 0 || gradeScore > 20)">
+                <span
+                  class="hint"
+                  *ngIf="gradeScore !== null && (gradeScore < 0 || gradeScore > 20)"
+                >
                   نمره باید بین ۰ تا ۲۰ باشد.
                 </span>
               </div>
-              <button
-                type="submit"
-                class="btn btn-cobalt btn-block"
-                [disabled]="savingGrade"
-              >
+              <button type="submit" class="btn btn-cobalt btn-block" [disabled]="savingGrade">
                 <span *ngIf="savingGrade" class="spinner" aria-hidden="true"></span>
                 {{ savingGrade ? 'در حال ثبت' : 'ثبت نمره' }}
               </button>
@@ -209,10 +199,8 @@ import {
             <article class="panel panel-yellow tilt-right" reveal>
               <h2 class="section-title">کلاس شما</h2>
               <p class="big-number" style="margin-top: 1rem">{{ fa(students.length) }}</p>
-              <p>دانش‌آموز در {{ className }} · درس شما: {{ subjects[0]?.name || 'ثبت‌نشده' }}</p>
-              <p class="muted">
-                نمره تازه همان لحظه در صفحه دانش‌آموز و والدین دیده می‌شود.
-              </p>
+              <p>دانش‌آموز در {{ className }} · درس شما: {{ subjectName }}</p>
+              <p class="muted">نمره تازه همان لحظه در صفحه دانش‌آموز و والدین دیده می‌شود.</p>
             </article>
           </section>
 
@@ -248,7 +236,9 @@ import {
               <button
                 type="submit"
                 class="btn btn-coral"
-                [disabled]="savingAnnouncement || annTitle.trim().length < 3 || annBody.trim().length < 5"
+                [disabled]="
+                  savingAnnouncement || annTitle.trim().length < 3 || annBody.trim().length < 5
+                "
               >
                 <span *ngIf="savingAnnouncement" class="spinner" aria-hidden="true"></span>
                 {{ savingAnnouncement ? 'در حال فرستادن' : 'فرستادن اطلاعیه' }}
@@ -307,20 +297,25 @@ export class TeacherComponent implements OnInit {
     return jalaliDate();
   }
 
+  get subjectName(): string {
+    return this.subjects[0]?.name ?? 'ثبت‌نشده';
+  }
+
   get className(): string {
     return this.classes.find((row) => row.id === this.classId)?.name ?? '';
   }
 
   get subjectChips(): string[] {
-    return [...this.subjects.map((subject) => `درس من: ${subject.name}`), this.className].filter(Boolean);
+    return [...this.subjects.map((subject) => `درس من: ${subject.name}`), this.className].filter(
+      Boolean,
+    );
   }
 
   get filteredStudents(): StudentRow[] {
     const term = this.search.trim();
     if (!term) return this.students;
     return this.students.filter(
-      (student) =>
-        student.name.includes(term) || student.studentCode.includes(term),
+      (student) => student.name.includes(term) || student.studentCode.includes(term),
     );
   }
 
@@ -447,19 +442,17 @@ export class TeacherComponent implements OnInit {
       return;
     }
     this.savingGrade = true;
-    this.api
-      .addGrade(this.gradeStudentId, this.gradeSubjectId, this.gradeScore)
-      .subscribe({
-        next: () => {
-          this.savingGrade = false;
-          this.gradeScore = null;
-          this.toast.success('نمره ثبت شد.');
-        },
-        error: (error: unknown) => {
-          this.savingGrade = false;
-          this.toast.error(errorMessage(error, 'ثبت نمره انجام نشد.'));
-        },
-      });
+    this.api.addGrade(this.gradeStudentId, this.gradeSubjectId, this.gradeScore).subscribe({
+      next: () => {
+        this.savingGrade = false;
+        this.gradeScore = null;
+        this.toast.success('نمره ثبت شد.');
+      },
+      error: (error: unknown) => {
+        this.savingGrade = false;
+        this.toast.error(errorMessage(error, 'ثبت نمره انجام نشد.'));
+      },
+    });
   }
 
   submitAnnouncement(): void {

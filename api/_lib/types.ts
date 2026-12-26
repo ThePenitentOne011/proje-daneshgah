@@ -95,11 +95,21 @@ export interface SubjectRow {
   teacherUsername: string | null;
 }
 
-const faDigits = (value: number | string) => String(value).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
-const latinDigits = (value: string) => value.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+const faDigits = (value: number | string) =>
+  String(value).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+const latinDigits = (value: string) =>
+  value
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 
 /** Display identity is role/number only; stored personal names never leave the API. */
-export function displayLabel(user: { id?: number; role: Role; name?: string | null; username?: string | null; phone?: string | null }): string {
+export function displayLabel(user: {
+  id?: number;
+  role: Role;
+  name?: string | null;
+  username?: string | null;
+  phone?: string | null;
+}): string {
   if (user.role === 'principal') return 'مدیر';
   const usernameNumber = /(?:moallem|danesh)(\d+)$/i.exec(user.username ?? '')?.[1];
   const nameNumber = /(\d+)\s*$/.exec(latinDigits(user.name ?? ''))?.[1];
@@ -111,9 +121,20 @@ export function displayLabel(user: { id?: number; role: Role; name?: string | nu
   return `والدین دانش‌آموز${suffix}`;
 }
 
-export function sanitizePersonNames(text: string, users: { id?: number; role: Role; name?: string | null; username?: string | null; phone?: string | null }[]): string {
+export function sanitizePersonNames(
+  text: string,
+  users: {
+    id?: number;
+    role: Role;
+    name?: string | null;
+    username?: string | null;
+    phone?: string | null;
+  }[],
+): string {
   let result = text;
-  const named = users.filter((u) => u.name && u.name !== displayLabel(u)).sort((a, b) => (b.name?.length ?? 0) - (a.name?.length ?? 0));
+  const named = users
+    .filter((u) => u.name && u.name !== displayLabel(u))
+    .sort((a, b) => (b.name?.length ?? 0) - (a.name?.length ?? 0));
   for (const user of named) result = result.split(user.name as string).join(displayLabel(user));
   return result;
 }
@@ -149,33 +170,62 @@ export interface TicketRow {
 }
 
 export interface ScheduleLessonRow {
-  id: number; classId: number; className: string;
-  subjectId: number; subjectName: string;
-  teacherId: number | null; teacherName: string | null;
+  id: number;
+  classId: number;
+  className: string;
+  subjectId: number;
+  subjectName: string;
+  teacherId: number | null;
+  teacherName: string | null;
   day: number; // 0=شنبه .. 5=پنجشنبه
   period: number; // 1..6 زنگ
 }
 export type CalendarEventType = 'exam' | 'meeting' | 'holiday' | 'occasion';
 export interface CalendarEventRow {
-  id: number; title: string; description: string; type: CalendarEventType;
-  date: string; classId: number | null; createdBy: number | null;
-  createdAt: string; updatedAt: string;
+  id: number;
+  title: string;
+  description: string;
+  type: CalendarEventType;
+  date: string;
+  classId: number | null;
+  createdBy: number | null;
+  createdAt: string;
+  updatedAt: string;
 }
 export interface AuditRow {
-  id: number; actorId: number | null; actorName: string; actorRole: Role | null;
-  action: string; entity: string; entityId: string | null; details: string; createdAt: string;
+  id: number;
+  actorId: number | null;
+  actorName: string;
+  actorRole: Role | null;
+  action: string;
+  entity: string;
+  entityId: string | null;
+  details: string;
+  createdAt: string;
 }
 export interface BackupData {
-  version: 1; exportedAt: string;
-  users: {id:number;role:Role;name:string;username:string|null;phone:string|null}[];
-  classes: SchoolClass[]; subjects: SubjectRow[];
-  students: {userId:number;classId:number;studentCode:string}[];
-  teacherClasses: {teacherId:number;classId:number}[];
-  teacherSubjects: {teacherId:number;subjectId:number}[];
-  parentStudents: {parentId:number;studentId:number}[];
+  version: 1;
+  exportedAt: string;
+  users: { id: number; role: Role; name: string; username: string | null; phone: string | null }[];
+  classes: SchoolClass[];
+  subjects: SubjectRow[];
+  students: { userId: number; classId: number; studentCode: string }[];
+  teacherClasses: { teacherId: number; classId: number }[];
+  teacherSubjects: { teacherId: number; subjectId: number }[];
+  parentStudents: { parentId: number; studentId: number }[];
   attendance: AttendanceRow[];
-  grades: {id:number;studentId:number;subjectId:number;score:number;term:string;recordedBy:number|null;recordedAt:string}[];
-  homework: {id:number;classId:number;subjectId:number;title:string;dueDate:string}[];
-  announcements: AnnouncementRow[]; calendarEvents: CalendarEventRow[];
-  tickets: TicketRow[]; auditLog: AuditRow[];
+  grades: {
+    id: number;
+    studentId: number;
+    subjectId: number;
+    score: number;
+    term: string;
+    recordedBy: number | null;
+    recordedAt: string;
+  }[];
+  homework: { id: number; classId: number; subjectId: number; title: string; dueDate: string }[];
+  announcements: AnnouncementRow[];
+  calendarEvents: CalendarEventRow[];
+  tickets: TicketRow[];
+  auditLog: AuditRow[];
 }

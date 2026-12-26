@@ -6,7 +6,5 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const token = auth.token;
   if (!token || !req.url.startsWith('/api/')) return next(req);
-  return next(
-    req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }),
-  );
+  return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
 };

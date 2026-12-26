@@ -3,12 +3,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { ApiService, errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import type {
-  AnnouncementRow,
-  AttendanceRow,
-  GradeRow,
-  HomeworkRow,
-} from '../../core/models';
+import type { AnnouncementRow, AttendanceRow, GradeRow, HomeworkRow } from '../../core/models';
 import { RevealDirective } from '../../shared/fx';
 import { GreetingBannerComponent } from '../../shared/lms.component';
 import { ShellComponent } from '../../shared/shell.component';
@@ -96,9 +91,8 @@ import {
                 </div>
               </div>
               <p class="muted" style="margin-top: 1rem">
-                در ۳۰ روز گذشته {{ fa(presentCount) }} روز حاضر،
-                {{ fa(absentCount) }} روز غایب و {{ fa(lateCount) }} روز با تأخیر
-                ثبت شده است.
+                در ۳۰ روز گذشته {{ fa(presentCount) }} روز حاضر، {{ fa(absentCount) }} روز غایب و
+                {{ fa(lateCount) }} روز با تأخیر ثبت شده است.
               </p>
             </article>
           </section>
@@ -121,8 +115,7 @@ import {
                 ></div>
               </div>
               <span class="muted">
-                میانگین این درس {{ score(subject.average) }} از
-                {{ fa(subject.count) }} نمره
+                میانگین این درس {{ score(subject.average) }} از {{ fa(subject.count) }} نمره
               </span>
             </div>
           </section>
@@ -135,9 +128,7 @@ import {
             <article *ngFor="let item of homework" class="panel" reveal>
               <span class="tag tag-yellow">{{ dueLabel(item.dueDate) }}</span>
               <h3 style="font-size: 1.35rem; margin-top: 0.7rem">{{ item.title }}</h3>
-              <p class="muted">
-                {{ item.subjectName }}، موعد {{ shortDate(item.dueDate) }}
-              </p>
+              <p class="muted">{{ item.subjectName }}، موعد {{ shortDate(item.dueDate) }}</p>
             </article>
           </section>
 

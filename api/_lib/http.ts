@@ -10,11 +10,7 @@ export function fail(res: VercelResponse, status: number, message: string): void
   send(res, status, { error: message });
 }
 
-export function methodGuard(
-  req: VercelRequest,
-  res: VercelResponse,
-  allowed: string[],
-): boolean {
+export function methodGuard(req: VercelRequest, res: VercelResponse, allowed: string[]): boolean {
   if (!req.method || !allowed.includes(req.method)) {
     fail(res, 405, 'روش درخواست مجاز نیست.');
     return false;
@@ -71,13 +67,21 @@ export function todayIso(): string {
 }
 
 export function isoDaysFromToday(offset: number): string {
-  const date = new Date(`${todayIso()}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date.toISOString().slice(0, 10);
+  return shiftIso(todayIso(), offset);
+}
+
+export function isPositiveId(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
 }
 
 export function isIsoDate(value: unknown): value is string {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  // Reject impossible calendar dates such as 2026-02-30, not just bad shapes.
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
 }
 
 export function shiftIso(iso: string, offset: number): string {
@@ -85,7 +89,6 @@ export function shiftIso(iso: string, offset: number): string {
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 }
-
 
 export function clientKeyOf(req: VercelRequest): string {
   const forwarded = req.headers['x-forwarded-for'];

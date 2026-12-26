@@ -15,11 +15,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     clientKeyOf(req),
   );
   if (!turnstile.ok) {
-    fail(res, turnstile.rateLimited ? 429 : turnstile.unavailable ? 503 : 400, turnstile.rateLimited
-      ? 'تلاش‌های ورود زیاد شده است. چند دقیقه بعد دوباره تلاش کنید.'
-      : turnstile.unavailable
-        ? 'بررسی امنیتی موقتاً در دسترس نیست. کمی بعد دوباره تلاش کنید.'
-        : 'بررسی امنیتی کامل نشد. لطفاً دوباره تلاش کنید.');
+    fail(
+      res,
+      turnstile.rateLimited ? 429 : turnstile.unavailable ? 503 : 400,
+      turnstile.rateLimited
+        ? 'تلاش‌های ورود زیاد شده است. چند دقیقه بعد دوباره تلاش کنید.'
+        : turnstile.unavailable
+          ? 'بررسی امنیتی موقتاً در دسترس نیست. کمی بعد دوباره تلاش کنید.'
+          : 'بررسی امنیتی کامل نشد. لطفاً دوباره تلاش کنید.',
+    );
     return;
   }
   if (!username || !password) {

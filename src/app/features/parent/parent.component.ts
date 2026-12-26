@@ -127,9 +127,7 @@ import {
                         [style.width.%]="averagePercent"
                       ></div>
                     </div>
-                    <p class="muted" style="margin-top: 0.5rem">
-                      میانگین آخرین نمره هر درس، از ۲۰
-                    </p>
+                    <p class="muted" style="margin-top: 0.5rem">میانگین آخرین نمره هر درس، از ۲۰</p>
                   </div>
                 </div>
               </article>
@@ -153,8 +151,7 @@ import {
                   ></div>
                 </div>
                 <span class="muted">
-                  میانگین این درس {{ score(subject.average) }} از
-                  {{ fa(subject.count) }} نمره
+                  میانگین این درس {{ score(subject.average) }} از {{ fa(subject.count) }} نمره
                 </span>
               </div>
             </section>
@@ -164,11 +161,7 @@ import {
               <div *ngIf="homework.length === 0" class="panel empty-state">
                 <p>تکلیف تازه‌ای ثبت نشده است.</p>
               </div>
-              <article
-                *ngFor="let item of homework"
-                class="panel"
-                reveal
-              >
+              <article *ngFor="let item of homework" class="panel" reveal>
                 <span class="tag" [ngClass]="dueClass(item.dueDate)">
                   {{ dueLabel(item.dueDate) }}
                 </span>
@@ -187,11 +180,7 @@ import {
               <div *ngIf="announcements.length === 0" class="panel empty-state">
                 <p>اطلاعیه تازه‌ای نیست.</p>
               </div>
-              <article
-                *ngFor="let item of announcements"
-                class="announcement"
-                reveal
-              >
+              <article *ngFor="let item of announcements" class="announcement" reveal>
                 <span class="tag tag-pink">{{ shortDate(item.createdAt) }}</span>
                 <h3 style="font-size: 1.4rem; margin-top: 0.7rem">{{ item.title }}</h3>
                 <p>{{ item.body }}</p>

@@ -72,9 +72,10 @@ async function sendSmsIr(phone: string, code: string): Promise<SmsSendResult> {
       }),
       signal: AbortSignal.timeout(10000),
     });
-    const data = (await response.json().catch(() => null)) as
-      | { status?: number; message?: string }
-      | null;
+    const data = (await response.json().catch(() => null)) as {
+      status?: number;
+      message?: string;
+    } | null;
     // status 1 = accepted ("موفق"); anything else is a provider error whose
     // Persian message is logged server-side only, never shown to the client.
     const ok = response.ok && data?.status === 1;
@@ -116,9 +117,9 @@ async function sendKavenegar(phone: string, code: string): Promise<SmsSendResult
         },
       );
     }
-    const data = (await response.json().catch(() => null)) as
-      | { return?: { status?: number; message?: string } }
-      | null;
+    const data = (await response.json().catch(() => null)) as {
+      return?: { status?: number; message?: string };
+    } | null;
     const status = data?.return?.status;
     return {
       ok: response.ok && status === 200,
@@ -126,7 +127,11 @@ async function sendKavenegar(phone: string, code: string): Promise<SmsSendResult
       detail: `status=${status ?? response.status}`,
     };
   } catch (error) {
-    return { ok: false, provider: 'kavenegar', detail: error instanceof Error ? error.name : 'error' };
+    return {
+      ok: false,
+      provider: 'kavenegar',
+      detail: error instanceof Error ? error.name : 'error',
+    };
   }
 }
 
@@ -156,9 +161,11 @@ async function sendMeliPayamak(phone: string, code: string): Promise<SmsSendResu
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10000),
     });
-    const data = (await response.json().catch(() => null)) as
-      | { Value?: string; RetStatus?: number; StrRetStatus?: string }
-      | null;
+    const data = (await response.json().catch(() => null)) as {
+      Value?: string;
+      RetStatus?: number;
+      StrRetStatus?: string;
+    } | null;
     // RetStatus 1 = accepted; Value holds the message id on success and a
     // negative error code on failure.
     const ok = response.ok && data?.RetStatus === 1 && !!data?.Value && !data.Value.startsWith('-');
@@ -168,7 +175,11 @@ async function sendMeliPayamak(phone: string, code: string): Promise<SmsSendResu
       detail: `retStatus=${data?.RetStatus ?? response.status}`,
     };
   } catch (error) {
-    return { ok: false, provider: 'melipayamak', detail: error instanceof Error ? error.name : 'error' };
+    return {
+      ok: false,
+      provider: 'melipayamak',
+      detail: error instanceof Error ? error.name : 'error',
+    };
   }
 }
 

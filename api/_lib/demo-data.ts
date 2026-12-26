@@ -155,7 +155,10 @@ function buildDemoDb(): DemoDb {
           studentId: student.userId,
           subjectId: subject.id,
           subjectName: subject.name,
-          score: Math.min(20, Math.max(0, base + delta + ((student.userId + subject.id + kindIndex) % 3) * 0.25)),
+          score: Math.min(
+            20,
+            Math.max(0, base + delta + ((student.userId + subject.id + kindIndex) % 3) * 0.25),
+          ),
           term,
           recordedAt: isoDaysFromToday(-daysAgo),
         });
@@ -168,7 +171,10 @@ function buildDemoDb(): DemoDb {
     users,
     classes,
     students,
-    parentStudents: STUDENT_NAMES.map((_, index) => ({ parentId: 67 + index, studentId: 7 + index })),
+    parentStudents: STUDENT_NAMES.map((_, index) => ({
+      parentId: 67 + index,
+      studentId: 7 + index,
+    })),
     teacherClasses: SUBJECT_TEACHERS.flatMap((_, index) => [
       { teacherId: index + 2, classId: 1 },
       { teacherId: index + 2, classId: 2 },
@@ -245,8 +251,28 @@ function buildDemoDb(): DemoDb {
     nextAnnouncementId: 4,
     tickets: [],
     calendarEvents: [
-      {id:1,title:'جلسه اولیا و مربیان',description:'سالن مدرسه، ساعت ۱۶',type:'meeting',date:isoDaysFromToday(3),classId:null,createdBy:1,createdAt:isoDaysFromToday(-1),updatedAt:isoDaysFromToday(-1)},
-      {id:2,title:'امتحان ریاضی هفتم الف',description:'فصل‌های اول تا سوم',type:'exam',date:isoDaysFromToday(7),classId:1,createdBy:1,createdAt:isoDaysFromToday(-1),updatedAt:isoDaysFromToday(-1)},
+      {
+        id: 1,
+        title: 'جلسه اولیا و مربیان',
+        description: 'سالن مدرسه، ساعت ۱۶',
+        type: 'meeting',
+        date: isoDaysFromToday(3),
+        classId: null,
+        createdBy: 1,
+        createdAt: isoDaysFromToday(-1),
+        updatedAt: isoDaysFromToday(-1),
+      },
+      {
+        id: 2,
+        title: 'امتحان ریاضی هفتم الف',
+        description: 'فصل‌های اول تا سوم',
+        type: 'exam',
+        date: isoDaysFromToday(7),
+        classId: 1,
+        createdBy: 1,
+        createdAt: isoDaysFromToday(-1),
+        updatedAt: isoDaysFromToday(-1),
+      },
     ],
     schedule: classes.flatMap((schoolClass, classIndex) =>
       Array.from({ length: 6 }, (_, day) =>
@@ -256,10 +282,14 @@ function buildDemoDb(): DemoDb {
             const subject = subjects[(day + period + classIndex * 2) % subjects.length];
             return {
               id: classIndex * 100 + day * 10 + period,
-              classId: schoolClass.id, className: schoolClass.name,
-              subjectId: subject.id, subjectName: subject.name,
-              teacherId: subject.teacherId, teacherName: subject.teacherName,
-              day, period,
+              classId: schoolClass.id,
+              className: schoolClass.name,
+              subjectId: subject.id,
+              subjectName: subject.name,
+              teacherId: subject.teacherId,
+              teacherName: subject.teacherName,
+              day,
+              period,
             };
           }),
       ).flat(),

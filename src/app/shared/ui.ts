@@ -30,7 +30,11 @@ export function isoOffset(offset: number): string {
 export function jalaliDate(iso?: string): string {
   const date = new Date(`${iso ?? todayIso()}T12:00:00Z`);
   const parts = new Intl.DateTimeFormat('fa-IR', {
-    timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
   }).formatToParts(date);
   const part = (type: string) => parts.find((x) => x.type === type)?.value ?? '';
   return `${part('weekday')} ${part('day')} ${part('month')} ${part('year')}`;
@@ -145,17 +149,14 @@ export function weekStrip(attendance: AttendanceRow[]): WeekDay[] {
   return days;
 }
 
-export function todayStatus(
-  attendance: AttendanceRow[],
-): AttendanceStatus | null {
+export function todayStatus(attendance: AttendanceRow[]): AttendanceStatus | null {
   const today = todayIso();
   return attendance.find((row) => row.date === today)?.status ?? null;
 }
 
 export function relativeDue(iso: string): string {
   const diff = Math.round(
-    (new Date(`${iso}T00:00:00`).getTime() -
-      new Date(`${todayIso()}T00:00:00`).getTime()) /
+    (new Date(`${iso}T00:00:00`).getTime() - new Date(`${todayIso()}T00:00:00`).getTime()) /
       86400000,
   );
   if (diff < 0) return 'موعدش گذشته';
@@ -164,4 +165,3 @@ export function relativeDue(iso: string): string {
   if (diff === 2) return 'پس‌فردا';
   return `${faNum(diff)} روز دیگر`;
 }
-

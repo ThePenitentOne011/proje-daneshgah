@@ -1,10 +1,4 @@
-import {
-  Directive,
-  ElementRef,
-  OnDestroy,
-  OnInit,
-  inject,
-} from '@angular/core';
+import { Directive, ElementRef, OnDestroy, OnInit, inject } from '@angular/core';
 
 /*
   Subtle scroll reveal. Content is visible by default in CSS; the directive

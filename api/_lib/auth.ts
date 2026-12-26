@@ -73,7 +73,13 @@ export function verifyPassword(password: string, stored: string | null): boolean
   }
 }
 
-export function issueToken(user: { id: number; role: Role; name: string; username?: string | null; phone?: string | null }): string {
+export function issueToken(user: {
+  id: number;
+  role: Role;
+  name: string;
+  username?: string | null;
+  phone?: string | null;
+}): string {
   return encode({
     sub: user.id,
     role: user.role,
@@ -103,7 +109,6 @@ export function verifyOtpHash(phone: string, code: string, storedHash: string): 
   const want = Buffer.from(storedHash);
   return given.length === want.length && timingSafeEqual(given, want);
 }
-
 
 const authAttempts = new Map<string, number[]>();
 

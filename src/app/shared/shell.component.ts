@@ -1,11 +1,5 @@
 import { CommonModule } from '@angular/common';
-import {
-  Component,
-  EventEmitter,
-  Input,
-  Output,
-  inject,
-} from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { ROLE_LABELS } from '../core/models';
@@ -63,12 +57,12 @@ export interface ShellSection {
           <div class="brand">
             <div class="brand-text">
               <strong>سامانه مدیریت مدرسه</strong>
-              <span *ngIf="user">{{ user.name }}{{ user.name !== roleLabel ? '، ' + roleLabel : '' }}</span>
+              <span *ngIf="user"
+                >{{ user.name }}{{ user.name !== roleLabel ? '، ' + roleLabel : '' }}</span
+              >
             </div>
           </div>
-          <button type="button" class="btn btn-ghost btn-small" (click)="logout()">
-            خروج
-          </button>
+          <button type="button" class="btn btn-ghost btn-small" (click)="logout()">خروج</button>
         </header>
 
         <main class="page">

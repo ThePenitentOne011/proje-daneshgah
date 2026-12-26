@@ -8,6 +8,7 @@ import {
   requireAuth,
   send,
   todayIso,
+  isPositiveId,
 } from './_lib/http';
 import { defaultRange, getStore } from './_lib/store';
 import type { AttendanceStatus } from './_lib/types';
@@ -34,7 +35,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let studentIds: number[] = [];
     if (rawStudentId) {
       const studentId = Number(rawStudentId);
-      if (!Number.isInteger(studentId) || studentId <= 0) {
+      if (!isPositiveId(studentId)) {
         fail(res, 400, 'دانش‌آموز انتخاب‌شده معتبر نیست.');
         return;
       }
@@ -45,7 +46,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       studentIds = [studentId];
     } else if (rawClassId) {
       const classId = Number(rawClassId);
-      if (!Number.isInteger(classId) || classId <= 0) {
+      if (!isPositiveId(classId)) {
         fail(res, 400, 'کلاس انتخاب‌شده معتبر نیست.');
         return;
       }
@@ -63,9 +64,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     } else if (auth.role === 'student') {
       studentIds = [auth.sub];
     } else if (auth.role === 'parent') {
-      studentIds = (await store.parentChildren(auth.sub)).map(
-        (child) => child.userId,
-      );
+      studentIds = (await store.parentChildren(auth.sub)).map((child) => child.userId);
     } else {
       fail(res, 400, 'دانش‌آموز یا کلاس را انتخاب کنید.');
       return;
@@ -85,9 +84,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     fail(res, 400, 'تاریخ معتبر نیست.');
     return;
   }
-  if (date > todayIso()) { fail(res, 400, 'برای تاریخ آینده نمی‌شود حضور ثبت کرد.'); return; }
+  if (date > todayIso()) {
+    fail(res, 400, 'برای تاریخ آینده نمی‌شود حضور ثبت کرد.');
+    return;
+  }
   if (new Date(`${date}T00:00:00Z`).getUTCDay() === 5) {
-    fail(res, 400, 'جمعه‌ها مدرسه تعطیل است و حضور ثبت نمی‌شود.'); return;
+    fail(res, 400, 'جمعه‌ها مدرسه تعطیل است و حضور ثبت نمی‌شود.');
+    return;
   }
   const records = Array.isArray(body.records) ? body.records : [];
   if (records.length === 0) {

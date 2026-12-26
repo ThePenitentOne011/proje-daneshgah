@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { bodyOf, fail, methodGuard, requireAuth, send } from './_lib/http';
+import { bodyOf, fail, methodGuard, requireAuth, send, isPositiveId } from './_lib/http';
 import { getStore } from './_lib/store';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -12,7 +12,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.query.schedule !== undefined) {
     if (req.method === 'GET') {
       const [lessons, classes, subjects] = await Promise.all([
-        store.schedule(), store.classes(), store.subjects(),
+        store.schedule(),
+        store.classes(),
+        store.subjects(),
       ]);
       send(res, 200, { lessons, classes, subjects });
       return;
@@ -29,9 +31,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const lessons: { id: number; day: number; period: number }[] = [];
     for (const item of raw as Record<string, unknown>[]) {
-      const id = Number(item?.id), day = Number(item?.day), period = Number(item?.period);
-      if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(day) || day < 0 || day > 5
-        || !Number.isInteger(period) || period < 1 || period > 6) {
+      const id = Number(item?.id),
+        day = Number(item?.day),
+        period = Number(item?.period);
+      if (
+        !isPositiveId(id) ||
+        !Number.isInteger(day) ||
+        day < 0 ||
+        day > 5 ||
+        !Number.isInteger(period) ||
+        period < 1 ||
+        period > 6
+      ) {
         fail(res, 400, 'روز یا زنگ یکی از درس‌ها معتبر نیست.');
         return;
       }
@@ -50,7 +61,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  if (req.method !== 'GET') { fail(res, 405, 'روش مجاز نیست.'); return; }
+  if (req.method !== 'GET') {
+    fail(res, 405, 'روش مجاز نیست.');
+    return;
+  }
   const all = await store.classes();
   if (auth.role === 'teacher') {
     const ids = await store.teacherClassIds(auth.sub);
