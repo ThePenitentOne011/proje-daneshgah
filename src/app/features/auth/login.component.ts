@@ -58,7 +58,6 @@ declare global {
           <nav class="role-list" aria-label="انتخاب نقش">
             <button *ngFor="let role of roles" type="button" [class.active]="selectedRole === role.id"
               [attr.aria-pressed]="selectedRole === role.id" (click)="selectRole(role.id)">
-              <small>{{ role.bell }}</small>
               <strong>{{ role.label }}</strong>
               <span>{{ role.hint }}</span>
             </button>
@@ -166,11 +165,11 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   private router = inject(Router);
   private toast = inject(ToastService);
 
-  readonly roles: { id: RoleId; label: string; bell: string; hint: string }[] = [
-    { id: 'principal', label: 'مدیر مدرسه', bell: 'زنگ اول', hint: 'نمای کلی و پیگیری مدرسه' },
-    { id: 'teacher', label: 'معلم', bell: 'زنگ دوم', hint: 'کلاس‌های من، حضور و نمره' },
-    { id: 'student', label: 'دانش‌آموز', bell: 'زنگ سوم', hint: 'برنامه، نمره و تکلیف' },
-    { id: 'parent', label: 'والدین', bell: 'زنگ چهارم', hint: 'وضعیت فرزندتان با کد پیامکی' },
+  readonly roles: { id: RoleId; label: string; hint: string }[] = [
+    { id: 'principal', label: 'مدیر مدرسه', hint: 'نمای کلی و پیگیری مدرسه' },
+    { id: 'teacher', label: 'معلم', hint: 'کلاس‌های من، حضور و نمره' },
+    { id: 'student', label: 'دانش‌آموز', hint: 'برنامه، نمره و تکلیف' },
+    { id: 'parent', label: 'والدین', hint: 'وضعیت فرزندتان با کد پیامکی' },
   ];
 
   get todayLabel(): string {
