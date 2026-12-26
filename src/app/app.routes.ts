@@ -2,7 +2,17 @@ import { Routes } from '@angular/router';
 import { guestGuard, roleGuard } from './core/guards';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'login' },
+  {
+    // Public landing page: visitors see what the system is; logged-in
+    // users are sent straight to their panel by guestGuard.
+    path: '',
+    pathMatch: 'full',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/landing/landing.component').then(
+        (m) => m.LandingComponent,
+      ),
+  },
   {
     path: 'login',
     canActivate: [guestGuard],
@@ -39,5 +49,5 @@ export const routes: Routes = [
         (m) => m.PrincipalComponent,
       ),
   },
-  { path: '**', redirectTo: 'login' },
+  { path: '**', redirectTo: '' },
 ];
