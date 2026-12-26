@@ -43,6 +43,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   eventId:number|null=null; eventTitle=''; eventDescription=''; eventType:CalendarEventType='exam'; eventDate=todayIso(); eventClass:number|null=null; eventSearch=''; eventTypeFilter='all';
   auditSearch=''; auditAction='all';
   reportKind='report-card'; reportStudentId:number|null=null; reportClassId:number|null=null; reportMonth=''; printTitle='';
+  parentPhoneEditId:number|null=null; parentPhoneDraft=''; parentPhoneSaving=false;
   backupBusy=false; restoreFileName=''; restorePreview:BackupData|null=null; restoreSummary='';
 
   get todayLabel(){return jalaliDate()}
@@ -162,7 +163,7 @@ return rows;
     .sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)}
   get auditActionOptions():FancyOption[]{const actions=[...new Set((this.data?.auditLog??[]).map(a=>a.action))];
     return [{value:'all',label:'همه تغییرات'},...actions.map(a=>({value:a,label:this.auditActionLabel(a)}))]}
-  auditActionLabel(action:string){return {'grade.create':'ثبت نمره','grade.update':'ویرایش نمره','attendance.save':'حضور و غیاب','announcement.create':'ساخت اطلاعیه','announcement.delete':'حذف اطلاعیه','calendar.create':'ساخت رویداد','calendar.update':'ویرایش رویداد','calendar.delete':'حذف رویداد','backup.restore':'بازیابی پشتیبان'}[action]??action}
+  auditActionLabel(action:string){return {'grade.create':'ثبت نمره','grade.update':'ویرایش نمره','attendance.save':'حضور و غیاب','announcement.create':'ساخت اطلاعیه','announcement.delete':'حذف اطلاعیه','calendar.create':'ساخت رویداد','calendar.update':'ویرایش رویداد','calendar.delete':'حذف رویداد','backup.restore':'بازیابی پشتیبان','parent.phone.update':'ویرایش شماره والدین'}[action]??action}
   get filteredAudit(){const term=this.norm(this.auditSearch);return (this.data?.auditLog??[])
     .filter(a=>(this.auditAction==='all'||a.action===this.auditAction)&&(!term||this.norm(`${a.actorName} ${a.details} ${this.auditActionLabel(a.action)}`).includes(term)))}
   get reportKindOptions():FancyOption[]{return [{value:'report-card',label:'کارنامه دانش‌آموز'},{value:'attendance-month',label:'حضور ماهانه'},{value:'class-performance',label:'عملکرد کلاس'}]}
@@ -449,6 +450,20 @@ return rows;
   studentName(id:number){return this.data?.students.find(s=>s.userId===id)?.name??'—'}
   studentClass(id:number){return this.data?.students.find(s=>s.userId===id)?.className??'—'}
   studentGrades(id:number){return (this.data?.grades??[]).filter(g=>g.studentId===id)}
+  startParentPhoneEdit(parent:{id:number;phone?:string|null}){this.parentPhoneEditId=parent.id;this.parentPhoneDraft=parent.phone??''}
+  cancelParentPhoneEdit(){this.parentPhoneEditId=null;this.parentPhoneDraft=''}
+  saveParentPhone(parent:{id:number;phone?:string|null}){
+    const raw=normalizeDigits(this.parentPhoneDraft).replace(/[\s()-]/g,'');
+    let phone=raw;
+    if(phone.startsWith('+98'))phone='0'+phone.slice(3);
+    else if(phone.startsWith('0098'))phone='0'+phone.slice(4);
+    else if(/^9\d{9}$/.test(phone))phone='0'+phone;
+    if(!/^09\d{9}$/.test(phone)){this.toast.error('شماره موبایل معتبر نیست؛ باید ۱۱ رقم و با ۰۹ شروع شود.');return}
+    this.parentPhoneSaving=true;
+    this.api.updateParentPhone(parent.id,phone).subscribe({
+      next:res=>{this.parentPhoneSaving=false;const row=this.data?.directory.find(u=>u.id===parent.id);if(row)row.phone=res.phone;this.cancelParentPhoneEdit();this.toast.success('شماره تماس والدین ذخیره شد. کد ورود پیامکی به همین شماره می‌رود.');},
+      error:e=>{this.parentPhoneSaving=false;this.toast.error(errorMessage(e,'ذخیره شماره انجام نشد.'))}});
+  }
   studentParents(id:number){return (this.data?.directory??[]).filter(u=>u.role==='parent'&&u.childIds.includes(id))}
   studentAttendance(id:number){return (this.data?.attendance??[]).filter(a=>a.studentId===id).sort((a,b)=>b.date.localeCompare(a.date))}
   attendanceLabel(status:AttendanceStatus){return STATUS_LABEL[status]}

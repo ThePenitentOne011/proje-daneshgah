@@ -26,6 +26,7 @@ import { displayLabel, sanitizePersonNames } from './types';
 export interface Store {
   userByUsername(username: string): Promise<User | null>;
   userByPhone(phone: string): Promise<User | null>;
+  updateParentPhone(parentId: number, phone: string, actorId: number): Promise<'ok' | 'not-found' | 'duplicate'>;
   getParentOtp(phone: string): Promise<ParentOtpRecord | null>;
   saveParentOtp(record: ParentOtpRecord): Promise<void>;
   deleteParentOtp(phone: string): Promise<void>;
@@ -132,6 +133,15 @@ class MemoryStore implements Store {
 
   async userByPhone(phone: string): Promise<User | null> {
     return this.db.users.find((user) => user.phone === phone) ?? null;
+  }
+
+  async updateParentPhone(parentId: number, phone: string, actorId: number): Promise<'ok' | 'not-found' | 'duplicate'> {
+    const parent = this.db.users.find((user) => user.id === parentId && user.role === 'parent');
+    if (!parent) return 'not-found';
+    if (this.db.users.some((user) => user.id !== parentId && user.phone === phone)) return 'duplicate';
+    parent.phone = phone;
+    await this.recordAudit(actorId, 'parent.phone.update', 'user', parentId, 'شماره تماس والدین به‌روزرسانی شد');
+    return 'ok';
   }
 
   async getParentOtp(phone: string): Promise<ParentOtpRecord | null> {
@@ -499,6 +509,16 @@ class NeonStore implements Store {
   async userByPhone(phone: string): Promise<User | null> {
     const rows = await this.sql`SELECT * FROM users WHERE phone = ${phone}`;
     return rows[0] ? this.mapUser(rows[0]) : null;
+  }
+
+  async updateParentPhone(parentId: number, phone: string, actorId: number): Promise<'ok' | 'not-found' | 'duplicate'> {
+    const parent = await this.sql`SELECT id FROM users WHERE id = ${parentId} AND role = 'parent'`;
+    if (!parent[0]) return 'not-found';
+    const dup = await this.sql`SELECT id FROM users WHERE phone = ${phone} AND id <> ${parentId}`;
+    if (dup[0]) return 'duplicate';
+    await this.sql`UPDATE users SET phone = ${phone} WHERE id = ${parentId} AND role = 'parent'`;
+    await this.recordAudit(actorId, 'parent.phone.update', 'user', parentId, 'شماره تماس والدین به‌روزرسانی شد');
+    return 'ok';
   }
 
   async getParentOtp(phone: string): Promise<ParentOtpRecord | null> {

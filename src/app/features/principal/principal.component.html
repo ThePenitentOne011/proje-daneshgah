@@ -299,7 +299,16 @@
             <article class="panel"><div class="panel-head"><div><h2>والدین و تماس</h2><p>اطلاعات تماس فقط داخل پرونده دانش‌آموز</p></div></div>
               <div *ngFor="let parent of studentParents(selectedStudent.userId)" class="parent-row">
 <span><strong>{{parent.name}}</strong><small>{{parent.phone ? fa(parent.phone) : 'شماره تماس ثبت‌نشده'}}</small></span>
-                <a *ngIf="parent.phone" class="btn btn-primary btn-small" [href]="'tel:'+parent.phone">تماس</a>
+                <a *ngIf="parent.phone && parentPhoneEditId!==parent.id" class="btn btn-primary btn-small" [href]="'tel:'+parent.phone">تماس</a>
+                <button *ngIf="parentPhoneEditId!==parent.id" type="button" class="btn btn-small" (click)="startParentPhoneEdit(parent)">ویرایش شماره</button>
+                <div *ngIf="parentPhoneEditId===parent.id" style="grid-column:1/-1;display:grid;gap:.5rem">
+                  <label>شماره موبایل والدین (کد ورود پیامکی به همین شماره می‌رود)</label>
+                  <input type="tel" inputmode="tel" dir="ltr" style="padding:.6rem;border:1px solid var(--line);border-radius:.6rem;font:inherit" [(ngModel)]="parentPhoneDraft" placeholder="09xxxxxxxxx" (keyup.enter)="saveParentPhone(parent)">
+                  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+                    <button type="button" class="btn btn-primary btn-small" [disabled]="parentPhoneSaving" (click)="saveParentPhone(parent)">{{parentPhoneSaving ? 'در حال ذخیره…' : 'ذخیره شماره'}}</button>
+                    <button type="button" class="btn btn-small" [disabled]="parentPhoneSaving" (click)="cancelParentPhoneEdit()">انصراف</button>
+                  </div>
+                </div>
               </div>
               <div *ngIf="!studentParents(selectedStudent.userId).length" class="empty">والدی برای این دانش‌آموز ثبت‌نشده است.</div>
             </article>

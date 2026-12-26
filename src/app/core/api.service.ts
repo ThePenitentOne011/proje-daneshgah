@@ -92,6 +92,10 @@ export class ApiService {
     return this.http.get<{ students: StudentRow[] }>('/api/students', { params });
   }
 
+  updateParentPhone(parentId: number, phone: string): Observable<{ ok: boolean; parentId: number; phone: string }> {
+    return this.http.post<{ ok: boolean; parentId: number; phone: string }>('/api/students?parentPhone=1', { parentId, phone });
+  }
+
   children(): Observable<{ children: StudentRow[] }> {
     return this.http.get<{ children: StudentRow[] }>('/api/parent/children');
   }
