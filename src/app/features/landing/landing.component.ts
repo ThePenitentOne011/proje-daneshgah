@@ -9,14 +9,6 @@ import { RouterLink } from '@angular/router';
     <main class="landing">
       <header class="topbar">
         <div class="brand">
-          <svg class="brand-mark" viewBox="0 0 120 120" aria-hidden="true">
-            <rect x="12" y="16" width="96" height="92" rx="26" fill="#ddd3f7" />
-            <circle cx="42" cy="58" r="15" fill="white" />
-            <circle cx="78" cy="58" r="15" fill="white" />
-            <circle cx="42" cy="58" r="6.5" fill="#3a3560" />
-            <circle cx="78" cy="58" r="6.5" fill="#3a3560" />
-            <path d="M52 72 L68 72 L60 84 Z" fill="#f4a261" />
-          </svg>
           <span>سامانه مدیریت مدرسه</span>
         </div>
         <a class="login-link" routerLink="/login">ورود به سامانه</a>
@@ -91,11 +83,6 @@ import { RouterLink } from '@angular/router';
         gap: 0.55rem;
         font-weight: 900;
         font-size: 1.05rem;
-      }
-      .brand-mark {
-        width: 2.4rem;
-        height: 2.4rem;
-        flex: none;
       }
       .login-link {
         color: var(--violet-dark);
