@@ -93,7 +93,7 @@ declare global {
           <p class="hint login-help">رمزتان را فراموش کرده‌اید؟ برای بازنشانی رمز به دفتر مدرسه مراجعه کنید.</p>
         </form>
 
-        <form *ngIf="selectedRole === 'parent' && !otpToken" (ngSubmit)="requestOtp()" novalidate>
+        <form *ngIf="selectedRole === 'parent' && !otpSent" (ngSubmit)="requestOtp()" novalidate>
           <div class="field">
             <label for="phone">شماره موبایل</label>
             <input id="phone" name="phone" class="ltr" inputmode="tel" autocomplete="tel"
@@ -107,10 +107,10 @@ declare global {
           </button>
         </form>
 
-        <form *ngIf="selectedRole === 'parent' && otpToken" (ngSubmit)="verifyOtp()" novalidate>
-          <div class="success-box" *ngIf="demoCode">کد تایید: <strong>{{ demoCode }}</strong></div>
+        <form *ngIf="selectedRole === 'parent' && otpSent" (ngSubmit)="verifyOtp()" novalidate>
+          <div class="success-box" *ngIf="otpMessage">{{ otpMessage }}<ng-container *ngIf="demoCode"> کد تایید: <strong>{{ demoCode }}</strong></ng-container></div>
           <div class="field">
-            <label id="otp-label">کد چهار رقمی</label>
+            <label id="otp-label">کد شش رقمی پیامک‌شده</label>
             <div class="otp-row" role="group" aria-labelledby="otp-label">
               <input *ngFor="let digit of otpDigits; let i = index; trackBy: trackIndex" #otpInput
                 inputmode="numeric" autocomplete="one-time-code" maxlength="1"
@@ -191,9 +191,10 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   capsOn = false;
   busy = false;
   error = '';
-  otpToken = '';
+  otpSent = false;
+  otpMessage = '';
   demoCode = '';
-  otpDigits = ['', '', '', ''];
+  otpDigits = ['', '', '', '', '', ''];
   resendIn = 0;
   turnstileToken = '';
   turnstileStatus = 'در حال بارگذاری بررسی امنیتی…';
@@ -264,7 +265,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
         this.turnstileToken = token;
         this.turnstileLoadFailed = false;
         this.turnstileStatus = 'بررسی امنیتی انجام شد.';
-        if (this.selectedRole === 'parent' && this.otpToken && this.otpDigits.every((digit) => digit)) {
+        if (this.selectedRole === 'parent' && this.otpSent && this.otpDigits.every((digit) => digit)) {
           this.verifyOtp();
         }
       },
@@ -320,8 +321,9 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     this.phone = phone; this.busy = true; this.error = '';
     this.api.requestOtp(phone, this.turnstileToken).subscribe({
       next: (response) => {
-        this.busy = false; this.otpToken = response.otpToken; this.demoCode = response.demoCode;
-        this.otpDigits = ['', '', '', '']; this.startResendTimer(); this.resetTurnstile();
+        this.busy = false; this.otpSent = true; this.demoCode = response.demoCode ?? '';
+        this.otpMessage = response.message;
+        this.otpDigits = ['', '', '', '', '', '']; this.startResendTimer(response.resendAfterSeconds); this.resetTurnstile();
         window.setTimeout(() => this.focusOtp(0), 60);
       },
       error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'ارسال کد انجام نشد. دوباره تلاش کنید.'); this.resetTurnstile(); },
@@ -330,10 +332,10 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
 
   verifyOtp(): void {
     const code = this.otpDigits.join('');
-    if (code.length !== 4) { this.error = 'کد چهار رقمی را کامل وارد کنید.'; return; }
+    if (code.length !== 6) { this.error = 'کد شش رقمی را کامل وارد کنید.'; return; }
     if (!this.turnstileReady()) return;
     this.busy = true; this.error = '';
-    this.api.verifyOtp(this.phone, code, this.otpToken, this.turnstileToken).subscribe({
+    this.api.verifyOtp(this.phone, code, this.turnstileToken).subscribe({
       next: (response) => this.finishLogin(response.token, response.user),
       error: (error: unknown) => { this.busy = false; this.error = errorMessage(error, 'کد تایید درست نیست.'); this.resetTurnstile(); },
     });
@@ -343,24 +345,24 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     const digit = input.value.replace(/\D/g, '').slice(-1);
     this.otpDigits[index] = digit; input.value = digit;
-    if (digit && index < 3) this.focusOtp(index + 1);
+    if (digit && index < 5) this.focusOtp(index + 1);
     if (digit && this.turnstileToken && this.otpDigits.every((value) => value)) this.verifyOtp();
   }
   onOtpKey(index: number, event: KeyboardEvent): void {
     if (event.key === 'Backspace' && !this.otpDigits[index] && index > 0) this.focusOtp(index - 1);
-    if (event.key === 'ArrowLeft' && index < 3) this.focusOtp(index + 1);
+    if (event.key === 'ArrowLeft' && index < 5) this.focusOtp(index + 1);
     if (event.key === 'ArrowRight' && index > 0) this.focusOtp(index - 1);
   }
   onOtpPaste(event: ClipboardEvent): void {
     event.preventDefault();
-    const digits = (event.clipboardData?.getData('text') ?? '').replace(/\D/g, '').slice(0, 4).split('');
-    this.otpDigits = ['', '', '', ''].map((_, index) => digits[index] ?? '');
-    if (digits.length === 4 && this.turnstileToken) window.setTimeout(() => this.verifyOtp(), 40);
-    else this.focusOtp(Math.min(digits.length, 3));
+    const digits = (event.clipboardData?.getData('text') ?? '').replace(/\D/g, '').slice(0, 6).split('');
+    this.otpDigits = ['', '', '', '', '', ''].map((_, index) => digits[index] ?? '');
+    if (digits.length === 6 && this.turnstileToken) window.setTimeout(() => this.verifyOtp(), 40);
+    else this.focusOtp(Math.min(digits.length, 5));
   }
   private focusOtp(index: number): void { this.otpInputs?.get(index)?.nativeElement.focus(); }
-  private startResendTimer(): void {
-    this.resendIn = 60;
+  private startResendTimer(seconds = 60): void {
+    this.resendIn = seconds;
     if (this.resendTimer) window.clearInterval(this.resendTimer);
     this.resendTimer = window.setInterval(() => {
       this.resendIn -= 1;

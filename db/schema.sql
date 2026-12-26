@@ -129,3 +129,14 @@ CREATE TABLE IF NOT EXISTS schedule_lessons (
   day        INT NOT NULL CHECK (day BETWEEN 0 AND 5),   -- 0=شنبه .. 5=پنجشنبه
   period     INT NOT NULL CHECK (period BETWEEN 1 AND 6) -- زنگ
 );
+
+-- Parent SMS OTP codes (hashed, 5-minute expiry). Auto-created by the API too.
+CREATE TABLE IF NOT EXISTS parent_otps (
+  phone             TEXT PRIMARY KEY,
+  code_hash         TEXT NOT NULL,
+  expires_at        TIMESTAMPTZ NOT NULL,
+  attempts          INT NOT NULL DEFAULT 0,
+  last_sent_at      TIMESTAMPTZ NOT NULL,
+  send_count        INT NOT NULL DEFAULT 0,
+  window_started_at TIMESTAMPTZ NOT NULL
+);

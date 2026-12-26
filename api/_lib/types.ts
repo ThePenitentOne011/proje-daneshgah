@@ -18,6 +18,17 @@ export interface PublicUser {
   phone: string | null;
 }
 
+export interface ParentOtpRecord {
+  phone: string;
+  /** HMAC hash of the code; empty string means invalidated. */
+  codeHash: string;
+  expiresAt: number; // epoch ms
+  attempts: number;
+  lastSentAt: number; // epoch ms
+  sendCount: number;
+  windowStartedAt: number; // epoch ms, hourly send-limit window
+}
+
 export interface SchoolClass {
   id: number;
   name: string;

@@ -1,9 +1,12 @@
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'crypto';
+import { createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'crypto';
 import { displayLabel, type Role } from './types';
 
 const SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-in-production';
 const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7;
-const OTP_TTL_SECONDS = 60 * 5;
+export const OTP_TTL_SECONDS = 60 * 5;
+export const OTP_MAX_ATTEMPTS = 5;
+export const OTP_RESEND_COOLDOWN_SECONDS = 60;
+export const OTP_MAX_SENDS_PER_HOUR = 5;
 const AUTH_RATE_WINDOW_MS = 10 * 60 * 1000;
 const AUTH_RATE_LIMIT = 20;
 
@@ -11,12 +14,6 @@ export interface TokenPayload {
   sub: number;
   role: Role;
   name: string;
-  exp: number;
-}
-
-interface OtpPayload {
-  phone: string;
-  codeHash: string;
   exp: number;
 }
 
@@ -90,25 +87,20 @@ export function readToken(authorization: string | undefined): TokenPayload | nul
   return decode<TokenPayload>(authorization.slice('Bearer '.length).trim());
 }
 
-function hashCode(phone: string, code: string): string {
-  return createHmac('sha256', SECRET).update(`${phone}:${code}`).digest('hex');
+/** Six-digit parent OTP code from a CSPRNG. */
+export function generateOtpCode(): string {
+  return String(randomInt(0, 1_000_000)).padStart(6, '0');
 }
 
-export function issueOtp(phone: string): { code: string; token: string } {
-  const code = String(Math.floor(1000 + Math.random() * 9000));
-  const token = encode({
-    phone,
-    codeHash: hashCode(phone, code),
-    exp: Math.floor(Date.now() / 1000) + OTP_TTL_SECONDS,
-  } satisfies OtpPayload);
-  return { code, token };
+/** Codes are stored only as an HMAC hash, never in plain text. */
+export function hashOtpCode(phone: string, code: string): string {
+  return createHmac('sha256', SECRET).update(`otp:${phone}:${code}`).digest('hex');
 }
 
-export function verifyOtp(token: string, phone: string, code: string): boolean {
-  const payload = decode<OtpPayload>(token);
-  if (!payload || payload.phone !== phone) return false;
-  const given = Buffer.from(hashCode(phone, code));
-  const want = Buffer.from(payload.codeHash);
+export function verifyOtpHash(phone: string, code: string, storedHash: string): boolean {
+  if (!storedHash) return false;
+  const given = Buffer.from(hashOtpCode(phone, code));
+  const want = Buffer.from(storedHash);
   return given.length === want.length && timingSafeEqual(given, want);
 }
 

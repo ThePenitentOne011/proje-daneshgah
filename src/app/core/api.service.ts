@@ -48,8 +48,8 @@ export class ApiService {
   requestOtp(
     phone: string,
     turnstileToken: string,
-  ): Observable<{ otpToken: string; demoCode: string; message: string }> {
-    return this.http.post<{ otpToken: string; demoCode: string; message: string }>(
+  ): Observable<{ message: string; demoCode?: string; expiresInSeconds: number; resendAfterSeconds: number }> {
+    return this.http.post<{ message: string; demoCode?: string; expiresInSeconds: number; resendAfterSeconds: number }>(
       '/api/auth/otp',
       { phone, turnstileToken },
     );
@@ -58,13 +58,11 @@ export class ApiService {
   verifyOtp(
     phone: string,
     code: string,
-    otpToken: string,
     turnstileToken: string,
   ): Observable<LoginResponse> {
     return this.http.post<LoginResponse>('/api/auth/otp', {
       phone,
       code,
-      otpToken,
       turnstileToken,
     });
   }

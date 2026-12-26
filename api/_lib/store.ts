@@ -12,6 +12,7 @@ import type {
   AttendanceStatus,
   GradeRow,
   HomeworkRow,
+  ParentOtpRecord,
   Role,
   ScheduleLessonRow,
   SchoolClass,
@@ -25,6 +26,9 @@ import { displayLabel, sanitizePersonNames } from './types';
 export interface Store {
   userByUsername(username: string): Promise<User | null>;
   userByPhone(phone: string): Promise<User | null>;
+  getParentOtp(phone: string): Promise<ParentOtpRecord | null>;
+  saveParentOtp(record: ParentOtpRecord): Promise<void>;
+  deleteParentOtp(phone: string): Promise<void>;
   userById(id: number): Promise<User | null>;
   classes(): Promise<SchoolClass[]>;
   subjects(): Promise<SubjectRow[]>;
@@ -120,6 +124,7 @@ export function scheduleConflicts(lessons: ScheduleLessonRow[]): string[] {
 
 class MemoryStore implements Store {
   private db = getDemoDb();
+  private parentOtps = new Map<string, ParentOtpRecord>();
 
   async userByUsername(username: string): Promise<User | null> {
     return this.db.users.find((user) => user.username === username) ?? null;
@@ -127,6 +132,19 @@ class MemoryStore implements Store {
 
   async userByPhone(phone: string): Promise<User | null> {
     return this.db.users.find((user) => user.phone === phone) ?? null;
+  }
+
+  async getParentOtp(phone: string): Promise<ParentOtpRecord | null> {
+    const record = this.parentOtps.get(phone);
+    return record ? { ...record } : null;
+  }
+
+  async saveParentOtp(record: ParentOtpRecord): Promise<void> {
+    this.parentOtps.set(record.phone, { ...record });
+  }
+
+  async deleteParentOtp(phone: string): Promise<void> {
+    this.parentOtps.delete(phone);
   }
 
   async userById(id: number): Promise<User | null> {
@@ -481,6 +499,43 @@ class NeonStore implements Store {
   async userByPhone(phone: string): Promise<User | null> {
     const rows = await this.sql`SELECT * FROM users WHERE phone = ${phone}`;
     return rows[0] ? this.mapUser(rows[0]) : null;
+  }
+
+  async getParentOtp(phone: string): Promise<ParentOtpRecord | null> {
+    await this.ensureSchema();
+    const rows = await this.sql`SELECT * FROM parent_otps WHERE phone = ${phone}`;
+    if (!rows[0]) return null;
+    const row = rows[0];
+    return {
+      phone: String(row.phone),
+      codeHash: String(row.code_hash ?? ''),
+      expiresAt: new Date(row.expires_at as string).getTime(),
+      attempts: Number(row.attempts),
+      lastSentAt: new Date(row.last_sent_at as string).getTime(),
+      sendCount: Number(row.send_count),
+      windowStartedAt: new Date(row.window_started_at as string).getTime(),
+    };
+  }
+
+  async saveParentOtp(record: ParentOtpRecord): Promise<void> {
+    await this.ensureSchema();
+    await this.sql`
+      INSERT INTO parent_otps (phone, code_hash, expires_at, attempts, last_sent_at, send_count, window_started_at)
+      VALUES (${record.phone}, ${record.codeHash}, ${new Date(record.expiresAt).toISOString()},
+              ${record.attempts}, ${new Date(record.lastSentAt).toISOString()},
+              ${record.sendCount}, ${new Date(record.windowStartedAt).toISOString()})
+      ON CONFLICT (phone) DO UPDATE SET
+        code_hash = EXCLUDED.code_hash,
+        expires_at = EXCLUDED.expires_at,
+        attempts = EXCLUDED.attempts,
+        last_sent_at = EXCLUDED.last_sent_at,
+        send_count = EXCLUDED.send_count,
+        window_started_at = EXCLUDED.window_started_at`;
+  }
+
+  async deleteParentOtp(phone: string): Promise<void> {
+    await this.ensureSchema();
+    await this.sql`DELETE FROM parent_otps WHERE phone = ${phone}`;
   }
 
   async userById(id: number): Promise<User | null> {
@@ -863,6 +918,14 @@ private schemaReady: Promise<void> | null = null;
           subject_id INT NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
           day INT NOT NULL CHECK (day BETWEEN 0 AND 5),
           period INT NOT NULL CHECK (period BETWEEN 1 AND 6))`;
+        await this.sql`CREATE TABLE IF NOT EXISTS parent_otps (
+          phone TEXT PRIMARY KEY,
+          code_hash TEXT NOT NULL,
+          expires_at TIMESTAMPTZ NOT NULL,
+          attempts INT NOT NULL DEFAULT 0,
+          last_sent_at TIMESTAMPTZ NOT NULL,
+          send_count INT NOT NULL DEFAULT 0,
+          window_started_at TIMESTAMPTZ NOT NULL)`;
         await this.sql`CREATE TABLE IF NOT EXISTS audit_log (
           id SERIAL PRIMARY KEY, actor_id INT REFERENCES users(id) ON DELETE SET NULL,
           action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, details TEXT NOT NULL,
