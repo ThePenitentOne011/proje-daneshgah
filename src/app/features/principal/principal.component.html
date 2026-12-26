@@ -68,6 +68,8 @@
       </section>
 
       <!-- ATTENDANCE -->
+      <section *ngIf="section==='schedule'" class="stack"><app-schedule></app-schedule></section>
+
       <div *ngIf="section==='attendance'" class="segmented" role="tablist" aria-label="حضور و نمره">
         <button type="button" [class.active]="classTab==='attendance'" (click)="setClassTab('attendance')">حضور و غیاب</button>
         <button type="button" [class.active]="classTab==='grades'" (click)="setClassTab('grades')">نمره‌ها</button>

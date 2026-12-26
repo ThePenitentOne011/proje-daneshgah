@@ -86,3 +86,11 @@ INSERT INTO announcements (title, body, audience, created_at) VALUES
 SELECT setval('users_id_seq', (SELECT MAX(id) FROM users));
 SELECT setval('classes_id_seq', (SELECT MAX(id) FROM classes));
 SELECT setval('subjects_id_seq', (SELECT MAX(id) FROM subjects));
+
+-- Weekly schedule demo: rotation offset per class, so no teacher is double-booked.
+INSERT INTO schedule_lessons (class_id, subject_id, day, period)
+SELECT c.id, ((d.day + p.period + (c.id - 1) * 2) % 5) + 1, d.day, p.period
+FROM classes c
+CROSS JOIN generate_series(0, 5) AS d(day)
+CROSS JOIN generate_series(1, 5) AS p(period)
+WHERE NOT (d.day = 5 AND p.period = 5);

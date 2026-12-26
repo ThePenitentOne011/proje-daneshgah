@@ -133,6 +133,12 @@ export interface TicketRecipient {
   role: Role;
 }
 
+export interface ScheduleLessonRow {
+  id: number; classId: number; className: string;
+  subjectId: number; subjectName: string;
+  teacherId: number | null; teacherName: string | null;
+  day: number; period: number;
+}
 export type CalendarEventType = 'exam' | 'meeting' | 'holiday' | 'occasion';
 export interface CalendarEventRow {
   id:number; title:string; description:string; type:CalendarEventType; date:string;

@@ -137,6 +137,13 @@ export interface TicketRow {
   messages: TicketMessageRow[];
 }
 
+export interface ScheduleLessonRow {
+  id: number; classId: number; className: string;
+  subjectId: number; subjectName: string;
+  teacherId: number | null; teacherName: string | null;
+  day: number; // 0=شنبه .. 5=پنجشنبه
+  period: number; // 1..6 زنگ
+}
 export type CalendarEventType = 'exam' | 'meeting' | 'holiday' | 'occasion';
 export interface CalendarEventRow {
   id: number; title: string; description: string; type: CalendarEventType;

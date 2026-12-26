@@ -121,3 +121,11 @@ CREATE TABLE IF NOT EXISTS teacher_subjects (
   subject_id INT NOT NULL UNIQUE REFERENCES subjects (id) ON DELETE CASCADE,
   PRIMARY KEY (teacher_id, subject_id)
 );
+
+CREATE TABLE IF NOT EXISTS schedule_lessons (
+  id         SERIAL PRIMARY KEY,
+  class_id   INT NOT NULL REFERENCES classes (id) ON DELETE CASCADE,
+  subject_id INT NOT NULL REFERENCES subjects (id) ON DELETE CASCADE,
+  day        INT NOT NULL CHECK (day BETWEEN 0 AND 5),   -- 0=شنبه .. 5=پنجشنبه
+  period     INT NOT NULL CHECK (period BETWEEN 1 AND 6) -- زنگ
+);

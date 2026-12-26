@@ -7,6 +7,7 @@ import type {
   CalendarEventRow,
   GradeRow,
   HomeworkRow,
+  ScheduleLessonRow,
   SchoolClass,
   StudentRow,
   SubjectRow,
@@ -28,6 +29,7 @@ export interface DemoDb {
   announcements: AnnouncementRow[];
   tickets: TicketRow[];
   calendarEvents: CalendarEventRow[];
+  schedule: ScheduleLessonRow[];
   auditLog: AuditRow[];
   nextGradeId: number;
   nextAnnouncementId: number;
@@ -246,6 +248,22 @@ function buildDemoDb(): DemoDb {
       {id:1,title:'جلسه اولیا و مربیان',description:'سالن مدرسه، ساعت ۱۶',type:'meeting',date:isoDaysFromToday(3),classId:null,createdBy:1,createdAt:isoDaysFromToday(-1),updatedAt:isoDaysFromToday(-1)},
       {id:2,title:'امتحان ریاضی هفتم الف',description:'فصل‌های اول تا سوم',type:'exam',date:isoDaysFromToday(7),classId:1,createdBy:1,createdAt:isoDaysFromToday(-1),updatedAt:isoDaysFromToday(-1)},
     ],
+    schedule: classes.flatMap((schoolClass, classIndex) =>
+      Array.from({ length: 6 }, (_, day) =>
+        Array.from({ length: 5 }, (_, p) => ({ day, period: p + 1 }))
+          .filter(({ day, period }) => !(day === 5 && period === 5))
+          .map(({ day, period }) => {
+            const subject = subjects[(day + period + classIndex * 2) % subjects.length];
+            return {
+              id: classIndex * 100 + day * 10 + period,
+              classId: schoolClass.id, className: schoolClass.name,
+              subjectId: subject.id, subjectName: subject.name,
+              teacherId: subject.teacherId, teacherName: subject.teacherName,
+              day, period,
+            };
+          }),
+      ).flat(),
+    ),
     auditLog: [],
     nextTicketId: 1,
     nextTicketMessageId: 1,

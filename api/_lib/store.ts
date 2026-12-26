@@ -13,6 +13,7 @@ import type {
   GradeRow,
   HomeworkRow,
   Role,
+  ScheduleLessonRow,
   SchoolClass,
   StudentRow,
   SubjectRow,
@@ -61,6 +62,8 @@ export interface Store {
   addHomework(classId: number, subjectId: number, title: string, dueDate: string): Promise<HomeworkRow>;
   deleteAnnouncement(id: number, actorId?: number): Promise<boolean>;
   calendarEvents(): Promise<CalendarEventRow[]>;
+  schedule(): Promise<ScheduleLessonRow[]>;
+  saveSchedule(lessons: {id:number;day:number;period:number}[], actorId:number): Promise<ScheduleLessonRow[]>;
   saveCalendarEvent(input: {id?:number;title:string;description:string;type:CalendarEventType;date:string;classId:number|null}, actorId:number): Promise<CalendarEventRow>;
   deleteCalendarEvent(id:number, actorId:number): Promise<boolean>;
   auditLog(limit?:number): Promise<AuditRow[]>;
@@ -100,6 +103,19 @@ function sanitizeBackup(data: BackupData): BackupData {
       return { ...row, actorName: actor ? displayLabel(actor) : row.actorRole ? displayLabel({ role: row.actorRole, name: row.actorName }) : 'سامانه', details: sanitizePersonNames(row.details, data.users) };
     }),
   };
+}
+
+
+const SCHEDULE_DAYS=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه'];
+export function scheduleConflicts(lessons: ScheduleLessonRow[]): string[] {
+  const out: string[] = [];
+  for (let i=0;i<lessons.length;i++) for (let j=i+1;j<lessons.length;j++) {
+    const a=lessons[i], b=lessons[j];
+    if (a.day!==b.day || a.period!==b.period) continue;
+    if (a.classId===b.classId) out.push(`کلاس ${a.className} ${SCHEDULE_DAYS[a.day]} زنگ ${a.period} دو درس هم‌زمان دارد (${a.subjectName} و ${b.subjectName}).`);
+    else if (a.teacherId!==null && a.teacherId===b.teacherId) out.push(`${a.teacherName??'معلم'} ${SCHEDULE_DAYS[a.day]} زنگ ${a.period} هم‌زمان در ${a.className} (${a.subjectName}) و ${b.className} (${b.subjectName}) است.`);
+  }
+  return out;
 }
 
 class MemoryStore implements Store {
@@ -303,6 +319,17 @@ class MemoryStore implements Store {
     return deleted;
   }
   async calendarEvents(): Promise<CalendarEventRow[]> { return [...this.db.calendarEvents].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id); }
+  async schedule(): Promise<ScheduleLessonRow[]> { return [...this.db.schedule].sort((a,b)=>a.classId-b.classId||a.day-b.day||a.period-b.period); }
+  async saveSchedule(lessons:{id:number;day:number;period:number}[], actorId:number): Promise<ScheduleLessonRow[]> {
+    const byId=new Map(this.db.schedule.map(l=>[l.id,l]));
+    const next=this.db.schedule.map(l=>{const u=lessons.find(x=>x.id===l.id);return u?{...l,day:u.day,period:u.period}:l;});
+    const conflicts=scheduleConflicts(next);
+    if(conflicts.length) throw new Error('schedule-conflict:'+conflicts[0]);
+    if(lessons.some(u=>!byId.has(u.id))) throw new Error('schedule-not-found');
+    this.db.schedule=next;
+    await this.recordAudit(actorId,'schedule.update','schedule',null,'برنامه هفتگی کلاس‌ها به‌روزرسانی شد');
+    return this.schedule();
+  }
   async saveCalendarEvent(input:{id?:number;title:string;description:string;type:CalendarEventType;date:string;classId:number|null}, actorId:number): Promise<CalendarEventRow> {
     const now=new Date().toISOString();
     if(input.id){ const row=this.db.calendarEvents.find(e=>e.id===input.id); if(!row) throw new Error('event-not-found');
@@ -830,6 +857,12 @@ private schemaReady: Promise<void> | null = null;
           date DATE NOT NULL, class_id INT REFERENCES classes(id) ON DELETE SET NULL,
           created_by INT REFERENCES users(id) ON DELETE SET NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+        await this.sql`CREATE TABLE IF NOT EXISTS schedule_lessons (
+          id SERIAL PRIMARY KEY,
+          class_id INT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+          subject_id INT NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+          day INT NOT NULL CHECK (day BETWEEN 0 AND 5),
+          period INT NOT NULL CHECK (period BETWEEN 1 AND 6))`;
         await this.sql`CREATE TABLE IF NOT EXISTS audit_log (
           id SERIAL PRIMARY KEY, actor_id INT REFERENCES users(id) ON DELETE SET NULL,
           action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, details TEXT NOT NULL,
@@ -1086,6 +1119,46 @@ private schemaReady: Promise<void> | null = null;
     await this.ensureSchema();
     const rows=await this.sql`SELECT * FROM calendar_events ORDER BY date,id`;
     return rows.map(r=>this.mapEvent(r as Record<string,unknown>));
+  }
+  private async seedScheduleIfEmpty(): Promise<void> {
+    const existing=await this.sql`SELECT COUNT(*)::int AS n FROM schedule_lessons`;
+    if(Number(existing[0].n)>0) return;
+    const classes=await this.classes(); const subjects=await this.subjects();
+    if(!classes.length||!subjects.length) return;
+    for(const [classIndex,schoolClass] of classes.entries()){
+      for(let day=0;day<6;day++) for(let period=1;period<=5;period++){
+        if(day===5&&period===5) continue;
+        const subject=subjects[(day+period+classIndex*2)%subjects.length];
+        await this.sql`INSERT INTO schedule_lessons(class_id,subject_id,day,period) VALUES(${schoolClass.id},${subject.id},${day},${period})`;
+      }
+    }
+  }
+  async schedule(): Promise<ScheduleLessonRow[]> {
+    await this.ensureSchema(); await this.seedScheduleIfEmpty();
+    const rows=await this.sql`
+      SELECT sl.id,sl.class_id,c.name AS class_name,sl.subject_id,s.name AS subject_name,
+             ts.teacher_id,u.name AS teacher_name,u.username AS teacher_username,sl.day,sl.period
+      FROM schedule_lessons sl
+      JOIN classes c ON c.id=sl.class_id JOIN subjects s ON s.id=sl.subject_id
+      LEFT JOIN teacher_subjects ts ON ts.subject_id=sl.subject_id
+      LEFT JOIN users u ON u.id=ts.teacher_id
+      ORDER BY sl.class_id,sl.day,sl.period`;
+    return rows.map(r=>({id:Number(r.id),classId:Number(r.class_id),className:String(r.class_name),
+      subjectId:Number(r.subject_id),subjectName:String(r.subject_name),
+      teacherId:r.teacher_id===null?null:Number(r.teacher_id),
+      teacherName:r.teacher_username?displayLabel({role:'teacher',name:(r.teacher_name as string|null)??null,username:String(r.teacher_username)}):null,
+      day:Number(r.day),period:Number(r.period)}));
+  }
+  async saveSchedule(lessons:{id:number;day:number;period:number}[],actorId:number): Promise<ScheduleLessonRow[]> {
+    await this.ensureSchema(); await this.seedScheduleIfEmpty();
+    const current=await this.schedule(); const byId=new Map(current.map(l=>[l.id,l]));
+    if(lessons.some(u=>!byId.has(u.id))) throw new Error('schedule-not-found');
+    const next=current.map(l=>{const u=lessons.find(x=>x.id===l.id);return u?{...l,day:u.day,period:u.period}:l;});
+    const conflicts=scheduleConflicts(next);
+    if(conflicts.length) throw new Error('schedule-conflict:'+conflicts[0]);
+    for(const u of lessons) await this.sql`UPDATE schedule_lessons SET day=${u.day},period=${u.period} WHERE id=${u.id}`;
+    await this.recordAudit(actorId,'schedule.update','schedule',null,'برنامه هفتگی کلاس‌ها به‌روزرسانی شد');
+    return this.schedule();
   }
   async saveCalendarEvent(input:{id?:number;title:string;description:string;type:CalendarEventType;date:string;classId:number|null},actorId:number): Promise<CalendarEventRow> {
     await this.ensureSchema();

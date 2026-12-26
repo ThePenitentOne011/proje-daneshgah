@@ -13,6 +13,7 @@ import { DatePickerComponent, isoToJalali, jalaliMonthLength, jalaliToIso } from
 import { FancySearchComponent, FancySelectComponent, type FancyOption } from '../../shared/fancy-controls.component';
 import { ShellComponent, type ShellSection } from '../../shared/shell.component';
 import { TicketsComponent } from '../../shared/tickets.component';
+import { ScheduleComponent } from './schedule.component';
 import { STATUS_LABEL, faNum, faScore, isFridayIso, jalaliDate, jalaliShort, naturalCompare, normalizeDigits, relativeDue, schoolDayIsos, todayIso } from '../../shared/ui';
 
 interface StudentStat { absent:number; late:number; present:number; average:number; risk:number; reasons:string[] }
@@ -20,14 +21,14 @@ interface Person { id:number; name:string; role:Role; meta:string; detail:string
 
 @Component({
   selector:'app-principal', standalone:true,
-  imports:[CommonModule,FormsModule,ShellComponent,DatePickerComponent,FancySelectComponent,FancySearchComponent,TicketsComponent],
+  imports:[CommonModule,FormsModule,ShellComponent,DatePickerComponent,FancySelectComponent,FancySearchComponent,TicketsComponent,ScheduleComponent],
   templateUrl:'./principal.component.html', styleUrls:['./principal.component.css'],
 })
 export class PrincipalComponent implements OnInit, OnDestroy {
   private api=inject(ApiService); private auth=inject(AuthService); private toast=inject(ToastService); private route=inject(ActivatedRoute); private router=inject(Router);
   readonly sections:ShellSection[]=[
     {id:'overview',label:'نمای کلی'},{id:'attendance',label:'حضور و نمره'},
-    {id:'people',label:'دانش‌آموز و معلم'},{id:'communication',label:'ارتباط'},
+    {id:'people',label:'دانش‌آموز و معلم'},{id:'schedule',label:'برنامه هفتگی'},{id:'communication',label:'ارتباط'},
   ];
   section='overview'; classTab='attendance'; peopleTab='students'; commTab='tickets'; loading=true; saving=false; error='';
   data:PrincipalDashboard|null=null; selectedStudent:StudentRow|null=null;

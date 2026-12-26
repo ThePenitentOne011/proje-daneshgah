@@ -10,6 +10,7 @@ import type {
   GradeRow,
   HomeworkRow,
   PublicUser,
+  ScheduleLessonRow,
   SchoolClass,
   PrincipalDashboard,
   StatsResponse,
@@ -72,6 +73,13 @@ export class ApiService {
     return this.http.get<{ user: PublicUser }>('/api/me');
   }
 
+  schedule(): Observable<{ lessons: ScheduleLessonRow[]; classes: SchoolClass[]; subjects: SubjectRow[] }> {
+    return this.http.get<{ lessons: ScheduleLessonRow[]; classes: SchoolClass[]; subjects: SubjectRow[] }>(
+      '/api/classes', { params: new HttpParams().set('schedule', '1') });
+  }
+  saveSchedule(lessons: { id: number; day: number; period: number }[]): Observable<{ lessons: ScheduleLessonRow[] }> {
+    return this.http.post<{ lessons: ScheduleLessonRow[] }>('/api/classes?schedule=1', { lessons });
+  }
   classes(): Observable<{ classes: SchoolClass[] }> {
     return this.http.get<{ classes: SchoolClass[] }>('/api/classes');
   }
