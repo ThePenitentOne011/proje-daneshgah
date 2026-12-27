@@ -21,7 +21,7 @@
             <div class="panel-head chart-head"><div><h2>روند حضور ۱۴ روز مدرسه اخیر</h2><p>حاضر و با تأخیر؛ ستون طلایی آخرین روز مدرسه است.</p></div><b class="chart-average">میانگین ۱۴ روز: {{ fa(attendanceRate14) }}٪</b></div>
             <div class="chart-frame"><div class="chart-axis" aria-hidden="true"><span>۱۰۰٪</span><span>۸۵٪</span><span>۷۰٪</span></div><div class="column-chart" role="img" aria-label="نمودار روند حضور ۱۴ روز مدرسه اخیر">
               <div *ngFor="let day of attendanceTrend" class="column-wrap" [title]="shortDate(day.date)+' · '+fa(day.rate)+'٪'">
-                <span>{{ fa(day.rate) }}٪</span><i [class.latest]="day.isLatest" [style.height.%]="day.height"></i><small>{{ day.label }}</small>
+                <span>{{ fa(day.rate) }}٪</span><i [class.latest]="day.isLatest" [style.--bar]="day.height"></i><small>{{ day.label }}</small>
               </div>
             </div></div>
           </article>
@@ -107,7 +107,7 @@
             <div class="chart-frame"><div class="chart-axis" aria-hidden="true"><span>۱۰۰٪</span><span>۸۵٪</span><span>۷۰٪</span></div>
               <div class="column-chart annual-chart" role="img" aria-label="نمودار روند ماهانه حضور سال تحصیلی">
                 <div *ngFor="let month of annual.months" class="column-wrap" [title]="month.label+' '+fa(month.year)+' · '+fa(month.days)+' روز مدرسه · حاضر و با تأخیر '+faScore(month.rate)+'٪'">
-                  <span>{{faScore(month.rate)}}٪</span><i [class.latest]="month.key===annual.months[annual.months.length-1].key" [style.height.%]="month.height"></i><small>{{month.label}}</small>
+                  <span>{{faScore(month.rate)}}٪</span><i [class.latest]="month.key===annual.months[annual.months.length-1].key" [style.--bar]="month.height"></i><small>{{month.label}}</small>
                 </div>
               </div>
             </div>
@@ -121,7 +121,7 @@
         </article>
         <article class="panel chart-panel">
           <div class="panel-head chart-head"><div><h2>روند ۳۰ روز مدرسه اخیر</h2><p>حاضر و با تأخیر برای {{ attendanceClass===null ? 'همه کلاس‌ها' : 'کلاس انتخاب‌شده' }}؛ جمعه‌ها حذف شده‌اند.</p></div></div>
-          <div class="chart-frame"><div class="chart-axis" aria-hidden="true"><span>۱۰۰٪</span><span>۸۵٪</span><span>۷۰٪</span></div><div class="column-chart dense" role="img" aria-label="نمودار روند حضور ۳۰ روز مدرسه اخیر"><div *ngFor="let day of attendanceTrend30" class="column-wrap" [title]="shortDate(day.date)+' · '+fa(day.rate)+'٪'"><span>{{fa(day.rate)}}٪</span><i [class.latest]="day.isLatest" [style.height.%]="day.height"></i><small>{{day.label}}</small></div></div></div>
+          <div class="chart-frame"><div class="chart-axis" aria-hidden="true"><span>۱۰۰٪</span><span>۸۵٪</span><span>۷۰٪</span></div><div class="column-chart dense" role="img" aria-label="نمودار روند حضور ۳۰ روز مدرسه اخیر"><div *ngFor="let day of attendanceTrend30" class="column-wrap" [title]="shortDate(day.date)+' · '+fa(day.rate)+'٪'"><span>{{fa(day.rate)}}٪</span><i [class.latest]="day.isLatest" [style.--bar]="day.height"></i><small>{{day.label}}</small></div></div></div>
         </article>
         <div class="table-wrap panel"><table>
           <thead><tr>

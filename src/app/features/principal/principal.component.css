@@ -12,7 +12,7 @@
 .grid-2{display:grid;grid-template-columns:1.25fr 1fr;gap:1rem}.panel-head,.section-head{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;margin-bottom:1rem}
 .panel-head h2,.section-head h2{font-size:1.25rem;font-weight:900}.panel-head p,.section-head p{color:var(--muted)}
 .link-btn{border:0;background:none;color:var(--violet-dark);font-weight:900;padding:.2rem}
-.column-chart{height:190px;display:flex;align-items:flex-end;gap:.45rem;border-bottom:2px solid var(--line);padding-top:1.4rem}
+.column-chart{display:flex;align-items:flex-end;gap:.45rem;border-bottom:2px solid var(--line)}
 .column-chart.dense{gap:.18rem}.column-wrap{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:.25rem}
 .column-wrap span{font-size:.72rem;color:var(--muted);font-weight:800}.column-wrap i{width:min(34px,90%);background:linear-gradient(180deg,#8b6fe0,#35a17d);border-radius:9px 9px 3px 3px;min-height:4px}
 .column-wrap small{font-size:.68rem;color:var(--muted);white-space:nowrap}
@@ -41,7 +41,7 @@
 
 .empty{color:var(--muted);padding:1rem;text-align:center}.block{display:block}
 @media(max-width:1000px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.hero-kpi{grid-column:span 2}.grid-2{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:640px){.command-head{flex-direction:column;align-items:stretch;padding:1.1rem}.kpi-grid,.kpi-grid.small{grid-template-columns:1fr 1fr}.hero-kpi{grid-column:span 2}.kpi strong{font-size:1.55rem}.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.class-row{flex-wrap:wrap}.mini-bar{order:3;width:100%}.column-chart{height:150px;gap:.22rem}.column-wrap span{display:none}.sticky-save{bottom:5rem}.announcement-card{flex-direction:column}}
+@media(max-width:640px){.command-head{flex-direction:column;align-items:stretch;padding:1.1rem}.kpi-grid,.kpi-grid.small{grid-template-columns:1fr 1fr}.hero-kpi{grid-column:span 2}.kpi strong{font-size:1.55rem}.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.class-row{flex-wrap:wrap}.mini-bar{order:3;width:100%}.column-chart{gap:.22rem}.column-wrap span{display:none}.sticky-save{bottom:5rem}.announcement-card{flex-direction:column}}
 
 .teacher-card{border-top:6px solid #9fd8c3}.teacher-classes{margin-top:1rem;color:var(--muted)}.teacher-classes b{color:var(--ink)}
 .student-hero{display:flex;gap:1rem;align-items:center}.student-hero>div{flex:1}.student-hero h2{font-size:1.8rem;font-weight:900}
@@ -52,7 +52,6 @@
 @media(max-width:640px){.student-hero{align-items:flex-start;flex-wrap:wrap}.student-hero .btn{width:100%}.parent-row{align-items:flex-start;flex-wrap:wrap}.parent-row .btn{width:100%}}
 @media print{.student-file .toolbar,.student-file .section-head .btn{display:none!important}}
 
-/* Crextio-inspired: un-carded head, one dark KPI card, charcoal chart with one mustard bar */
 .principal{gap:1.4rem}
 .command-head{background:transparent;border:0;border-radius:0;padding:.4rem .2rem 0;align-items:center}
 .command-head h1{font-size:clamp(2rem,4.4vw,3rem)}
@@ -69,7 +68,6 @@
 .progress i{background:var(--ink)}
 .grid-2{gap:1.25rem}
 .link-btn{color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--yellow);text-decoration-thickness:3px}
-.column-chart{border-bottom-color:var(--line)}
 .column-wrap i{background:var(--ink);border-radius:999px 999px 4px 4px;width:min(26px,80%)}
 .column-wrap:nth-child(3) i{background:var(--yellow)}
 .mini-bar{background:#f3ecda}
@@ -132,7 +130,6 @@
 
 .karname{max-height:560px;overflow:auto}.karname th.col-on,.karname td.col-on{background:#fdf3d0}
 
-/* 2026-12-20 principal fixes */
 .grade-filter-row{display:grid;grid-template-columns:minmax(150px,.7fr) 1.3fr;gap:.7rem}
 .sub-label{display:block;margin:.85rem 0 .4rem;font-weight:800}
 .score-row{display:grid;width:min(100%,620px);margin-inline:auto;grid-template-columns:52px 52px 190px 52px 52px;justify-content:center;align-items:center;gap:.55rem;direction:ltr;box-sizing:border-box}
@@ -164,18 +161,13 @@
 }
 
 
-/* 2026-12-20 live audit fixes */
 .required{color:#b23a48}.hint{color:#595c63}.scope-note{color:#595c63;font-weight:700}
 .clear-filters{align-self:end;justify-self:start}
 .command-head h1{font-size:clamp(1.6rem,3vw,2.2rem)}
 .kpi{overflow:hidden}.kpi strong{overflow-wrap:anywhere}
 .progress{direction:rtl}.progress i{margin-inline-start:auto}
 .progress i.good{background:#4c9a68}.progress i.mid{background:#d9a91f}.progress i.low{background:#cf6a5e}
-.chart-panel{position:relative;padding-inline-start:3.2rem}
-.chart-axis{position:absolute;inset-inline-start:1rem;top:6.2rem;bottom:2.6rem;display:flex;flex-direction:column;justify-content:space-between;color:#595c63;font-size:.72rem;font-weight:800}
-.column-wrap i.latest{background:#e9b93a}
-.column-wrap:nth-child(3) i{background:var(--ink)}
-.column-wrap i.latest{background:#e9b93a!important}
+.column-wrap:nth-child(3) i{background:var(--ink)}.column-wrap i.latest{background:#e9b93a!important}
 .band-row{grid-template-columns:90px minmax(80px,1fr) 92px}
 .band-row b{white-space:nowrap;text-align:left}
 .table-wrap{max-height:620px;overflow:auto}
@@ -206,7 +198,6 @@
 .calendar-day small{color:#7a5a10;font-weight:900}
 .calendar-item{display:block;margin-top:.3rem;background:#f4edda;border-radius:9px;padding:.18rem .4rem;font-size:.72rem;line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:760px){
- .chart-panel{padding-inline-start:2.7rem}.chart-axis{inset-inline-start:.65rem}
  .band-row{grid-template-columns:76px minmax(60px,1fr) 82px;gap:.45rem}
  .calendar-day{min-height:68px;padding:.35rem;border-radius:12px}.calendar-item{font-size:.62rem}
  .parent-row{grid-template-columns:auto minmax(0,1fr)}.parent-row .btn{grid-column:1/-1;width:100%}
@@ -217,7 +208,6 @@
  .score-input-wrap span{right:.45rem}
 }
 
-/* Calendar events, audit, backup and printable reports */
 .calendar-item[data-type="exam"]{background:#fde8e8}.calendar-item[data-type="meeting"]{background:#e3f0ff}
 .calendar-item[data-type="holiday"]{background:#ffe1e1;color:#8f2432}.calendar-item[data-type="occasion"]{background:#e4f6e9}
 .row-actions{display:flex;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}
@@ -235,7 +225,6 @@
 
 
 
-/* Teacher cards: role/number labels, no overflow at phone widths */
 .teacher-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:stretch}
 .teacher-card{min-width:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
 .teacher-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.75rem}
@@ -256,7 +245,6 @@
   .class-picker{grid-template-columns:minmax(0,1fr)}
 }
 
-/* Teacher card alignment */
 .teacher-top{min-height:2.6rem}
 .teacher-title{font-size:1.08rem;line-height:1.6;white-space:nowrap}
 .teacher-subject{white-space:nowrap;overflow-wrap:normal}
@@ -273,7 +261,6 @@
  .teacher-stat small{font-size:.72rem}
 }
 
-/* Attendance chart alignment: axis lives inside the chart frame, never absolute */
 .chart-panel{padding-inline-start:1.35rem}
 .chart-head{align-items:flex-start}
 .chart-head>div{min-width:0;flex:1}
@@ -298,3 +285,5 @@
 @media(max-width:900px){.comm-segmented{grid-template-columns:repeat(3,minmax(0,1fr));border-radius:22px}}
 
 
+
+.grid-2>*,.chart-panel,.chart-frame,.column-chart,.column-wrap{min-width:0}.chart-panel{overflow:hidden}.column-wrap{position:relative}.column-wrap i{position:absolute;bottom:1.65rem;left:50%;transform:translateX(-50%);width:min(26px,80%);min-width:3px;height:calc(var(--bar,6)*1.45px);max-height:calc(100% - 3.1rem)}@media(max-width:640px){.column-wrap i{height:calc(var(--bar,6)*1.12px);max-height:calc(100% - 2.2rem);width:min(18px,85%)}.dense small{font-size:.58rem}}
