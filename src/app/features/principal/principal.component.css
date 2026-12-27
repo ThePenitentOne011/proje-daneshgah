@@ -87,9 +87,6 @@
 .status-chip{display:inline-block;padding:.28rem .8rem;border-radius:999px;background:#f3ecd7;color:#8a8574;font-weight:800;font-size:.85rem}.status-chip.present{background:var(--present-bg);color:var(--present)}.status-chip.absent{background:var(--absent-bg);color:var(--absent)}.status-chip.late{background:#f7ecc9;color:#7a5a10}
 
 .grade-entry{display:grid;gap:1.1rem}
-.grade-preview{display:grid;justify-items:center;min-width:92px;padding:.55rem .9rem;border-radius:20px;background:#2a2c31;color:#fdd05b;font-family:Lalezar,Estedad,sans-serif;font-size:1.9rem;line-height:1.05}
-.grade-preview small{font-family:Estedad,sans-serif;font-size:.72rem;color:#d8d2bd}
-.grade-preview.weak{color:#ff9aa8}.grade-preview.strong{color:#8fe3b0}
 .grade-steps{display:grid;gap:1rem}
 .grade-step{display:flex;gap:.85rem;align-items:flex-start}
 .grade-step .field{flex:1;min-width:0}
@@ -167,7 +164,7 @@
 .column-wrap:nth-child(3) i{background:var(--ink)}.column-wrap i.latest{background:#e9b93a!important}
 .band-row{grid-template-columns:90px minmax(80px,1fr) 92px}
 .band-row b{white-space:nowrap;text-align:left}
-.table-wrap{max-height:620px;overflow:auto;-webkit-overflow-scrolling:touch}.table-wrap table{min-width:640px}.table-wrap th,.table-wrap td{white-space:nowrap}.table-wrap td:nth-child(2){min-width:96px}
+.table-wrap{max-height:620px;overflow:auto}.att-table table{table-layout:fixed;min-width:0}.att-table th:nth-child(1){width:28%}.att-table th:nth-child(2){width:18%}.att-table th:nth-child(3){width:22%}.att-table th:nth-child(4){width:12%}.att-table th:nth-child(5){width:20%}.att-table th,.class-name{white-space:nowrap}@media(max-width:640px){.att-table th,.att-table td{padding:.55rem .3rem;font-size:.78rem}.th-sort{padding:0;font-size:.78rem}.att-table .link-btn{white-space:normal;line-height:1.5}.status-chip{white-space:nowrap}}
 .table-wrap thead th{position:sticky;top:0;z-index:3;background:#f4edda}
 .th-sort{border:0;background:none;font:inherit;font-weight:900;color:inherit;padding:.2rem;white-space:nowrap}
 .pagination{display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;padding:1rem;color:#595c63;font-weight:800}

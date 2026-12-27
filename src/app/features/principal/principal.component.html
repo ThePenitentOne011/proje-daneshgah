@@ -123,17 +123,17 @@
           <div class="panel-head chart-head"><div><h2>روند ۳۰ روز مدرسه اخیر</h2><p>حاضر و با تأخیر برای {{ attendanceClass===null ? 'همه کلاس‌ها' : 'کلاس انتخاب‌شده' }}؛ جمعه‌ها حذف شده‌اند.</p></div></div>
           <div class="chart-frame"><div class="chart-axis" aria-hidden="true"><span>۱۰۰٪</span><span>۸۵٪</span><span>۷۰٪</span></div><div class="column-chart dense" role="img" aria-label="نمودار روند حضور ۳۰ روز مدرسه اخیر"><div *ngFor="let day of attendanceTrend30" class="column-wrap" [title]="shortDate(day.date)+' · '+fa(day.rate)+'٪'"><span>{{fa(day.rate)}}٪</span><i [class.latest]="day.isLatest" [style.--bar]="day.height"></i><small>{{day.label}}</small></div></div></div>
         </article>
-        <div class="table-wrap panel"><table>
+        <div class="table-wrap panel att-table"><table>
           <thead><tr>
             <th><button type="button" class="th-sort" (click)="setAttendanceSort('name')">دانش‌آموز{{ sortMark(attendanceSort==='name'?'name':'',attendanceSortDir) }}</button></th>
             <th><button type="button" class="th-sort" (click)="setAttendanceSort('class')">کلاس{{ sortMark(attendanceSort==='class'?'class':'',attendanceSortDir) }}</button></th>
-            <th><button type="button" class="th-sort" (click)="setAttendanceSort('absent')">غیبت ۳۰ روز مدرسه{{ sortMark(attendanceSort==='absent'?'absent':'',attendanceSortDir) }}</button></th>
+            <th><button type="button" class="th-sort" (click)="setAttendanceSort('absent')">غیبت ۳۰ روز{{ sortMark(attendanceSort==='absent'?'absent':'',attendanceSortDir) }}</button></th>
             <th><button type="button" class="th-sort" (click)="setAttendanceSort('late')">تأخیر{{ sortMark(attendanceSort==='late'?'late':'',attendanceSortDir) }}</button></th>
-            <th><button type="button" class="th-sort" (click)="setAttendanceSort('status')">وضعیت تاریخ انتخابی{{ sortMark(attendanceSort==='status'?'status':'',attendanceSortDir) }}</button></th>
+            <th><button type="button" class="th-sort" (click)="setAttendanceSort('status')">وضعیت{{ sortMark(attendanceSort==='status'?'status':'',attendanceSortDir) }}</button></th>
           </tr></thead>
           <tbody><tr *ngFor="let student of pagedAttendanceStudents">
             <td><button class="link-btn" (click)="openStudent(student.userId)">{{student.name}}</button><small class="block muted">کد {{fa(student.studentCode)}}</small></td>
-            <td>{{student.className}}</td><td>{{fa(studentStats(student.userId).absent)}}</td><td>{{fa(studentStats(student.userId).late)}}</td>
+            <td><span class="class-name">{{student.className}}</span></td><td>{{fa(studentStats(student.userId).absent)}}</td><td>{{fa(studentStats(student.userId).late)}}</td>
             <td><span class="status-chip" [class.present]="statusOnDate(student.userId)==='present'" [class.absent]="statusOnDate(student.userId)==='absent'" [class.late]="statusOnDate(student.userId)==='late'">{{statusLabelOnDate(student.userId)}}</span></td></tr></tbody></table>
           <div *ngIf="!sortedAttendanceStudents.length" class="empty">دانش‌آموزی با این فیلترها پیدا نشد.</div>
           <div class="pagination" *ngIf="attendancePageCount>1">
