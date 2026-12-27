@@ -7,6 +7,7 @@ import {
   QueryList,
   ViewChild,
   ViewChildren,
+  NgZone,
   inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -244,6 +245,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   private auth = inject(AuthService);
   private router = inject(Router);
   private toast = inject(ToastService);
+  private zone = inject(NgZone);
 
   readonly roles: { id: RoleId; label: string; hint: string }[] = [
     { id: 'principal', label: 'مدیر مدرسه', hint: 'نمای کلی و پیگیری مدرسه' },
@@ -345,7 +347,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       appearance: 'always',
       retry: 'auto',
       'refresh-expired': 'auto',
-      callback: (token) => {
+      callback: (token) => this.zone.run(() => {
         this.turnstileToken = token;
         this.turnstileLoadFailed = false;
         this.turnstileStatus = 'بررسی امنیتی انجام شد.';
@@ -356,16 +358,18 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
         ) {
           this.verifyOtp();
         }
-      },
-      'expired-callback': () => {
-        this.turnstileToken = '';
-        this.turnstileStatus = 'بررسی امنیتی منقضی شد؛ لطفاً دوباره انجامش دهید.';
-      },
-      'timeout-callback': () => {
-        this.turnstileToken = '';
-        this.turnstileStatus = 'بررسی امنیتی طول کشید؛ لطفاً دوباره تلاش کنید.';
-      },
-      'error-callback': () => this.turnstileFailed(),
+      }),
+      'expired-callback': () =>
+        this.zone.run(() => {
+          this.turnstileToken = '';
+          this.turnstileStatus = 'بررسی امنیتی منقضی شد؛ لطفاً دوباره انجامش دهید.';
+        }),
+      'timeout-callback': () =>
+        this.zone.run(() => {
+          this.turnstileToken = '';
+          this.turnstileStatus = 'بررسی امنیتی طول کشید؛ لطفاً دوباره تلاش کنید.';
+        }),
+      'error-callback': () => this.zone.run(() => this.turnstileFailed()),
     });
   }
 
@@ -509,9 +513,22 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       .replace(/[\s-]/g, '');
   }
   private finishLogin(token: string, user: Parameters<AuthService['saveSession']>[1]): void {
-    this.busy = false;
-    this.auth.saveSession(token, user);
-    this.toast.success(`خوش آمدی ${user.name}`);
-    void this.router.navigate([ROLE_HOME[user.role]]);
+    this.zone.run(() => {
+      this.busy = false;
+      this.auth.saveSession(token, user);
+      this.toast.success(`خوش آمدی ${user.name}`);
+      const home = ROLE_HOME[user.role];
+      // If client-side navigation is dropped (stale lazy chunk, guard race),
+      // fall back to a hard navigation instead of leaving the user on the
+      // login page until they refresh manually.
+      this.router
+        .navigateByUrl(home)
+        .then((navigated) => {
+          if (!navigated && window.location.pathname !== home) {
+            window.location.assign(home);
+          }
+        })
+        .catch(() => window.location.assign(home));
+    });
   }
 }
