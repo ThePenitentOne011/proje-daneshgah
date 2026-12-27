@@ -2,7 +2,6 @@
 .command-head{display:flex;justify-content:space-between;gap:1rem;align-items:flex-end;background:linear-gradient(120deg,#e9e2fb,#dff2e8);border:1px solid var(--line);border-radius:26px;padding:1.5rem}
 .command-head h1{font-size:clamp(1.7rem,4vw,2.6rem);font-weight:900;line-height:1.45}
 .eyebrow{font-weight:800;color:var(--violet-dark)}.head-sub{color:var(--muted)}
-.head-actions{display:flex;gap:.55rem;flex-wrap:wrap}
 .kpi-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:.9rem}.kpi-grid.small{grid-template-columns:repeat(4,1fr)}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:20px;padding:1.1rem;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:.15rem}
 .kpi span{color:var(--muted);font-weight:800}.kpi strong{font-size:2rem;line-height:1.35;font-weight:900}.kpi small{color:var(--muted)}
@@ -37,7 +36,6 @@
 .risk-badge{background:var(--absent-bg);color:var(--absent);border-radius:999px;padding:.15rem .55rem;font-weight:900;font-size:.8rem}
 .person-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:1rem 0}.person-metrics span{background:#f7f5fd;border-radius:12px;padding:.5rem;color:var(--muted);font-size:.85rem}.person-metrics b{display:block;color:var(--ink)}
 .homework-card h3,.announcement-card h3{margin:.7rem 0 .3rem}.announcement-card{display:flex;justify-content:space-between;gap:1rem}.danger-btn{color:var(--absent);height:fit-content}.danger-text{color:var(--absent)}
-.report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.7rem;margin-top:1rem}.report-grid span{background:#f7f5fd;border-radius:14px;padding:.7rem;color:var(--muted)}.report-grid b{display:block;color:var(--ink);font-size:1.25rem}
 
 .empty{color:var(--muted);padding:1rem;text-align:center}.block{display:block}
 @media(max-width:1000px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.hero-kpi{grid-column:span 2}.grid-2{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}}
@@ -81,7 +79,6 @@
 .person-card{border-radius:24px;padding:1.3rem}
 .person-card.risk{border-top:1px solid var(--line);box-shadow:inset 0 6px 0 #e5a3ad,var(--shadow)}
 .person-metrics span{background:#f8f3e6;border-radius:16px}
-.report-grid span{background:#f8f3e6;border-radius:18px}
 
 .teacher-card{border-top:1px solid var(--line)}
 .file-tags span{background:#f4edda}
@@ -170,7 +167,7 @@
 .column-wrap:nth-child(3) i{background:var(--ink)}.column-wrap i.latest{background:#e9b93a!important}
 .band-row{grid-template-columns:90px minmax(80px,1fr) 92px}
 .band-row b{white-space:nowrap;text-align:left}
-.table-wrap{max-height:620px;overflow:auto}
+.table-wrap{max-height:620px;overflow:auto;-webkit-overflow-scrolling:touch}.table-wrap table{min-width:640px}.table-wrap th,.table-wrap td{white-space:nowrap}.table-wrap td:nth-child(2){min-width:96px}
 .table-wrap thead th{position:sticky;top:0;z-index:3;background:#f4edda}
 .th-sort{border:0;background:none;font:inherit;font-weight:900;color:inherit;padding:.2rem;white-space:nowrap}
 .pagination{display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;padding:1rem;color:#595c63;font-weight:800}
