@@ -969,7 +969,7 @@ class NeonStore implements Store {
 
   async classes(): Promise<SchoolClass[]> {
     await this.ensureSchema();
-    const rows = await this.sql`SELECT id, name, grade_level FROM classes ORDER BY id`;
+    const rows = await this.sql`SELECT id, name, grade_level FROM classes WHERE name IN ('هفتم الف','هشتم ب') ORDER BY id`;
     return rows.map((row) => ({
       id: Number(row.id),
       name: String(row.name),
@@ -1391,6 +1391,49 @@ class NeonStore implements Store {
     return rows.length > 0;
   }
   private schemaReady: Promise<void> | null = null;
+  // The school has exactly two classes. Older seeds/restores could leave
+  // extra class rows (and their students/schedule) in Neon, which then showed
+  // up in every panel. Inspect counts first, remap duplicates of the two real
+  // classes onto the keeper row, then delete the rest with their data.
+  private async pruneExtraClasses(): Promise<void> {
+    for (const [name, grade] of [['هفتم الف', 7], ['هشتم ب', 8]] as const) {
+      await this.sql`INSERT INTO classes (name, grade_level)
+        SELECT ${name}, ${grade} WHERE NOT EXISTS (SELECT 1 FROM classes WHERE name = ${name})`;
+    }
+    const extra = await this.sql`
+      SELECT c.id, c.name,
+        (SELECT COUNT(*) FROM students s WHERE s.class_id = c.id)::int AS students,
+        (SELECT COUNT(*) FROM schedule_lessons l WHERE l.class_id = c.id)::int AS lessons
+      FROM classes c
+      WHERE c.name NOT IN ('هفتم الف', 'هشتم ب')
+         OR c.id > (SELECT MIN(x.id) FROM classes x WHERE x.name = c.name)
+      ORDER BY c.id`;
+    if (!extra.length) return;
+    const remap = async (table: string) => {
+      await this.sql.query(
+        `UPDATE ${table} t SET class_id = (SELECT MIN(k.id) FROM classes k WHERE k.name = c.name)
+         FROM classes c WHERE t.class_id = c.id AND c.name IN ('هفتم الف', 'هشتم ب')
+           AND c.id > (SELECT MIN(x.id) FROM classes x WHERE x.name = c.name)`,
+      );
+    };
+    await remap('students');
+    await remap('homework');
+    await remap('schedule_lessons');
+    await remap('calendar_events');
+    await this.sql`DELETE FROM users WHERE id IN (
+      SELECT s.user_id FROM students s JOIN classes c ON c.id = s.class_id
+      WHERE c.name NOT IN ('هفتم الف', 'هشتم ب'))`;
+    await this.sql`DELETE FROM users WHERE role = 'parent'
+      AND name LIKE 'والدین دانش‌آموز %'
+      AND NOT EXISTS (SELECT 1 FROM parent_students ps WHERE ps.parent_id = users.id)`;
+    const ids = extra.map((r) => Number(r.id));
+    await this.sql`DELETE FROM classes WHERE id = ANY(${ids})`;
+    const details = extra
+      .map((r) => `${r.name} (دانش‌آموز: ${r.students}، درس برنامه: ${r.lessons})`)
+      .join('، ');
+    await this.sql`INSERT INTO audit_log (actor_id, action, entity, entity_id, details)
+      VALUES (NULL, 'classes.prune', 'classes', NULL, ${'کلاس‌های اضافه حذف شدند: ' + details})`;
+  }
   private ensureSchema(): Promise<void> {
     if (!this.schemaReady) {
       this.schemaReady = (async () => {
@@ -1438,6 +1481,7 @@ class NeonStore implements Store {
           id SERIAL PRIMARY KEY, actor_id INT REFERENCES users(id) ON DELETE SET NULL,
           action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT, details TEXT NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+        await this.pruneExtraClasses();
         await this.sql`CREATE TABLE IF NOT EXISTS teacher_subjects (
           teacher_id INT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
           subject_id INT NOT NULL UNIQUE REFERENCES subjects(id) ON DELETE CASCADE,
@@ -2076,6 +2120,7 @@ class NeonStore implements Store {
       .sql`SELECT setval(pg_get_serial_sequence('ticket_messages','id'),COALESCE((SELECT MAX(id) FROM ticket_messages),1),true)`;
     await this
       .sql`SELECT setval(pg_get_serial_sequence('audit_log','id'),COALESCE((SELECT MAX(id) FROM audit_log),1),true)`;
+    await this.pruneExtraClasses();
     await this.recordAudit(
       actorId,
       'backup.restore',
