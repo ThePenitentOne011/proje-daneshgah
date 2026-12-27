@@ -1442,6 +1442,23 @@ class NeonStore implements Store {
           teacher_id INT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
           subject_id INT NOT NULL UNIQUE REFERENCES subjects(id) ON DELETE CASCADE,
           PRIMARY KEY (teacher_id, subject_id))`;
+        // Indexes for frequent lookups; harmless on small demo data,
+        // they keep student/ticket queries fast as rows grow.
+        await this.sql`CREATE INDEX IF NOT EXISTS idx_students_class ON students (class_id)`;
+        await this
+          .sql`CREATE INDEX IF NOT EXISTS idx_attendance_student_date ON attendance (student_id, date DESC)`;
+        await this.sql`CREATE INDEX IF NOT EXISTS idx_grades_student ON grades (student_id)`;
+        await this
+          .sql`CREATE INDEX IF NOT EXISTS idx_homework_class_due ON homework (class_id, due_date)`;
+        await this
+          .sql`CREATE INDEX IF NOT EXISTS idx_tickets_sender ON tickets (sender_id, updated_at DESC)`;
+        await this
+          .sql`CREATE INDEX IF NOT EXISTS idx_tickets_recipient ON tickets (recipient_id, updated_at DESC)`;
+        await this
+          .sql`CREATE INDEX IF NOT EXISTS idx_ticket_messages_ticket ON ticket_messages (ticket_id, created_at)`;
+        await this
+          .sql`CREATE INDEX IF NOT EXISTS idx_schedule_class ON schedule_lessons (class_id, day, period)`;
+        await this.sql`CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log (created_at DESC)`;
         // One distinct teacher per subject, teaching that subject in both
         // classes. Existing moallem1/moallem2 accounts are preserved; the
         // three added demo teachers copy the existing demo password hash.
